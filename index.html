@@ -480,7 +480,9 @@ mark{background:transparent;color:var(--brand-text);font-weight:800}
 .obprog span{display:block;height:100%;background:var(--brand);border-radius:99px;transition:width .3s}
 .onb-body h1{font-size:28px;line-height:1.35}
 .hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding-top:4px}
-.hero h1{margin-top:6px}
+.hero h1{margin-top:0}
+.hero-tag{margin-top:8px;display:inline-flex;padding:6px 12px;border-radius:999px;background:var(--xp-soft);color:var(--xp-ink);font-size:13.5px;font-weight:700}
+.hero h1 .hl{font-style:normal;color:var(--brand);background:linear-gradient(transparent 62%,var(--xp-soft) 62%);padding:0 2px}
 .hero-art{position:relative;width:100%;max-width:340px;height:200px;border-radius:28px;background:radial-gradient(120% 90% at 30% 20%,var(--brand-soft) 0%,var(--brand-soft-deep) 100%);overflow:hidden}
 .hero-art::before{content:"";position:absolute;inset:auto -20% -38% -20%;height:60%;border-radius:50%;background:var(--surface);opacity:.55}
 .hero-mascot{position:absolute;left:14px;bottom:14px;z-index:1}
@@ -2653,9 +2655,10 @@ function openSettings(){
 
 /* ---------- onboarding ---------- */
 let OB = null;
-/* random nickname, delivery-app style: commute adjective + animal */
-const NICK_A = ["환승 고수","정시 퇴근","지각 없는","첫차 타는","이어폰 낀","커피 수혈 중인","회의 잘하는","창가 자리","한 정거장 더 가는","출장 가는","야근 없는","메일 빨리 쓰는"];
-const NICK_B = ["펭귄","수달","판다","고양이","다람쥐","토끼","여우","코알라","라쿤","햄스터","알파카","부엉이"];
+/* random nickname, delivery-app style: commute adjective + animal or snack */
+const NICK_A = ["환승 고수", "정시 퇴근", "지각 없는", "첫차 타는", "막차 놓친", "이어폰 낀", "커피 수혈 중인", "아아 없인 못 사는", "회의 잘하는", "창가 자리", "한 정거장 더 가는", "출장 가는", "야근 없는", "메일 빨리 쓰는", "월요일을 견딘", "금요일만 기다리는", "칼퇴 장인", "눈치 빠른", "엘리베이터 잡아주는", "노트북 들고 뛰는", "자리 양보하는", "졸다 깬", "내릴 역 지나친", "급행만 타는", "따릉이 타는", "광역버스 탄", "점심 메뉴 고민 중인", "오늘도 출근한", "연차 아껴둔", "보고서 끝낸", "회의록 쓰는", "줌 카메라 끈", "슬랙 알림 끈", "영어로 꿈꾸는", "Hello만 아는", "발음 연습 중인", "쉐도잉하는", "스몰토크 장인", "화이트보드 앞에 선", "명함 챙긴", "공항 라운지 간", "시차 적응 중인", "라떼 두 잔 시킨", "우산 챙긴", "단정한", "씩씩한", "느긋한", "부지런한", "당당한", "수줍은"];
+const NICK_B = ["펭귄", "수달", "판다", "고양이", "다람쥐", "토끼", "여우", "코알라", "라쿤", "햄스터", "알파카", "부엉이", "카피바라", "미어캣", "쿼카", "레서판다", "고슴도치", "해달", "돌고래", "북극곰", "강아지", "오리", "병아리", "거북이", "치타", "나무늘보", "비버", "물개", "호랑이", "사자", "감자", "고구마", "크루아상", "베이글", "만두", "붕어빵", "도넛", "주먹밥", "떡볶이", "팝콘"];
+function fitName(){ const n = $("#obName"); if (!n) return; n.style.fontSize = ""; let f = parseFloat(getComputedStyle(n).fontSize); while (n.scrollWidth > n.clientWidth && f > 13) { f -= 0.5; n.style.fontSize = f + "px"; } }
 function randNick(prev){ let n; do { n = NICK_A[Math.random() * NICK_A.length | 0] + " " + NICK_B[Math.random() * NICK_B.length | 0]; } while (n === prev); return n; }
 const OBS = ["welcome", "level", "cal", "done"];
 const LV_TXT = {A1:"입문", A2:"기초 의사소통", B1:"업무 기본 소통"};
@@ -2691,7 +2694,8 @@ function renderOnb(){
           <span class="hchip h1c">${ic("subway", 15)}2호선 18분 · 듣기</span>
           <span class="hchip h3c en">Could we push it back?</span>
         </div>
-        <h1>출퇴근길이<br>영어 연습 시간이 돼요</h1>
+        <span class="hero-tag">매일 왕복 40분이 영어 기회로</span>
+        <h1>지루한 출퇴근길,<br>이제 <em class="hl">영어 타임!</em></h1>
         <p class="muted lead">출근길을 입력하면<br>이동 시간에 맞춰 학습 분량을 나눠 드려요.</p>
       </div>
       <div class="field"><label for="obName">앱에서 부를 이름</label>
@@ -2748,6 +2752,7 @@ function renderOnb(){
     <div class="onb-head">${OB.i > 0 ? `<button class="icon-btn" data-act="obBack" aria-label="이전">${ic("back", 26)}</button>` : `<span style="width:44px"></span>`}<div class="obprog"><span style="width:${OB.i / (OBS.length - 1) * 100}%"></span></div><span class="muted small" style="width:44px;text-align:right">${OB.i + 1}/${OBS.length}</span></div>
     <div class="sheet-body onb-body${OB.lastI !== OB.i ? " enter" : ""}">${body}</div>${foot ? `<div class="sheet-foot">${foot}</div>` : ""}</div></div>`;
   OB.lastI = OB.i;
+  if (k === "welcome") fitName();
 }
 function obNext(){
   const k = OBS[OB.i];
@@ -3232,7 +3237,7 @@ const A = {
   obMapPick: t => { const st = t.dataset.st; const p = PLACES.find(x => x.kind === "home" && x.st === st) || placeById("s_" + st); OB.home = p.id; renderOnb(); },
   obMode: t => { OB.mode = t.dataset.v; renderOnb(); setTimeout(obNext, 180); },
   obFinish: () => obFinish(),
-  obNick: () => { if (!OB) return; OB.name = randNick(OB.name); OB.nickAuto = true; const n = $("#obName"); if (n) { n.value = OB.name; n.classList.remove("pop"); void n.offsetWidth; n.classList.add("pop"); } const b = $("#obStart"); if (b) b.disabled = false; },
+  obNick: () => { if (!OB) return; OB.name = randNick(OB.name); OB.nickAuto = true; const n = $("#obName"); if (n) { n.value = OB.name; n.classList.remove("pop"); void n.offsetWidth; n.classList.add("pop"); fitName(); } const b = $("#obStart"); if (b) b.disabled = false; },
   obLv: t => { const i = +t.dataset.i; OB.lv[i] = +t.dataset.v; OB.level = null;
     document.querySelectorAll(`[data-act="obLv"][data-i="${i}"]`).forEach(b => b.setAttribute("aria-pressed", b === t));
     const r = $("#lvRes"); if (r) r.innerHTML = lvResultHTML(); const n = $("#lvNext"); if (n) n.disabled = !OB.lv.every(v => v != null); },
@@ -3370,7 +3375,7 @@ document.addEventListener("input", e => {
   const di = e.target.dataset.input;
   if (di === "srch") { const r = $("#srchRes"); if (r) r.innerHTML = srchBody(e.target.value); }
   if (di === "emSubj" && EM) { EM.subj = e.target.value; S.draftSubj = S.draftSubj || {}; S.draftSubj[EM.scen] = e.target.value; save(); }
-  if (di === "obName" && OB) { OB.name = e.target.value; OB.nickAuto = false; const b = $("#obStart"); if (b) b.disabled = !OB.name.trim(); }
+  if (di === "obName" && OB) { OB.name = e.target.value; OB.nickAuto = false; fitName(); const b = $("#obStart"); if (b) b.disabled = !OB.name.trim(); }
   if (di === "obq" && OB) { OB.q = e.target.value; const r = $("#obRes"); if (r) r.innerHTML = resRows(searchPlaces(OB.q, OB.q.trim() ? null : e.target.dataset.for), "obPick", OB.q.trim()); }
   if (e.target.dataset.change === "emDraft" && EM) { S.drafts = S.drafts || {}; S.drafts[EM.scen] = e.target.value; save(); }
 });
