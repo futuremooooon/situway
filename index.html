@@ -508,12 +508,13 @@ mark{background:transparent;color:var(--brand-text);font-weight:800}
 .lvdesc{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:14px;background:var(--surface);font-size:13.5px;line-height:1.5;color:var(--muted);word-break:keep-all;min-height:64px;justify-content:center}
 .lvdesc b{color:var(--ink);font-size:14.5px}
 .lvq-h{margin-top:-4px;display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;background:var(--xp-soft);border:1px solid color-mix(in srgb,var(--xp) 55%,transparent);color:var(--ink)}
+.lvq-h{cursor:pointer;scroll-margin-top:8px}
 .lvq-ic{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--surface);color:#E09A00}
 .lvq-t{flex:1;display:flex;flex-direction:column;gap:1px;word-break:keep-all}
 .lvq-t span{font-size:13.5px;color:var(--muted)}
 .lvq-t b{font-size:17px;color:var(--xp-ink)}
 .lvq-t small{font-size:12.5px;color:var(--muted)}
-.lvq-arrow{flex:none;color:var(--xp-ink);transform:rotate(90deg);animation:lvqnudge 1.6s ease-in-out infinite}
+.lvq-arrow{flex:none;margin-right:8px;color:var(--xp-ink);transform:rotate(90deg);animation:lvqnudge 1.6s ease-in-out infinite}
 @keyframes lvqnudge{0%,100%{transform:rotate(90deg) translateX(0)}50%{transform:rotate(90deg) translateX(4px)}}
 @media (prefers-reduced-motion:reduce){.lvq-arrow{animation:none}}
 .lvq .seg-picker{padding:4px}
@@ -2844,7 +2845,7 @@ function renderOnb(){
     const answered = OB.lv.every(v => v != null);
     body = `<h1 class="oneline">영어로 지금 할 수 있는 일은?</h1><p class="muted lead">가장 가까운 수준을 바로 고르거나,<br>아래 질문에 답하면 추천해 드려요.</p>
       <div class="lvpick" id="lvRes" role="radiogroup" aria-label="시작 수준">${lvResultHTML()}</div>
-      <div class="lvq-h"><span class="lvq-ic"><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><circle cx="14" cy="18" r="12" fill="#F25C54"/><circle cx="14" cy="18" r="9" fill="#fff"/><circle cx="14" cy="18" r="6" fill="#F25C54"/><circle cx="14" cy="18" r="3" fill="#fff"/><circle cx="14" cy="18" r="1.4" fill="#F25C54"/><path d="M14 18L27 5" stroke="#3A3F47" stroke-width="2" stroke-linecap="round"/><path d="M27 5l-4.5.6M27 5l-.6 4.5M24.6 3.2l2.4 1.8 1.8 2.4" stroke="#3182F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></span><span class="lvq-t"><span>내 수준을 잘 모르겠다면?</span><b>10문항으로 추천받기</b></span><span class="lvq-arrow">${ic("chev", 20)}</span></div>
+      <div class="lvq-h" role="button" tabindex="0" data-act="lvqGo" aria-label="내 수준을 잘 모르겠다면 10문항으로 추천받기"><span class="lvq-ic"><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><circle cx="14" cy="18" r="12" fill="#F25C54"/><circle cx="14" cy="18" r="9" fill="#fff"/><circle cx="14" cy="18" r="6" fill="#F25C54"/><circle cx="14" cy="18" r="3" fill="#fff"/><circle cx="14" cy="18" r="1.4" fill="#F25C54"/><path d="M14 18L27 5" stroke="#3A3F47" stroke-width="2" stroke-linecap="round"/><path d="M27 5l-4.5.6M27 5l-.6 4.5M24.6 3.2l2.4 1.8 1.8 2.4" stroke="#3182F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></span><span class="lvq-t"><span>내 수준을 잘 모르겠다면?</span><b>10문항으로 추천받기</b></span><span class="lvq-arrow">${ic("chev", 20)}</span></div>
       <div class="stack lvq" style="gap:14px">${CANDO.map((c, i) => `<div class="card" style="gap:12px;padding:16px"><b style="word-break:keep-all"><span class="qno">Q${i + 1}.</span> ${c}</b><div class="seg-picker" style="grid-template-columns:repeat(3,1fr)">${[["잘함", 2], ["보통", 1], ["부족", 0]].map(([l, v]) => `<button data-act="obLv" data-i="${i}" data-v="${v}" aria-pressed="${OB.lv[i] === v}">${l}</button>`).join("")}</div></div>`).join("")}</div>`;
     foot = `<button class="btn primary block xl" data-act="obNext" id="lvNext" ${lvChosen() ? "" : "disabled"}>다음</button>`;
   } else if (k === "cal") {
@@ -3477,6 +3478,7 @@ const A = {
   acceptPlan: () => { S.travelPlans[TP.ev] = TP.items; const ev = evById(TP.ev); if (!S.goals.some(g => g.eventId === TP.ev)) S.goals.push({id:"g" + uid(), title:`${ev.title.replace(/연차\s*[-·]?\s*/, "")}에서 숙소·식당 문제를 혼자 해결하기`, eventId:TP.ev, subs:GOAL_TPL.travel.map(t => ({t, s:0}))}); save(); closeSheet(); setTab("tasks"); toast("여행 과제를 받았어요."); checkBadges(); render(); },
   saveSettings: () => { S.profile.name = $("#stName").value.trim() || S.profile.name; S.profile.job = $("#stJob").value; S.profile.focus = $("#stFocus").value; save(); closeSheet(); },
   claimQuest: () => { Q().claimed = true; save(); gain(50, "퀘스트 완료"); render(); },
+  lvqGo: t => { t.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block:"start"}); },
   lvTest: () => { const o = document.querySelector(".levelup"); if (o) o.remove(); lvTestStart(); },
   lvAns: t => { if (!LT || LT.picked != null) return; const q = LT.qs[LT.i]; LT.picked = t.dataset.en; if (LT.picked === q.x.en) LT.score++; else LT.wrong.push(q.x); renderLt(); },
   lvNextQ: () => { if (!LT) return; LT.i++; LT.picked = null; renderLt(); },
@@ -3511,6 +3513,7 @@ document.addEventListener("input", e => {
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && $("#layer").innerHTML && !OB) closeSheet();
   if (e.key === "Enter" && e.target.id === "obName" && !e.isComposing) { e.preventDefault(); obNext(); }
+  if ((e.key === "Enter" || e.key === " ") && e.target.dataset && e.target.dataset.act === "lvqGo") { e.preventDefault(); A.lvqGo(e.target); }
   if (e.key === "Enter" && e.target.dataset && e.target.dataset.post && !e.isComposing) { e.preventDefault(); sendComment(e.target.dataset.post); }
   if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches('g[role="button"]')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent("click", {bubbles:true})); }
 });
