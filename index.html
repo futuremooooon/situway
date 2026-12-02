@@ -488,6 +488,7 @@ mark{background:transparent;color:var(--brand-text);font-weight:800}
 .obline li.now .stl{color:var(--brand-text);font-weight:800}
 .onb-body h1{font-size:28px;line-height:1.35}
 .qno{color:var(--brand-text);font-weight:800}
+.onb-body .lead{word-break:keep-all}
 .onb-body h1.oneline{white-space:nowrap;font-size:clamp(20px,6.4vw,28px)}
 .hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding-top:18px}
 .hero h1{margin-top:0}
@@ -2746,7 +2747,7 @@ function renderOnb(){
     foot = `<button class="btn primary block xl" data-act="obNext" id="lvNext" ${answered ? "" : "disabled"}>다음</button>`;
   } else if (k === "cal") {
     const st = GC.state;
-    body = `<h1>Google 캘린더를<br>연결할까요?</h1><p class="muted lead">영어 회의·출장·연차 일정을 찾아서,<br>그 일정에서 쓸 말을 출퇴근길에 미리 준비해요.</p>
+    body = `<h1 class="oneline">Google 캘린더를 연결할까요?</h1><p class="muted lead">영어 회의·출장·연차 일정을 찾아서,<br>그 일정에서 쓸 말을 출퇴근길에 미리 준비해요.</p>
       <div class="card" style="background:var(--surface)">
         <div class="row" style="gap:12px">${tile(/ready/.test(st) ? "plan" : "pack", "cal", 52)}<div class="stack" style="gap:2px;flex:1"><b class="evtitle">Google 캘린더</b><span class="muted">${GC.lastSync ? "일정을 가져왔어요" : esc(GC_MSG[st] || "")}</span></div></div>
         <button class="btn brand block" data-act="gcalSync" ${GC.busy ? "disabled" : ""}>${GC.busy ? "연결하는 중…" : GC.lastSync ? "다시 가져오기" : /^ics/.test(st) ? ".ics 파일로 일정 불러오기" : "연결하고 일정 가져오기"}</button>
