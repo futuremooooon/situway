@@ -1171,11 +1171,21 @@ const lvTitle = L => `<span class="lvl-badge">Lv.${L.lv} ${L.lvName}</span><span
 const lvNextLine = (L, cls) => L.ready ? `<button class="btn sm primary" data-act="lvTest">${ic(LV_IC[L.next], 16)} ${LV_TXT[L.next]} 승급 테스트 보기</button>`
   : L.top && L.sub ? `<span class="${cls}">가장 높은 레벨이에요. 실전에서 계속 써 보세요.</span>`
   : L.sub ? `<span class="${cls}">${L.lvLeft} XP 더 모으면 ${LV_TXT[L.next]} 승급 테스트를 볼 수 있어요</span>` : `<span class="${cls}">Lv.${L.lv + 1}까지 ${L.lvLeft} XP</span>`;
-function mascot(size = 72, mood = "happy"){
+/* the mascot grows with the learner's tier: sprout (A1) → "Hi" bubble (A2) → envelope (B1) → glasses (B2) → crown (C1) */
+const curTier = () => (typeof S !== "undefined" && S && S.onboarded && S.lvCode) ? S.lvCode : null;
+const MASCOT_ACC = {
+  A1:{top:`<path d="M50 19V8" stroke="#2E9E57" stroke-width="3" stroke-linecap="round"/><path d="M50 12c-1-6-6-8-11-7 0 5 4 8 11 7z" fill="#3DBE6B"/><path d="M50 10c1-6 6-8 12-7 0 6-5 9-12 7z" fill="#56D27F"/>`},
+  A2:{top:`<rect x="70" y="1" width="26" height="16" rx="8" fill="#fff" stroke="#3182F6" stroke-width="2"/><path d="M76 16l-3 6 7-5" fill="#fff" stroke="#3182F6" stroke-width="2" stroke-linejoin="round"/><text x="83" y="13" text-anchor="middle" font-size="10" font-weight="800" fill="#1B64DA" font-family="system-ui, sans-serif">Hi</text>`},
+  B1:{top:`<g transform="rotate(12 83 12)"><rect x="71" y="4" width="24" height="17" rx="3" fill="#fff" stroke="#E09A00" stroke-width="2"/><path d="M72 6l11 8 11-8" fill="none" stroke="#E09A00" stroke-width="2" stroke-linejoin="round"/></g>`},
+  B2:{dot:true, face:`<g fill="none" stroke="#191F28" stroke-width="3"><circle cx="36" cy="46" r="10"/><circle cx="64" cy="46" r="10"/><path d="M46 45q4-3 8 0"/></g>`},
+  C1:{top:`<path d="M34 20l-3-14 10 7 9-11 9 11 10-7-3 14z" fill="#FFC233" stroke="#E09A00" stroke-width="2" stroke-linejoin="round"/><circle cx="50" cy="9" r="2.6" fill="#F25C54"/>`}
+};
+function mascot(size = 72, mood = "happy", tier = curTier()){
+  const acc = MASCOT_ACC[tier] || {dot:true};
   const eyes = mood === "cheer"
     ? `<path d="M29 47q7-8 14 0M57 47q7-8 14 0" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round"/>`
     : `<circle cx="36" cy="46" r="7.5" fill="#fff"/><circle cx="64" cy="46" r="7.5" fill="#fff"/><circle cx="37.5" cy="47.5" r="3.8" fill="#191F28"/><circle cx="65.5" cy="47.5" r="3.8" fill="#191F28"/>`;
-  return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="94" rx="26" ry="4" fill="rgba(0,0,0,.08)"/><path d="M22 18h56a16 16 0 0 1 16 16v30a16 16 0 0 1-16 16H48l-15 12V80H22A16 16 0 0 1 6 64V34a16 16 0 0 1 16-16z" fill="#3182F6"/><path d="M14 30a10 10 0 0 1 10-8h20" stroke="rgba(255,255,255,.35)" stroke-width="4" fill="none" stroke-linecap="round"/>${eyes}<ellipse cx="25" cy="59" rx="5.5" ry="3.2" fill="#FF8FA3" opacity=".75"/><ellipse cx="75" cy="59" rx="5.5" ry="3.2" fill="#FF8FA3" opacity=".75"/><path d="M41 59q9 8 18 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="82" cy="14" r="7" fill="#FFB800"/></svg>`;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="94" rx="26" ry="4" fill="rgba(0,0,0,.08)"/><path d="M22 18h56a16 16 0 0 1 16 16v30a16 16 0 0 1-16 16H48l-15 12V80H22A16 16 0 0 1 6 64V34a16 16 0 0 1 16-16z" fill="#3182F6"/><path d="M14 30a10 10 0 0 1 10-8h20" stroke="rgba(255,255,255,.35)" stroke-width="4" fill="none" stroke-linecap="round"/>${eyes}<ellipse cx="25" cy="59" rx="5.5" ry="3.2" fill="#FF8FA3" opacity=".75"/><ellipse cx="75" cy="59" rx="5.5" ry="3.2" fill="#FF8FA3" opacity=".75"/><path d="M41 59q9 8 18 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>${acc.face || ""}${acc.body || ""}${acc.dot ? `<circle cx="82" cy="14" r="7" fill="#FFB800"/>` : ""}${acc.top || ""}</svg>`;
 }
 const TILE = {walk:["rgba(3,178,108,.15)","#03A866"], bus:["rgba(49,130,246,.15)","#2272EB"], subway:["rgba(124,92,250,.15)","#6B4FD8"], car:["rgba(255,122,0,.15)","#E8650A"], phone:["rgba(3,178,108,.15)","#03A866"], call:["rgba(3,178,108,.15)","#03A866"], email:["rgba(49,130,246,.15)","#2272EB"], mail:["rgba(49,130,246,.15)","#2272EB"], chat:["rgba(124,92,250,.15)","#6B4FD8"], cards:["rgba(255,184,0,.2)","#C98A00"], card:["rgba(255,184,0,.2)","#C98A00"], plan:["rgba(3,178,108,.15)","#03A866"], pack:["rgba(49,130,246,.15)","#2272EB"], review:["rgba(240,68,82,.12)","#E0384A"], quiz:["rgba(240,68,82,.12)","#E0384A"], practice:["rgba(49,130,246,.15)","#2272EB"], target:["rgba(255,184,0,.2)","#C98A00"]};
 /* illustrated thumbnails for recommendation cards */
@@ -2877,7 +2887,7 @@ function renderOnb(){
     foot = `<button class="btn primary xl" data-act="obNext">${GC.lastSync ? "다음" : "건너뛰기"}</button>`;
   } else {
     const lv = OB.level || levelOf(OB.lv || [1, 1, 1]);
-    body = `<div class="celebrate" style="padding-top:10px"><div class="bounce">${mascot(120, "cheer")}</div><h1>${esc(OB.name || "반가워요")}님,<br>준비가 끝났어요</h1></div>
+    body = `<div class="celebrate" style="padding-top:10px"><div class="bounce">${mascot(120, "cheer", lv)}</div><h1>${esc(OB.name || "반가워요")}님,<br>준비가 끝났어요</h1></div>
       <div class="card" style="gap:12px">
         <div class="row" style="gap:12px">${tile("target", "target", 44)}<div class="stack" style="gap:0"><span class="muted small">시작 수준</span><b>${LV_TXT[lv]}</b></div></div>
         <div class="row" style="gap:12px">${tile(GC.lastSync ? "plan" : "pack", "cal", 44)}<div class="stack" style="gap:0"><span class="muted small">Google 캘린더</span><b>${GC.lastSync ? "연결됨" : "나중에 연결"}</b></div></div>
