@@ -250,6 +250,7 @@ textarea.input{resize:vertical;min-height:120px;line-height:1.55}
 .lv-pill b{display:block;height:100%;background:var(--xp);border-radius:99px}
 .lv-pill span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-size:14px}
 .lv-pill i{flex:none}
+.tier-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:99px;background:var(--brand-soft);color:var(--brand-text);font-size:12.5px;font-weight:700;white-space:nowrap}
 .evbar{display:flex;align-items:center;gap:14px;width:100%;border:0;background:var(--surface);border-radius:20px;padding:16px;color:var(--ink);box-shadow:0 3px 0 var(--line)}
 .evbar:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
 .dchip{font-weight:800;font-size:15px;color:var(--brand-text);background:var(--brand-soft);border-radius:10px;padding:6px 10px}
@@ -1142,18 +1143,23 @@ function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){
 
 /* ---------- game layer: XP, level, quests, badges, mascot ---------- */
 const LV = [0, 100, 250, 450, 700, 1000, 1400, 1900];
-const LVN = ["출근길 새내기","정류장 탐험가","환승 고수","회의실 도전자","출장 프로","글로벌 동료","현장 마스터","SituWay 레전드"];
+/* two cute levels inside each tier: A1 Lv.1-2, A2 Lv.3-4, B1 Lv.5-6, B2 Lv.7-8, C1 Lv.9-10 */
+const LVN = ["출근길 새내기","정류장 탐험가","환승 고수","스몰토크 입문자","메일 해결사","출장 프로","회의실 도전자","글로벌 동료","현장 마스터","SituWay 레전드"];
 function lvInfo(xp){ let i = 0; while (i < LV.length - 1 && xp >= LV[i + 1]) i++; const base = LV[i], next = LV[i + 1] ?? base + 600; return {lv:i + 1, name:LVN[i], cur:xp - base, need:next - base, pct:Math.min(1, (xp - base) / (next - base))}; }
 /* level = the five CEFR-based tiers (A1~C1). XP fills the current tier; a full bar unlocks a promotion test */
 const LV_NEED = {A1:200, A2:300, B1:400, B2:500, C1:600};
 function lvNow(){
   if (!S.lvCode || !LVS.includes(S.lvCode)) { S.lvCode = LVS.includes(S.profile.level) ? S.profile.level : "A2"; S.lvBase = S.xp; }
-  const code = S.lvCode, idx = LVS.indexOf(code), need = LV_NEED[code], cur = Math.max(0, S.xp - (S.lvBase || 0)), top = idx === LVS.length - 1;
-  return {code, idx, name:LV_TXT[code], icon:LV_IC[code], cur:Math.min(cur, need), need, pct:Math.min(1, cur / need), ready:!top && cur >= need, top, next:top ? null : LVS[idx + 1]};
+  const code = S.lvCode, idx = LVS.indexOf(code), need = LV_NEED[code], half = need / 2, raw = Math.max(0, S.xp - (S.lvBase || 0)), top = idx === LVS.length - 1;
+  const sub = raw >= half ? 1 : 0, lv = idx * 2 + sub + 1, lvCur = Math.min(raw - sub * half, half);
+  return {code, idx, name:LV_TXT[code], icon:LV_IC[code], cur:Math.min(raw, need), need, pct:Math.min(1, raw / need), ready:!top && raw >= need, top, next:top ? null : LVS[idx + 1],
+    lv, lvName:LVN[lv - 1], lvPct:Math.min(1, lvCur / half), lvLeft:Math.max(0, Math.ceil(half - lvCur)), sub};
 }
 const lvChip = (L, sz = 14) => `<span class="lvl-badge">${ic(L.icon, sz)} ${L.name}</span>`;
+const lvTitle = L => `<span class="lvl-badge">Lv.${L.lv} ${L.lvName}</span><span class="tier-chip">${ic(L.icon, 13)} ${L.name}</span>`;
 const lvNextLine = (L, cls) => L.ready ? `<button class="btn sm primary" data-act="lvTest">${ic(LV_IC[L.next], 16)} ${LV_TXT[L.next]} 승급 테스트 보기</button>`
-  : L.top ? `<span class="${cls}">가장 높은 단계예요. 실전에서 계속 써 보세요.</span>` : `<span class="${cls}">${LV_TXT[L.next]} 승급 테스트까지 ${L.need - L.cur} XP</span>`;
+  : L.top && L.sub ? `<span class="${cls}">가장 높은 레벨이에요. 실전에서 계속 써 보세요.</span>`
+  : L.sub ? `<span class="${cls}">${L.lvLeft} XP 더 모으면 ${LV_TXT[L.next]} 승급 테스트를 볼 수 있어요</span>` : `<span class="${cls}">Lv.${L.lv + 1}까지 ${L.lvLeft} XP</span>`;
 function mascot(size = 72, mood = "happy"){
   const eyes = mood === "cheer"
     ? `<path d="M29 47q7-8 14 0M57 47q7-8 14 0" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round"/>`
@@ -1191,10 +1197,12 @@ const BADGES = [
 ];
 function checkBadges(){ BADGES.forEach(b => { if (!S.badges[b.k] && b.test(S)) { S.badges[b.k] = Date.now(); setTimeout(() => toast("새 배지를 받았어요: " + b.name), 1500); } }); save(); }
 function gain(n, label){
-  const before = lvNow().ready; S.xp += n; save();
+  const B = lvNow(); S.xp += n; save();
   const d = document.createElement("div"); d.className = "xpfloat"; d.setAttribute("aria-live", "polite"); d.textContent = "+" + n + " XP" + (label ? " · " + label : ""); document.body.appendChild(d); setTimeout(() => d.remove(), 1400);
-  const L = lvNow();
-  if (L.ready && !before) setTimeout(() => { const o = document.createElement("div"); o.className = "levelup"; o.innerHTML = `<div class="levelup-in" role="dialog" aria-label="승급 테스트"><div class="bounce">${mascot(110, "cheer")}</div>${lvChip(L)}<h2>승급 테스트를 볼 수 있어요</h2><p class="small muted">${L.name} 단계의 경험치를 다 채웠어요. 표현 5문제 중 4문제를 맞히면 <b>${LV_TXT[L.next]}</b> 단계로 올라가요.</p><button class="btn primary block" data-act="lvTest">지금 보기</button><button class="btn block" data-act="closeLevel">나중에</button></div>`; document.body.appendChild(o); }, 1000);
+  const L = lvNow(); let pop = "";
+  if (L.ready && !B.ready) pop = `<div class="bounce">${mascot(110, "cheer")}</div><span class="lvl-badge">Lv.${L.lv} ${L.lvName}</span><h2>승급 테스트를 볼 수 있어요</h2><p class="small muted">${L.name} 단계를 다 채웠어요. 표현 5문제 중 4문제를 맞히면 <b>Lv.${L.lv + 1} ${LVN[L.lv]}</b>이 되고 <b>${LV_TXT[L.next]}</b> 단계로 올라가요.</p><button class="btn primary block" data-act="lvTest">지금 보기</button><button class="btn block" data-act="closeLevel">나중에</button>`;
+  else if (L.lv > B.lv) pop = `<div class="bounce">${mascot(110, "cheer")}</div><span class="lvl-badge">Lv.${L.lv}</span><h2>레벨 업 · ${L.lvName}</h2><p class="small muted">${L.name} 단계의 마지막 레벨이에요. 경험치를 다 채우면 승급 테스트를 볼 수 있어요.</p><button class="btn primary block" data-act="closeLevel">좋아요</button>`;
+  if (pop) setTimeout(() => { const o = document.createElement("div"); o.className = "levelup"; o.innerHTML = `<div class="levelup-in" role="dialog" aria-label="레벨">${pop}</div>`; document.body.appendChild(o); }, 1000);
   checkBadges();
   const lv = $("#lvBox"); if (lv && !$("#layer").innerHTML) render();
 }
@@ -1785,7 +1793,7 @@ function render(){
   const m = $("#main");
   m.innerHTML = ({today:vToday, calendar:vCalendar, tasks:vTasks, exprs:vExprs, goals:vGoals}[S.tab] || vToday)();
   const fab = $("#fab"); if (fab) { const mo = new Date().getHours() < 14; fab.hidden = true; fab.innerHTML = `${ic(S.commute.mode === "car" ? "car" : "bus", 26)}<span>${mo ? "출근하기" : "퇴근하기"}</span>`; }
-  const L = lvNow(), lp = $("#lvPill"); if (lp) lp.innerHTML = `<span>${ic(L.icon, 13)} ${L.name}</span><i><b style="width:${L.pct * 100}%"></b></i>`;
+  const L = lvNow(), lp = $("#lvPill"); if (lp) lp.innerHTML = `<span>Lv.${L.lv}</span><i><b style="width:${(L.ready ? 1 : L.lvPct) * 100}%"></b></i>`;
   aiPill();
 }
 function setTab(t){ S.tab = t; save(); render(); $("#main").scrollTop = 0; try { history.replaceState(null, "", "#" + t); } catch(e){} }
@@ -2001,7 +2009,7 @@ function vToday(){
   return `
   <div class="stack" style="gap:2px"><span class="muted">${fmtDay(now)}</span><h1>${greet}, ${esc(S.profile.name)}님</h1></div>
   <div class="card dash">
-    <div class="lvl">${mascot(64)}<div class="stack" style="flex:1;gap:6px"><div class="row between">${lvChip(L)}</div><div class="xpbar"><span style="width:${L.pct * 100}%"></span></div>${lvNextLine(L, "muted small")}</div></div>
+    <div class="lvl">${mascot(64)}<div class="stack" style="flex:1;gap:6px"><div class="row" style="gap:6px;flex-wrap:wrap">${lvTitle(L)}</div><div class="xpbar"><span style="width:${(L.ready ? 1 : L.lvPct) * 100}%"></span></div>${lvNextLine(L, "muted small")}</div></div>
     <div class="stats">
       <div><span class="stat-v">${S.weekly.done}<small>/${tgt}회</small></span><span class="stat-k">이번 주 학습</span></div>
       <div><span class="stat-v">${S.weekLog.minutes}<small>분</small></span><span class="stat-k">학습 시간</span></div>
@@ -2236,7 +2244,7 @@ function vGoals(){
   const L = lvNow();
   return `
   <div class="row between"><h1>목표</h1><button class="btn sm brand" data-act="newGoal">${ic("plus", 20)} 새 목표</button></div>
-  <div class="card"><div class="lvl">${mascot(60)}<div class="stack" style="flex:1;gap:6px"><div class="row between">${lvChip(L)}</div><div class="xpbar"><span style="width:${L.pct * 100}%"></span></div>${lvNextLine(L, "xs muted")}<span class="xs muted">실제로 써 본 표현은 +20 XP</span></div></div></div>
+  <div class="card"><div class="lvl">${mascot(60)}<div class="stack" style="flex:1;gap:6px"><div class="row" style="gap:6px;flex-wrap:wrap">${lvTitle(L)}</div><div class="xpbar"><span style="width:${(L.ready ? 1 : L.lvPct) * 100}%"></span></div>${lvNextLine(L, "xs muted")}<span class="xs muted">실제로 써 본 표현은 +20 XP</span></div></div></div>
   <div class="card"><div class="row between"><h2>배지</h2><span class="small muted">${Object.keys(S.badges).length}/${BADGES.length}</span></div>
     <div class="badges">${BADGES.map(b => `<div class="badge ${S.badges[b.k] ? "" : "locked"}">${tile(b.tile, b.icon, 56, 26).replace('class="qicon"', 'class="qicon medal"')}<span>${b.name}</span></div>`).join("")}</div></div>
   <div class="card">
@@ -2281,7 +2289,7 @@ function renderLt(){
     if (pass) { S.lvCode = LT.to; S.lvBase = S.xp; save(); }
     else LT.wrong.forEach(x => addExpr(x.en, x.ko, "승급 테스트", true, true));
     sheet("승급 테스트", `<div class="celebrate" style="padding-top:10px"><div class="bounce">${mascot(110, pass ? "cheer" : "happy")}</div>
-      <h1>${pass ? `${LV_TXT[LT.to]} 단계가 됐어요` : "조금만 더 연습해요"}</h1>
+      <h1>${pass ? `${LV_TXT[LT.to]} 단계가 됐어요` : "조금만 더 연습해요"}</h1>${pass ? `<span class="lvl-badge">Lv.${lvNow().lv} ${lvNow().lvName}</span>` : ""}
       <p class="muted lead">5문제 중 ${LT.score}문제를 맞혔어요.${pass ? "" : "<br>틀린 표현은 '내 표현'의 복습 목록에 넣어 뒀어요."}</p>
       <span class="lvl-badge">${ic(LV_IC[pass ? LT.to : LT.from], 14)} ${LV_TXT[pass ? LT.to : LT.from]}</span></div>`,
       pass ? `<button class="btn primary block xl" data-act="close">좋아요</button>` : `<button class="btn xl" data-act="close">나중에</button><button class="btn primary xl" data-act="lvTest">다시 도전</button>`);
