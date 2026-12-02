@@ -483,7 +483,7 @@ mark{background:transparent;color:var(--brand-text);font-weight:800}
 .hero h1{margin-top:0}
 .hero-tag{margin-top:4px;display:inline-flex;padding:6px 12px;border-radius:999px;background:var(--xp-soft);color:var(--xp-ink);font-size:13.5px;font-weight:700}
 .hero h1 .hl{font-style:normal;color:var(--brand);background:linear-gradient(transparent 62%,var(--xp-soft) 62%);padding:0 2px}
-.hero-art{margin-top:6px;position:relative;width:100%;max-width:340px;height:200px;border-radius:28px;background:radial-gradient(120% 90% at 30% 20%,var(--brand-soft) 0%,var(--brand-soft-deep) 100%);overflow:hidden}
+.hero-art{margin-top:0;position:relative;width:100%;max-width:340px;height:200px;border-radius:28px;background:radial-gradient(120% 90% at 30% 20%,var(--brand-soft) 0%,var(--brand-soft-deep) 100%);overflow:hidden}
 .hero-art::before{content:"";position:absolute;inset:auto -20% -38% -20%;height:60%;border-radius:50%;background:var(--surface);opacity:.55}
 .hero-mascot{position:absolute;left:14px;bottom:14px;z-index:1}
 .hchip{position:absolute;z-index:2;display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:999px;background:var(--surface);color:var(--ink);font-size:13px;font-weight:600;box-shadow:0 6px 16px rgba(20,40,80,.12);white-space:nowrap;animation:floaty 4s ease-in-out infinite}
@@ -2691,17 +2691,18 @@ function renderOnb(){
         <span class="hero-tag">매일 왕복 40분이 영어 기회로</span>
         <h1>지루한 출퇴근길,<br>이제 <em class="hl">영어 타임!</em></h1>
         <p class="muted lead">출근길을 입력하면<br>이동 경로에 맞는 학습을 추천해줘요!</p>
-        <div class="hero-art" aria-hidden="true">
+      </div>
+      <div class="field"><label for="obName">앱에서 부를 이름</label>
+        <div class="namebox"><input class="input" id="obName" data-input="obName" value="${esc(OB.name)}" placeholder="이름 또는 별명" autocomplete="off" maxlength="16">
+        <button class="nickbtn" type="button" data-act="obNick" aria-label="다른 이름 추천받기">${ic("dice", 20)}<span>다른 이름</span></button></div>
+        <span class="muted small">${OB.nickAuto ? "추천 이름이에요. 그대로 써도 되고 바꿔도 돼요." : "나중에 설정에서 바꿀 수 있어요."}</span></div>
+      <div class="hero hero-bottom">        <div class="hero-art" aria-hidden="true">
           <div class="hero-mascot bounce">${mascot(108, "cheer")}</div>
           <span class="hchip h2c">${ic("cal", 15)}10:00 싱가포르 회의</span>
           <span class="hchip h1c">${ic("subway", 15)}2호선 18분 · 듣기</span>
           <span class="hchip h3c en">Could we push it back?</span>
         </div>
-      </div>
-      <div class="field"><label for="obName">앱에서 부를 이름</label>
-        <div class="namebox"><input class="input" id="obName" data-input="obName" value="${esc(OB.name)}" placeholder="이름 또는 별명" autocomplete="off" maxlength="16">
-        <button class="nickbtn" type="button" data-act="obNick" aria-label="다른 이름 추천받기">${ic("dice", 20)}<span>다른 이름</span></button></div>
-        <span class="muted small">${OB.nickAuto ? "추천 이름이에요. 그대로 써도 되고 바꿔도 돼요." : "나중에 설정에서 바꿀 수 있어요."}</span></div>`;
+      </div>`;
     foot = `<button class="btn primary block xl" data-act="obNext" id="obStart" ${OB.name.trim() ? "" : "disabled"}>시작하기</button>`;
   } else if (k === "job") {
     body = `<h1>지금 회사에<br>다니고 계신가요?</h1><p class="muted lead">회사가 있으면 출퇴근 경로와 업무 일정에 맞춰 학습을 준비해요.</p>
