@@ -488,6 +488,7 @@ mark{background:transparent;color:var(--brand-text);font-weight:800}
 .obline li.now .stl{color:var(--brand-text);font-weight:800}
 .onb-body h1{font-size:28px;line-height:1.35}
 .qno{color:var(--brand-text);font-weight:800}
+.sheet-foot .btn.obprev{flex:0 0 34%}
 .onb-body .lead{word-break:keep-all}
 .benefits{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:16px;background:var(--surface)}
 .ben-h{font-size:15px}
@@ -2765,7 +2766,7 @@ function renderOnb(){
         <button class="btn brand block" data-act="gcalSync" ${GC.busy ? "disabled" : ""}>${GC.busy ? "연결하는 중…" : GC.lastSync ? "다시 가져오기" : /^ics/.test(st) ? ".ics 파일로 일정 불러오기" : "연결하고 일정 가져오기"}</button>
       </div>
       <p class="muted small" style="word-break:keep-all">일정은 제목과 시간만 확인해요. 학습 일정은 내가 추가할 때만 캘린더에 기록돼요.</p>`;
-    foot = `<button class="btn" data-act="obNext">건너뛰기</button><button class="btn primary" data-act="obNext" ${GC.lastSync ? "" : "disabled"}>다음</button>`;
+    foot = `<button class="btn primary xl" data-act="obNext">${GC.lastSync ? "다음" : "건너뛰기"}</button>`;
   } else {
     const lv = OB.level || levelOf(OB.lv || [1, 1, 1]);
     body = `<div class="celebrate" style="padding-top:10px"><div class="bounce">${mascot(120, "cheer")}</div><h1>${esc(OB.name || "반가워요")}님,<br>준비가 끝났어요</h1></div>
@@ -2776,6 +2777,7 @@ function renderOnb(){
       </div>`;
     foot = `<button class="btn primary block xl" data-act="obFinish">시작하기</button>`;
   }
+  if (OB.i > 0 && foot) foot = `<button class="btn xl obprev" data-act="obBack">이전</button>` + foot.replace(" block", "");
   $("#layer").innerHTML = `<div class="sheet onb" role="dialog" aria-modal="true" aria-label="시작하기"><div class="sheet-in">
     <div class="onb-head">${OB.i > 0 ? `<button class="icon-btn" data-act="obBack" aria-label="이전">${ic("back", 26)}</button>` : `<span style="width:44px"></span>`}<ol class="obline" aria-label="시작 설정 ${OB.i + 1}단계 / 전체 ${OBS.length}단계">${OBS.map((st, j) => `<li class="${j < OB.i ? "done" : j === OB.i ? "now" : ""}"${j === OB.i ? ' aria-current="step"' : ""}><span class="stn">${j + 1}</span><span class="stl">${OB_LBL[st]}</span></li>`).join("")}</ol><span style="width:44px"></span></div>
     <div class="sheet-body onb-body${OB.lastI !== OB.i ? " enter" : ""}">${body}</div>${foot ? `<div class="sheet-foot">${foot}</div>` : ""}</div></div>`;
