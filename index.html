@@ -479,6 +479,27 @@ mark{background:transparent;color:var(--brand-text);font-weight:800}
 .obprog{flex:1;height:10px;border-radius:99px;background:var(--line);overflow:hidden}
 .obprog span{display:block;height:100%;background:var(--brand);border-radius:99px;transition:width .3s}
 .onb-body h1{font-size:28px;line-height:1.35}
+.hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding-top:4px}
+.hero h1{margin-top:6px}
+.hero-art{position:relative;width:100%;max-width:340px;height:200px;border-radius:28px;background:radial-gradient(120% 90% at 30% 20%,var(--brand-soft) 0%,var(--brand-soft-deep) 100%);overflow:hidden}
+.hero-art::before{content:"";position:absolute;inset:auto -20% -38% -20%;height:60%;border-radius:50%;background:var(--surface);opacity:.55}
+.hero-mascot{position:absolute;left:14px;bottom:14px;z-index:1}
+.hchip{position:absolute;z-index:2;display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:999px;background:var(--surface);color:var(--ink);font-size:13px;font-weight:600;box-shadow:0 6px 16px rgba(20,40,80,.12);white-space:nowrap;animation:floaty 4s ease-in-out infinite}
+.hchip svg{color:var(--brand)}
+.hchip.en{font-style:italic;color:var(--brand-text)}
+.h2c{right:24px;top:24px}
+.h1c{right:10px;top:78px;animation-delay:-1.3s}
+.h2c svg{color:#E8650A}
+.h3c{right:20px;top:132px;animation-delay:-2.6s}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.namebox{position:relative}
+.namebox .input{padding-right:116px}
+.nickbtn{position:absolute;right:8px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:5px;height:38px;padding:0 12px;border-radius:12px;border:0;background:var(--brand-soft);color:var(--brand-text);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.nickbtn:active svg{transform:rotate(90deg)}
+.nickbtn svg{transition:transform .25s}
+.input.pop{animation:namepop .35s ease}
+@keyframes namepop{0%{transform:scale(1)}40%{transform:scale(1.02)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.hchip,.input.pop{animation:none}}
 .choice{display:flex;align-items:center;gap:14px;width:100%;border:1.5px solid var(--line);background:var(--surface);border-radius:18px;padding:16px;color:var(--ink)}
 .choice[aria-pressed="true"]{border-color:var(--brand);background:var(--brand-soft)}
 .selcard{display:flex;align-items:center;gap:12px;background:var(--surface);border:1.5px solid var(--brand);border-radius:16px;padding:14px}
@@ -774,6 +795,7 @@ const at = (offset, h, m) => { const d = new Date(); d.setDate(d.getDate() + off
 const uid = () => Math.random().toString(36).slice(2, 9);
 
 const I = {
+  dice:`<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/>`,
   walk:'<path d="M13 4a1.5 1.5 0 1 0 0-.01M10 21l2-6 3 3v3M8 12l2-4 4 1 2 3M10 8l-1 5"/>',
   bus:'<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 10h14M8 17v3M16 17v3"/><circle cx="8.5" cy="13.5" r=".6"/><circle cx="15.5" cy="13.5" r=".6"/>',
   subway:'<rect x="6" y="3" width="12" height="14" rx="4"/><path d="M6 10h12M9 20l-2 1M15 20l2 1M9 17l-1 3M15 17l1 3"/>',
@@ -2631,6 +2653,10 @@ function openSettings(){
 
 /* ---------- onboarding ---------- */
 let OB = null;
+/* random nickname, delivery-app style: commute adjective + animal */
+const NICK_A = ["환승 고수","정시 퇴근","지각 없는","첫차 타는","이어폰 낀","커피 수혈 중인","회의 잘하는","창가 자리","한 정거장 더 가는","출장 가는","야근 없는","메일 빨리 쓰는"];
+const NICK_B = ["펭귄","수달","판다","고양이","다람쥐","토끼","여우","코알라","라쿤","햄스터","알파카","부엉이"];
+function randNick(prev){ let n; do { n = NICK_A[Math.random() * NICK_A.length | 0] + " " + NICK_B[Math.random() * NICK_B.length | 0]; } while (n === prev); return n; }
 const OBS = ["welcome", "level", "cal", "done"];
 const LV_TXT = {A1:"입문", A2:"기초 의사소통", B1:"업무 기본 소통"};
 function lvResultHTML(){
@@ -2643,7 +2669,7 @@ function lvResultHTML(){
 }
 const CANDO = ["카페에서 원하는 음료를 주문할 수 있다", "회의에서 내 업무 진행 상황을 짧게 말할 수 있다", "호텔에서 객실 문제를 설명할 수 있다"];
 const levelOf = a => { const sc = a.reduce((x, v) => x + (v == null ? 0 : v), 0); return sc >= 5 ? "B1" : sc >= 2 ? "A2" : "A1"; };
-function startOnb(){ const fresh = !S.onboarded; OB = {i:0, name:fresh ? "" : S.profile.name, job:fresh ? null : S.places.hasJob ?? null, work:fresh ? null : S.places.work || null, home:fresh ? null : S.places.home || null, mode:S.commute.mode || "transit", q:"", homeTab:"search"}; renderOnb(); }
+function startOnb(){ const fresh = !S.onboarded; OB = {i:0, name:fresh ? randNick() : S.profile.name, nickAuto:fresh, job:fresh ? null : S.places.hasJob ?? null, work:fresh ? null : S.places.work || null, home:fresh ? null : S.places.home || null, mode:S.commute.mode || "transit", q:"", homeTab:"search"}; renderOnb(); }
 const PICK_HIDE = new Set(["종각","을지로입구","역삼","신논현","선릉","화곡","영등포구청","노량진","고속터미널","당산"]);
 function pickMapSVG(sel){
   return `<svg viewBox="0 0 340 200" width="100%" class="pickmap" role="group" aria-label="지도에서 집 근처 역을 눌러 주세요">${mapBase()}
@@ -2658,8 +2684,20 @@ function renderOnb(){
   const k = OBS[OB.i]; let body = "", foot = "";
   const choice = (act, v, icon, title, sub, on) => `<button class="choice" data-act="${act}" data-v="${v}" aria-pressed="${!!on}">${tile(on ? "pack" : "practice", icon, 56)}<span class="stack" style="gap:2px;text-align:left"><b class="evtitle">${title}</b>${sub ? `<span class="muted">${sub}</span>` : ""}</span></button>`;
   if (k === "welcome") {
-    body = `<div class="celebrate" style="padding-top:20px"><div class="bounce">${mascot(150, "cheer")}</div><h1>출퇴근길이<br>영어 연습 시간이 돼요</h1><p class="muted lead">회사와 집 위치를 넣으면 이동 시간에 맞춰 학습 분량을 나눠요.</p></div>
-      <div class="field"><label for="obName">이름 (앱에서 부를 이름)</label><input class="input" id="obName" data-input="obName" value="${esc(OB.name)}" placeholder="이름 또는 별명" autocomplete="off"></div>`;
+    body = `<div class="hero">
+        <div class="hero-art" aria-hidden="true">
+          <div class="hero-mascot bounce">${mascot(108, "cheer")}</div>
+          <span class="hchip h2c">${ic("cal", 15)}10:00 싱가포르 회의</span>
+          <span class="hchip h1c">${ic("subway", 15)}2호선 18분 · 듣기</span>
+          <span class="hchip h3c en">Could we push it back?</span>
+        </div>
+        <h1>출퇴근길이<br>영어 연습 시간이 돼요</h1>
+        <p class="muted lead">출근길을 입력하면<br>이동 시간에 맞춰 학습 분량을 나눠 드려요.</p>
+      </div>
+      <div class="field"><label for="obName">앱에서 부를 이름</label>
+        <div class="namebox"><input class="input" id="obName" data-input="obName" value="${esc(OB.name)}" placeholder="이름 또는 별명" autocomplete="off" maxlength="16">
+        <button class="nickbtn" type="button" data-act="obNick" aria-label="다른 이름 추천받기">${ic("dice", 20)}<span>다른 이름</span></button></div>
+        <span class="muted small">${OB.nickAuto ? "추천 이름이에요. 그대로 써도 되고 바꿔도 돼요." : "나중에 설정에서 바꿀 수 있어요."}</span></div>`;
     foot = `<button class="btn primary block xl" data-act="obNext" id="obStart" ${OB.name.trim() ? "" : "disabled"}>시작하기</button>`;
   } else if (k === "job") {
     body = `<h1>지금 회사에<br>다니고 계신가요?</h1><p class="muted lead">회사가 있으면 출퇴근 경로와 업무 일정에 맞춰 학습을 준비해요.</p>
@@ -3194,6 +3232,7 @@ const A = {
   obMapPick: t => { const st = t.dataset.st; const p = PLACES.find(x => x.kind === "home" && x.st === st) || placeById("s_" + st); OB.home = p.id; renderOnb(); },
   obMode: t => { OB.mode = t.dataset.v; renderOnb(); setTimeout(obNext, 180); },
   obFinish: () => obFinish(),
+  obNick: () => { if (!OB) return; OB.name = randNick(OB.name); OB.nickAuto = true; const n = $("#obName"); if (n) { n.value = OB.name; n.classList.remove("pop"); void n.offsetWidth; n.classList.add("pop"); } const b = $("#obStart"); if (b) b.disabled = false; },
   obLv: t => { const i = +t.dataset.i; OB.lv[i] = +t.dataset.v; OB.level = null;
     document.querySelectorAll(`[data-act="obLv"][data-i="${i}"]`).forEach(b => b.setAttribute("aria-pressed", b === t));
     const r = $("#lvRes"); if (r) r.innerHTML = lvResultHTML(); const n = $("#lvNext"); if (n) n.disabled = !OB.lv.every(v => v != null); },
@@ -3331,7 +3370,7 @@ document.addEventListener("input", e => {
   const di = e.target.dataset.input;
   if (di === "srch") { const r = $("#srchRes"); if (r) r.innerHTML = srchBody(e.target.value); }
   if (di === "emSubj" && EM) { EM.subj = e.target.value; S.draftSubj = S.draftSubj || {}; S.draftSubj[EM.scen] = e.target.value; save(); }
-  if (di === "obName" && OB) { OB.name = e.target.value; const b = $("#obStart"); if (b) b.disabled = !OB.name.trim(); }
+  if (di === "obName" && OB) { OB.name = e.target.value; OB.nickAuto = false; const b = $("#obStart"); if (b) b.disabled = !OB.name.trim(); }
   if (di === "obq" && OB) { OB.q = e.target.value; const r = $("#obRes"); if (r) r.innerHTML = resRows(searchPlaces(OB.q, OB.q.trim() ? null : e.target.dataset.for), "obPick", OB.q.trim()); }
   if (e.target.dataset.change === "emDraft" && EM) { S.drafts = S.drafts || {}; S.drafts[EM.scen] = e.target.value; save(); }
 });
