@@ -481,9 +481,9 @@ mark{background:transparent;color:var(--brand-text);font-weight:800}
 .onb-body h1{font-size:28px;line-height:1.35}
 .hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding-top:4px}
 .hero h1{margin-top:0}
-.hero-tag{margin-top:8px;display:inline-flex;padding:6px 12px;border-radius:999px;background:var(--xp-soft);color:var(--xp-ink);font-size:13.5px;font-weight:700}
+.hero-tag{margin-top:4px;display:inline-flex;padding:6px 12px;border-radius:999px;background:var(--xp-soft);color:var(--xp-ink);font-size:13.5px;font-weight:700}
 .hero h1 .hl{font-style:normal;color:var(--brand);background:linear-gradient(transparent 62%,var(--xp-soft) 62%);padding:0 2px}
-.hero-art{position:relative;width:100%;max-width:340px;height:200px;border-radius:28px;background:radial-gradient(120% 90% at 30% 20%,var(--brand-soft) 0%,var(--brand-soft-deep) 100%);overflow:hidden}
+.hero-art{margin-top:6px;position:relative;width:100%;max-width:340px;height:200px;border-radius:28px;background:radial-gradient(120% 90% at 30% 20%,var(--brand-soft) 0%,var(--brand-soft-deep) 100%);overflow:hidden}
 .hero-art::before{content:"";position:absolute;inset:auto -20% -38% -20%;height:60%;border-radius:50%;background:var(--surface);opacity:.55}
 .hero-mascot{position:absolute;left:14px;bottom:14px;z-index:1}
 .hchip{position:absolute;z-index:2;display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:999px;background:var(--surface);color:var(--ink);font-size:13px;font-weight:600;box-shadow:0 6px 16px rgba(20,40,80,.12);white-space:nowrap;animation:floaty 4s ease-in-out infinite}
@@ -2688,15 +2688,15 @@ function renderOnb(){
   const choice = (act, v, icon, title, sub, on) => `<button class="choice" data-act="${act}" data-v="${v}" aria-pressed="${!!on}">${tile(on ? "pack" : "practice", icon, 56)}<span class="stack" style="gap:2px;text-align:left"><b class="evtitle">${title}</b>${sub ? `<span class="muted">${sub}</span>` : ""}</span></button>`;
   if (k === "welcome") {
     body = `<div class="hero">
+        <span class="hero-tag">매일 왕복 40분이 영어 기회로</span>
+        <h1>지루한 출퇴근길,<br>이제 <em class="hl">영어 타임!</em></h1>
+        <p class="muted lead">출근길을 입력하면<br>이동 경로에 맞는 학습을 추천해줘요!</p>
         <div class="hero-art" aria-hidden="true">
           <div class="hero-mascot bounce">${mascot(108, "cheer")}</div>
           <span class="hchip h2c">${ic("cal", 15)}10:00 싱가포르 회의</span>
           <span class="hchip h1c">${ic("subway", 15)}2호선 18분 · 듣기</span>
           <span class="hchip h3c en">Could we push it back?</span>
         </div>
-        <span class="hero-tag">매일 왕복 40분이 영어 기회로</span>
-        <h1>지루한 출퇴근길,<br>이제 <em class="hl">영어 타임!</em></h1>
-        <p class="muted lead">출근길을 입력하면<br>이동 경로에 맞는 학습을 추천해줘요!</p>
       </div>
       <div class="field"><label for="obName">앱에서 부를 이름</label>
         <div class="namebox"><input class="input" id="obName" data-input="obName" value="${esc(OB.name)}" placeholder="이름 또는 별명" autocomplete="off" maxlength="16">
