@@ -248,6 +248,8 @@ textarea.input{resize:vertical;min-height:120px;line-height:1.55}
 .lv-pill{display:inline-flex;align-items:center;gap:8px;border:0;background:var(--surface);border-radius:999px;padding:7px 12px;font-weight:800;font-size:15px;color:var(--xp-ink)}
 .lv-pill i{display:block;width:54px;height:8px;border-radius:99px;background:var(--bg);overflow:hidden}
 .lv-pill b{display:block;height:100%;background:var(--xp);border-radius:99px}
+.lv-pill span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-size:14px}
+.lv-pill i{flex:none}
 .evbar{display:flex;align-items:center;gap:14px;width:100%;border:0;background:var(--surface);border-radius:20px;padding:16px;color:var(--ink);box-shadow:0 3px 0 var(--line)}
 .evbar:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
 .dchip{font-weight:800;font-size:15px;color:var(--brand-text);background:var(--brand-soft);border-radius:10px;padding:6px 10px}
@@ -488,6 +490,11 @@ mark{background:transparent;color:var(--brand-text);font-weight:800}
 .obline li.now .stl{color:var(--brand-text);font-weight:800}
 .onb-body h1{font-size:28px;line-height:1.35}
 .qno{color:var(--brand-text);font-weight:800}
+.ltq{font-size:22px;line-height:1.4;word-break:keep-all;margin:2px 0 8px}
+.ltopt{width:100%;text-align:left;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:15.5px;line-height:1.45;cursor:pointer}
+.ltopt.ok{background:#DDF5E5;border-color:#7FCF9A;color:#137A3D;font-weight:700}
+.ltopt.bad{background:#FDE2E1;border-color:#F0A19C;color:#B3261E}
+.ltopt:disabled{cursor:default}
 .sheet-foot .btn.obprev{flex:0 0 34%}
 .lvpick{display:flex;flex-direction:column;gap:8px}
 .lvgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -1137,6 +1144,16 @@ function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){
 const LV = [0, 100, 250, 450, 700, 1000, 1400, 1900];
 const LVN = ["출근길 새내기","정류장 탐험가","환승 고수","회의실 도전자","출장 프로","글로벌 동료","현장 마스터","SituWay 레전드"];
 function lvInfo(xp){ let i = 0; while (i < LV.length - 1 && xp >= LV[i + 1]) i++; const base = LV[i], next = LV[i + 1] ?? base + 600; return {lv:i + 1, name:LVN[i], cur:xp - base, need:next - base, pct:Math.min(1, (xp - base) / (next - base))}; }
+/* level = the five CEFR-based tiers (A1~C1). XP fills the current tier; a full bar unlocks a promotion test */
+const LV_NEED = {A1:200, A2:300, B1:400, B2:500, C1:600};
+function lvNow(){
+  if (!S.lvCode || !LVS.includes(S.lvCode)) { S.lvCode = LVS.includes(S.profile.level) ? S.profile.level : "A2"; S.lvBase = S.xp; }
+  const code = S.lvCode, idx = LVS.indexOf(code), need = LV_NEED[code], cur = Math.max(0, S.xp - (S.lvBase || 0)), top = idx === LVS.length - 1;
+  return {code, idx, name:LV_TXT[code], icon:LV_IC[code], cur:Math.min(cur, need), need, pct:Math.min(1, cur / need), ready:!top && cur >= need, top, next:top ? null : LVS[idx + 1]};
+}
+const lvChip = (L, sz = 14) => `<span class="lvl-badge">${ic(L.icon, sz)} ${L.name}</span>`;
+const lvNextLine = (L, cls) => L.ready ? `<button class="btn sm primary" data-act="lvTest">${ic(LV_IC[L.next], 16)} ${LV_TXT[L.next]} 승급 테스트 보기</button>`
+  : L.top ? `<span class="${cls}">가장 높은 단계예요. 실전에서 계속 써 보세요.</span>` : `<span class="${cls}">${LV_TXT[L.next]} 승급 테스트까지 ${L.need - L.cur} XP</span>`;
 function mascot(size = 72, mood = "happy"){
   const eyes = mood === "cheer"
     ? `<path d="M29 47q7-8 14 0M57 47q7-8 14 0" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round"/>`
@@ -1174,10 +1191,10 @@ const BADGES = [
 ];
 function checkBadges(){ BADGES.forEach(b => { if (!S.badges[b.k] && b.test(S)) { S.badges[b.k] = Date.now(); setTimeout(() => toast("새 배지를 받았어요: " + b.name), 1500); } }); save(); }
 function gain(n, label){
-  const before = lvInfo(S.xp).lv; S.xp += n; save();
+  const before = lvNow().ready; S.xp += n; save();
   const d = document.createElement("div"); d.className = "xpfloat"; d.setAttribute("aria-live", "polite"); d.textContent = "+" + n + " XP" + (label ? " · " + label : ""); document.body.appendChild(d); setTimeout(() => d.remove(), 1400);
-  const L = lvInfo(S.xp);
-  if (L.lv > before) setTimeout(() => { const o = document.createElement("div"); o.className = "levelup"; o.innerHTML = `<div class="levelup-in" role="dialog" aria-label="레벨 업"><div class="bounce">${mascot(110, "cheer")}</div><span class="lvl-badge">Lv.${L.lv}</span><h2>레벨 업 · ${L.name}</h2><p class="small muted">실제 업무에서 써 본 표현이 많을수록 더 빨리 올라가요.</p><button class="btn primary block" data-act="closeLevel">좋아요</button></div>`; document.body.appendChild(o); }, 1000);
+  const L = lvNow();
+  if (L.ready && !before) setTimeout(() => { const o = document.createElement("div"); o.className = "levelup"; o.innerHTML = `<div class="levelup-in" role="dialog" aria-label="승급 테스트"><div class="bounce">${mascot(110, "cheer")}</div>${lvChip(L)}<h2>승급 테스트를 볼 수 있어요</h2><p class="small muted">${L.name} 단계의 경험치를 다 채웠어요. 표현 5문제 중 4문제를 맞히면 <b>${LV_TXT[L.next]}</b> 단계로 올라가요.</p><button class="btn primary block" data-act="lvTest">지금 보기</button><button class="btn block" data-act="closeLevel">나중에</button></div>`; document.body.appendChild(o); }, 1000);
   checkBadges();
   const lv = $("#lvBox"); if (lv && !$("#layer").innerHTML) render();
 }
@@ -1768,7 +1785,7 @@ function render(){
   const m = $("#main");
   m.innerHTML = ({today:vToday, calendar:vCalendar, tasks:vTasks, exprs:vExprs, goals:vGoals}[S.tab] || vToday)();
   const fab = $("#fab"); if (fab) { const mo = new Date().getHours() < 14; fab.hidden = true; fab.innerHTML = `${ic(S.commute.mode === "car" ? "car" : "bus", 26)}<span>${mo ? "출근하기" : "퇴근하기"}</span>`; }
-  const L = lvInfo(S.xp), lp = $("#lvPill"); if (lp) lp.innerHTML = `<span>Lv.${L.lv}</span><i><b style="width:${L.pct * 100}%"></b></i>`;
+  const L = lvNow(), lp = $("#lvPill"); if (lp) lp.innerHTML = `<span>${ic(L.icon, 13)} ${L.name}</span><i><b style="width:${L.pct * 100}%"></b></i>`;
   aiPill();
 }
 function setTab(t){ S.tab = t; save(); render(); $("#main").scrollTop = 0; try { history.replaceState(null, "", "#" + t); } catch(e){} }
@@ -1967,7 +1984,7 @@ const refreshCm = () => { if (CMOPEN) renderCommute(); else render(); };
 function vToday(){
   const now = new Date(), h = now.getHours(), morning = h < 14;
   const greet = h < 11 ? "좋은 아침이에요" : h < 18 ? "오늘도 힘내요" : "오늘 하루 수고했어요";
-  const ev = focusEvent(), pack = packOf(ev), L = lvInfo(S.xp);
+  const ev = focusEvent(), pack = packOf(ev), L = lvNow();
   const tgt = S.weekly.minimal ? 1 : S.weekly.target, used = S.exprs.reduce((a, x) => a + (x.used || 0), 0);
   const qs = questList(), qn = qs.filter(x => x.prog >= 1).length, qd = Q();
   const recs = [];
@@ -1984,7 +2001,7 @@ function vToday(){
   return `
   <div class="stack" style="gap:2px"><span class="muted">${fmtDay(now)}</span><h1>${greet}, ${esc(S.profile.name)}님</h1></div>
   <div class="card dash">
-    <div class="lvl">${mascot(64)}<div class="stack" style="flex:1;gap:6px"><div class="row between"><span class="lvl-badge">Lv.${L.lv} ${L.name}</span></div><div class="xpbar"><span style="width:${L.pct * 100}%"></span></div><span class="muted small">다음 레벨까지 ${L.need - L.cur} XP</span></div></div>
+    <div class="lvl">${mascot(64)}<div class="stack" style="flex:1;gap:6px"><div class="row between">${lvChip(L)}</div><div class="xpbar"><span style="width:${L.pct * 100}%"></span></div>${lvNextLine(L, "muted small")}</div></div>
     <div class="stats">
       <div><span class="stat-v">${S.weekly.done}<small>/${tgt}회</small></span><span class="stat-k">이번 주 학습</span></div>
       <div><span class="stat-v">${S.weekLog.minutes}<small>분</small></span><span class="stat-k">학습 시간</span></div>
@@ -2216,10 +2233,10 @@ function vExprs(){
 function vGoals(){
   const w = S.weekly, tgt = w.minimal ? 1 : w.target, pct = Math.min(1, w.done / tgt);
   const C = 2 * Math.PI * 30;
-  const L = lvInfo(S.xp);
+  const L = lvNow();
   return `
   <div class="row between"><h1>목표</h1><button class="btn sm brand" data-act="newGoal">${ic("plus", 20)} 새 목표</button></div>
-  <div class="card"><div class="lvl">${mascot(60)}<div class="stack" style="flex:1;gap:6px"><div class="row between"><span class="lvl-badge">Lv.${L.lv} ${L.name}</span></div><div class="xpbar"><span style="width:${L.pct * 100}%"></span></div><span class="xs muted">다음 레벨까지 ${L.need - L.cur} XP · 실제로 써 본 표현은 +20 XP</span></div></div></div>
+  <div class="card"><div class="lvl">${mascot(60)}<div class="stack" style="flex:1;gap:6px"><div class="row between">${lvChip(L)}</div><div class="xpbar"><span style="width:${L.pct * 100}%"></span></div>${lvNextLine(L, "xs muted")}<span class="xs muted">실제로 써 본 표현은 +20 XP</span></div></div></div>
   <div class="card"><div class="row between"><h2>배지</h2><span class="small muted">${Object.keys(S.badges).length}/${BADGES.length}</span></div>
     <div class="badges">${BADGES.map(b => `<div class="badge ${S.badges[b.k] ? "" : "locked"}">${tile(b.tile, b.icon, 56, 26).replace('class="qicon"', 'class="qicon medal"')}<span>${b.name}</span></div>`).join("")}</div></div>
   <div class="card">
@@ -2247,6 +2264,39 @@ function sheet(title, body, foot = "", cls = ""){
   const b = $("#layer .sheet-head .icon-btn"); if (b) b.focus();
 }
 let LASTCV = null;
+/* ---------- promotion test: 5 expression questions, 4 to pass ---------- */
+let LT = null;
+function ltPool(){ const m = new Map(); Object.values(PACKS).forEach(p => (p.exprs || []).forEach(x => m.set(x.en, x))); (S.exprs || []).forEach(x => x.en && x.ko && m.set(x.en, {en:x.en, ko:x.ko})); return [...m.values()]; }
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function lvTestStart(){
+  const L = lvNow(); if (!L.ready) { toast(`${LV_TXT[L.next] || "다음 단계"} 승급 테스트까지 ${L.need - L.cur} XP 남았어요.`); return; }
+  const pool = shuffle(ltPool()); const qs = pool.slice(0, 5).map((x, k) => { const toEn = k % 2 === 0, others = shuffle(pool.filter(y => y.en !== x.en)).slice(0, 3);
+    return {x, toEn, opts:shuffle([x, ...others])}; });
+  LT = {qs, i:0, score:0, picked:null, wrong:[], from:L.code, to:L.next}; renderLt();
+}
+function renderLt(){
+  if (!LT) return;
+  if (LT.i >= LT.qs.length) {
+    const pass = LT.score >= 4;
+    if (pass) { S.lvCode = LT.to; S.lvBase = S.xp; save(); }
+    else LT.wrong.forEach(x => addExpr(x.en, x.ko, "승급 테스트", true, true));
+    sheet("승급 테스트", `<div class="celebrate" style="padding-top:10px"><div class="bounce">${mascot(110, pass ? "cheer" : "happy")}</div>
+      <h1>${pass ? `${LV_TXT[LT.to]} 단계가 됐어요` : "조금만 더 연습해요"}</h1>
+      <p class="muted lead">5문제 중 ${LT.score}문제를 맞혔어요.${pass ? "" : "<br>틀린 표현은 '내 표현'의 복습 목록에 넣어 뒀어요."}</p>
+      <span class="lvl-badge">${ic(LV_IC[pass ? LT.to : LT.from], 14)} ${LV_TXT[pass ? LT.to : LT.from]}</span></div>`,
+      pass ? `<button class="btn primary block xl" data-act="close">좋아요</button>` : `<button class="btn xl" data-act="close">나중에</button><button class="btn primary xl" data-act="lvTest">다시 도전</button>`);
+    if (pass) checkBadges(); LT = pass ? null : LT; return;
+  }
+  const q = LT.qs[LT.i], ans = LT.picked;
+  const opts = q.opts.map(o => { const st = ans == null ? "" : o.en === q.x.en ? " ok" : o.en === ans ? " bad" : "";
+    return `<button class="ltopt${st}" data-act="lvAns" data-en="${esc(o.en)}" ${ans != null ? "disabled" : ""}>${esc(q.toEn ? o.en : o.ko)}</button>`; }).join("");
+  sheet("승급 테스트", `<div class="row between"><span class="lvl-badge">${ic(LV_IC[LT.from], 14)} ${LV_TXT[LT.from]} → ${LV_TXT[LT.to]}</span><span class="muted small">${LT.i + 1} / ${LT.qs.length}</span></div>
+    <div class="xpbar"><span style="width:${LT.i / LT.qs.length * 100}%"></span></div>
+    <p class="muted small" style="margin-top:6px">${q.toEn ? "이 말을 영어로 하면?" : "이 표현의 뜻은?"}</p>
+    <h2 class="ltq">${esc(q.toEn ? q.x.ko : q.x.en)}</h2>
+    <div class="stack" style="gap:10px">${opts}</div>`,
+    ans == null ? "" : `<button class="btn primary block xl" data-act="lvNextQ">${LT.i === LT.qs.length - 1 ? "결과 보기" : "다음 문제"}</button>`);
+}
 function closeSheet(){
   if (LN && !(LN.bg && P)) liveStop(true);
   if (U && U.await) { stopSpeak(); CV = null; const k = U.await; U.await = null; if ((k === "email" && S.done["unit-" + U.id]) || (k === "convo" && LASTCV === U.u.convo)) U.tasks[k] = true; saveUnitProg(); renderUnit(); return; }
@@ -2819,7 +2869,7 @@ function obNext(){
   if (k === "welcome") { const n = $("#obName"); OB.name = n ? n.value.trim() : OB.name; if (!OB.name) { toast("이름이나 별명을 적어 주세요."); return; } }
   if (k === "level" && !lvChosen()) { toast("시작 수준을 고르거나 세 문항에 답해 주세요."); return; } OB.q = ""; OB.i = Math.min(OBS.length - 1, OB.i + 1); renderOnb(); }
 function obFinish(){
-  S.profile.name = OB.name || "학습자"; if (OB.lv) S.profile.level = OB.level || levelOf(OB.lv);
+  S.profile.name = OB.name || "학습자"; S.profile.level = OB.level || levelOf(OB.lv || []); S.lvCode = S.profile.level; S.lvBase = S.xp;
   S.onboarded = true; RCACHE.k = ""; save();
   OB = null; $("#layer").innerHTML = ""; S.tab = "today"; render(); gain(20, "시작 설정 완료");
 }
@@ -3411,6 +3461,9 @@ const A = {
   acceptPlan: () => { S.travelPlans[TP.ev] = TP.items; const ev = evById(TP.ev); if (!S.goals.some(g => g.eventId === TP.ev)) S.goals.push({id:"g" + uid(), title:`${ev.title.replace(/연차\s*[-·]?\s*/, "")}에서 숙소·식당 문제를 혼자 해결하기`, eventId:TP.ev, subs:GOAL_TPL.travel.map(t => ({t, s:0}))}); save(); closeSheet(); setTab("tasks"); toast("여행 과제를 받았어요."); checkBadges(); render(); },
   saveSettings: () => { S.profile.name = $("#stName").value.trim() || S.profile.name; S.profile.job = $("#stJob").value; S.profile.focus = $("#stFocus").value; save(); closeSheet(); },
   claimQuest: () => { Q().claimed = true; save(); gain(50, "퀘스트 완료"); render(); },
+  lvTest: () => { const o = document.querySelector(".levelup"); if (o) o.remove(); lvTestStart(); },
+  lvAns: t => { if (!LT || LT.picked != null) return; const q = LT.qs[LT.i]; LT.picked = t.dataset.en; if (LT.picked === q.x.en) LT.score++; else LT.wrong.push(q.x); renderLt(); },
+  lvNextQ: () => { if (!LT) return; LT.i++; LT.picked = null; renderLt(); },
   closeLevel: () => { const o = document.querySelector(".levelup"); if (o) o.remove(); render(); },
   resetDemo: () => { S = seed(); RCACHE.k = ""; GC.lastSync = null; save(); closeSheet(); startOnb(); }
 };
