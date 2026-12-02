@@ -2779,7 +2779,7 @@ function renderOnb(){
     body = `<h1 class="oneline">영어로 지금 할 수 있는 일은?</h1><p class="muted lead">가장 가까운 수준을 바로 고르거나,<br>아래 질문에 답하면 추천해 드려요.</p>
       <div class="lvpick" id="lvRes" role="radiogroup" aria-label="시작 수준">${lvResultHTML()}</div>
       <div class="lvq-h"><b>잘 모르겠다면 10문항으로 추천받기</b><span class="muted small">쉬운 일부터 어려운 일 순서예요.</span></div>
-      <div class="stack lvq" style="gap:8px">${CANDO.map((c, i) => `<div class="card" style="gap:8px;padding:12px 14px"><b style="word-break:keep-all"><span class="qno">Q${i + 1}.</span> ${c}</b><div class="seg-picker" style="grid-template-columns:repeat(3,1fr)">${[["잘함", 2], ["보통", 1], ["부족", 0]].map(([l, v]) => `<button data-act="obLv" data-i="${i}" data-v="${v}" aria-pressed="${OB.lv[i] === v}">${l}</button>`).join("")}</div></div>`).join("")}</div>`;
+      <div class="stack lvq" style="gap:14px">${CANDO.map((c, i) => `<div class="card" style="gap:12px;padding:16px"><b style="word-break:keep-all"><span class="qno">Q${i + 1}.</span> ${c}</b><div class="seg-picker" style="grid-template-columns:repeat(3,1fr)">${[["잘함", 2], ["보통", 1], ["부족", 0]].map(([l, v]) => `<button data-act="obLv" data-i="${i}" data-v="${v}" aria-pressed="${OB.lv[i] === v}">${l}</button>`).join("")}</div></div>`).join("")}</div>`;
     foot = `<button class="btn primary block xl" data-act="obNext" id="lvNext" ${lvChosen() ? "" : "disabled"}>다음</button>`;
   } else if (k === "cal") {
     const st = GC.state;
