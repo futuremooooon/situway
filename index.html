@@ -2888,7 +2888,7 @@ function obNext(){
 function obFinish(){
   S.profile.name = OB.name || "학습자"; S.profile.level = OB.level || levelOf(OB.lv || []); S.lvCode = S.profile.level; S.lvBase = S.xp;
   S.onboarded = true; RCACHE.k = ""; save();
-  OB = null; $("#layer").innerHTML = ""; S.tab = "today"; render(); gain(20, "시작 설정 완료");
+  OB = null; $("#layer").innerHTML = ""; S.tab = "today"; render();
 }
 
 /* ---------- Google Calendar through the viewer's claude.ai connector ---------- */
