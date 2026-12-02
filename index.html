@@ -2777,7 +2777,7 @@ function renderOnb(){
     foot = `<button class="btn primary block xl" data-act="obFinish">시작하기</button>`;
   }
   $("#layer").innerHTML = `<div class="sheet onb" role="dialog" aria-modal="true" aria-label="시작하기"><div class="sheet-in">
-    <div class="onb-head">${OB.i > 0 ? `<button class="icon-btn" data-act="obBack" aria-label="이전">${ic("back", 26)}</button>` : `<span style="width:44px"></span>`}<ol class="obline" aria-label="시작 설정 ${OB.i + 1}단계 / 전체 ${OBS.length}단계">${OBS.map((st, j) => `<li class="${j < OB.i ? "done" : j === OB.i ? "now" : ""}"${j === OB.i ? ' aria-current="step"' : ""}><span class="stn">${j < OB.i ? "✓" : j + 1}</span><span class="stl">${OB_LBL[st]}</span></li>`).join("")}</ol><span style="width:44px"></span></div>
+    <div class="onb-head">${OB.i > 0 ? `<button class="icon-btn" data-act="obBack" aria-label="이전">${ic("back", 26)}</button>` : `<span style="width:44px"></span>`}<ol class="obline" aria-label="시작 설정 ${OB.i + 1}단계 / 전체 ${OBS.length}단계">${OBS.map((st, j) => `<li class="${j < OB.i ? "done" : j === OB.i ? "now" : ""}"${j === OB.i ? ' aria-current="step"' : ""}><span class="stn">${j + 1}</span><span class="stl">${OB_LBL[st]}</span></li>`).join("")}</ol><span style="width:44px"></span></div>
     <div class="sheet-body onb-body${OB.lastI !== OB.i ? " enter" : ""}">${body}</div>${foot ? `<div class="sheet-foot">${foot}</div>` : ""}</div></div>`;
   OB.lastI = OB.i;
   if (k === "welcome") fitName();
