@@ -489,15 +489,16 @@ mark{background:transparent;color:var(--brand-text);font-weight:800}
 .onb-body h1{font-size:28px;line-height:1.35}
 .qno{color:var(--brand-text);font-weight:800}
 .sheet-foot .btn.obprev{flex:0 0 34%}
-.lvpick{display:flex;flex-direction:column;gap:6px}
-.lvopt{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;transition:border-color .15s,background .15s}
+.lvpick{display:flex;flex-direction:column;gap:8px}
+.lvgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.lvopt{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:84px;padding:12px 6px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;text-align:center;word-break:keep-all;transition:border-color .15s,background .15s}
+.lvopt b{font-size:13px;line-height:1.3}
 .lvopt[aria-checked="true"]{border-color:var(--brand);background:var(--brand-soft)}
-.lvbadge{flex:none;width:38px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--bg);color:var(--muted);font-weight:800;font-size:14px}
+.lvbadge{width:40px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--bg);color:var(--muted);font-weight:800;font-size:14px}
 .lvopt[aria-checked="true"] .lvbadge{background:var(--brand);color:#fff}
-.lvtxt{display:flex;flex-direction:column;gap:2px;word-break:keep-all}
-.lvtxt b{font-size:15px}
-.lvtxt span{font-size:13.5px;line-height:1.45;color:var(--muted)}
-.lvrec{font-style:normal;margin-left:4px;padding:2px 7px;border-radius:99px;background:var(--xp-soft);color:var(--xp-ink);font-size:11.5px;font-weight:800;vertical-align:2px}
+.lvrec{position:absolute;top:-8px;right:6px;font-style:normal;padding:2px 7px;border-radius:99px;background:var(--xp);color:#3A2600;font-size:11px;font-weight:800}
+.lvdesc{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:14px;background:var(--surface);font-size:13.5px;line-height:1.5;color:var(--muted);word-break:keep-all;min-height:64px;justify-content:center}
+.lvdesc b{color:var(--ink);font-size:14.5px}
 .lvq-h{margin-top:6px;font-size:14.5px;display:flex;flex-direction:column;gap:2px}
 .lvq .seg-picker{padding:3px}
 .lvq .seg-picker button{min-height:34px;padding:5px 4px;font-size:14.5px}
@@ -2702,8 +2703,9 @@ const lvRec = () => OB.lv && OB.lv.every(v => v != null) ? levelOf(OB.lv) : null
 const lvChosen = () => OB.level || lvRec();
 function lvResultHTML(){
   const rec = lvRec(), sel = lvChosen();
-  return LVS.map(l => `<button class="lvopt" role="radio" data-act="obLvSet" data-l="${l}" aria-checked="${sel === l}">
-      <span class="lvbadge">${l}</span><span class="lvtxt"><b>${LV_TXT[l]}${rec === l ? ` <em class="lvrec">추천</em>` : ""}</b><span>${LV_EX[l]}</span></span></button>`).join("");
+  return `<div class="lvgrid">${LVS.map(l => `<button class="lvopt" role="radio" data-act="obLvSet" data-l="${l}" aria-checked="${sel === l}">
+      ${rec === l ? `<em class="lvrec">추천</em>` : ""}<span class="lvbadge">${l}</span><b>${LV_TXT[l]}</b></button>`).join("")}</div>
+    <div class="lvdesc" aria-live="polite">${sel ? `<b>${sel} · ${LV_TXT[sel]}</b><span>${LV_EX[sel]}</span>` : `<span>수준을 누르면 어느 정도인지 예시로 알려 드려요.</span>`}</div>`;
 }
 const CANDO = ["간단한 인사와 자기소개를 할 수 있다", "카페에서 원하는 음료를 주문할 수 있다", "회의에서 내 업무 진행 상황을 짧게 말할 수 있다", "호텔에서 객실 문제를 설명할 수 있다", "짧은 업무 메일을 혼자 쓸 수 있다", "전화로 일정을 잡거나 바꿀 수 있다", "회의에서 근거를 들어 내 의견을 말할 수 있다", "외국인 동료와 스몰토크를 자연스럽게 이어 갈 수 있다", "영어로 발표하고 즉석 질문에 답할 수 있다", "협상이나 의견 충돌 상황에서 정중하게 입장을 조율할 수 있다"];
 /* two can-do items per level; climb while both items of a band score at least 잘함+보통 */
@@ -3285,7 +3287,7 @@ const A = {
   obNick: t => { if (!OB) return; const ae = document.activeElement; if (ae && ae.id === "obName") ae.blur(); if (t && t.blur) t.blur(); OB.name = randNick(OB.name); OB.nickAuto = true; const n = $("#obName"); if (n) { n.value = OB.name; n.classList.remove("pop"); void n.offsetWidth; n.classList.add("pop"); fitName(); } const b = $("#obStart"); if (b) b.disabled = false; },
   obLv: t => { const i = +t.dataset.i; OB.lv[i] = +t.dataset.v; OB.level = null;
     document.querySelectorAll(`[data-act="obLv"][data-i="${i}"]`).forEach(b => b.setAttribute("aria-pressed", b === t));
-    const r = $("#lvRes"); if (r) r.innerHTML = lvResultHTML(); const n = $("#lvNext"); if (n) n.disabled = !lvChosen(); const rc = lvRec(); if (rc) toast(`추천 수준은 ${rc} · ${LV_TXT[rc]}이에요. 위에서 바꿀 수 있어요.`); },
+    const r = $("#lvRes"); if (r) r.innerHTML = lvResultHTML(); const n = $("#lvNext"); if (n) n.disabled = !lvChosen(); const rc = lvRec(); if (rc) toast(`추천 수준: ${rc} · ${LV_TXT[rc]}`); },
   obLvSet: t => { OB.level = t.dataset.l; const r = $("#lvRes"); if (r) r.innerHTML = lvResultHTML(); const n = $("#lvNext"); if (n) n.disabled = false; },
   gcalSync: () => gcalSync(),
   pickIcs: () => pickIcs(),
