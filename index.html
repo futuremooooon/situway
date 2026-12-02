@@ -507,7 +507,15 @@ mark{background:transparent;color:var(--brand-text);font-weight:800}
 .lvrec{position:absolute;top:-8px;right:6px;font-style:normal;padding:2px 7px;border-radius:99px;background:var(--xp);color:#3A2600;font-size:11px;font-weight:800}
 .lvdesc{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:14px;background:var(--surface);font-size:13.5px;line-height:1.5;color:var(--muted);word-break:keep-all;min-height:64px;justify-content:center}
 .lvdesc b{color:var(--ink);font-size:14.5px}
-.lvq-h{margin-top:10px;font-size:17px;display:flex;flex-direction:column;gap:2px}
+.lvq-h{margin-top:14px;display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;background:var(--brand-soft);color:var(--ink)}
+.lvq-ic{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--surface);color:var(--brand)}
+.lvq-t{flex:1;display:flex;flex-direction:column;gap:1px;word-break:keep-all}
+.lvq-t span{font-size:13.5px;color:var(--muted)}
+.lvq-t b{font-size:17px;color:var(--brand-text)}
+.lvq-t small{font-size:12.5px;color:var(--muted)}
+.lvq-arrow{flex:none;color:var(--brand);transform:rotate(90deg);animation:lvqnudge 1.6s ease-in-out infinite}
+@keyframes lvqnudge{0%,100%{transform:rotate(90deg) translateX(0)}50%{transform:rotate(90deg) translateX(4px)}}
+@media (prefers-reduced-motion:reduce){.lvq-arrow{animation:none}}
 .lvq .seg-picker{padding:4px}
 .lvq .seg-picker button{min-height:44px;padding:10px 4px;font-size:15px}
 .lvq .seg-picker button[data-v="2"][aria-pressed="true"]{background:#DDF5E5;color:#137A3D;box-shadow:0 1px 3px rgba(0,0,0,.1)}
@@ -2836,7 +2844,7 @@ function renderOnb(){
     const answered = OB.lv.every(v => v != null);
     body = `<h1 class="oneline">영어로 지금 할 수 있는 일은?</h1><p class="muted lead">가장 가까운 수준을 바로 고르거나,<br>아래 질문에 답하면 추천해 드려요.</p>
       <div class="lvpick" id="lvRes" role="radiogroup" aria-label="시작 수준">${lvResultHTML()}</div>
-      <div class="lvq-h"><b>잘 모르겠다면 10문항으로 추천받기</b><span class="muted small">쉬운 일부터 어려운 일 순서예요.</span></div>
+      <div class="lvq-h"><span class="lvq-ic">${ic("target", 20)}</span><span class="lvq-t"><span>내 수준을 잘 모르겠다면?</span><b>10문항으로 추천받기</b><small>쉬운 일부터 어려운 일 순서예요</small></span><span class="lvq-arrow">${ic("chev", 20)}</span></div>
       <div class="stack lvq" style="gap:14px">${CANDO.map((c, i) => `<div class="card" style="gap:12px;padding:16px"><b style="word-break:keep-all"><span class="qno">Q${i + 1}.</span> ${c}</b><div class="seg-picker" style="grid-template-columns:repeat(3,1fr)">${[["잘함", 2], ["보통", 1], ["부족", 0]].map(([l, v]) => `<button data-act="obLv" data-i="${i}" data-v="${v}" aria-pressed="${OB.lv[i] === v}">${l}</button>`).join("")}</div></div>`).join("")}</div>`;
     foot = `<button class="btn primary block xl" data-act="obNext" id="lvNext" ${lvChosen() ? "" : "disabled"}>다음</button>`;
   } else if (k === "cal") {
