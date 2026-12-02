@@ -489,6 +489,18 @@ mark{background:transparent;color:var(--brand-text);font-weight:800}
 .onb-body h1{font-size:28px;line-height:1.35}
 .qno{color:var(--brand-text);font-weight:800}
 .sheet-foot .btn.obprev{flex:0 0 34%}
+.lvpick{display:flex;flex-direction:column;gap:8px}
+.lvopt{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;transition:border-color .15s,background .15s}
+.lvopt[aria-checked="true"]{border-color:var(--brand);background:var(--brand-soft)}
+.lvbadge{flex:none;width:38px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--bg);color:var(--muted);font-weight:800;font-size:14px}
+.lvopt[aria-checked="true"] .lvbadge{background:var(--brand);color:#fff}
+.lvtxt{display:flex;flex-direction:column;gap:2px;word-break:keep-all}
+.lvtxt b{font-size:15px}
+.lvtxt span{font-size:13.5px;line-height:1.45;color:var(--muted)}
+.lvrec{font-style:normal;margin-left:4px;padding:2px 7px;border-radius:99px;background:var(--xp-soft);color:var(--xp-ink);font-size:11.5px;font-weight:800;vertical-align:2px}
+.lvq-h{margin-top:6px;font-size:14.5px}
+.lvq .seg-picker{padding:3px}
+.lvq .seg-picker button{min-height:34px;padding:5px 4px;font-size:14.5px}
 .onb-body .lead{word-break:keep-all}
 .benefits{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:16px;background:var(--surface)}
 .ben-h{font-size:15px}
@@ -2684,13 +2696,13 @@ function randNick(prev){ let n; do { n = NICK_A[Math.random() * NICK_A.length | 
 const OBS = ["welcome", "level", "cal", "done"];
 const OB_LBL = {welcome:"이름", level:"수준", cal:"캘린더", done:"출발"};
 const LV_TXT = {A1:"입문", A2:"기초 의사소통", B1:"업무 기본 소통"};
+const LV_EX = {A1:"인사, 커피 주문처럼 짧고 익숙한 표현부터 시작해요.", A2:"\u201cI\u2019m working on the report.\u201d처럼 내 일을 짧게 말할 수 있어요.", B1:"회의·메일에서 이유를 덧붙여 의견을 말할 수 있어요."};
+const lvRec = () => OB.lv && OB.lv.every(v => v != null) ? levelOf(OB.lv) : null;
+const lvChosen = () => OB.level || lvRec();
 function lvResultHTML(){
-  const answered = OB.lv.every(v => v != null), rec = OB.level || levelOf(OB.lv);
-  return answered
-    ? `<div class="row" style="gap:12px">${tile("target", "target", 44)}<div class="stack" style="gap:0;flex:1"><span class="muted small">추천 수준</span><b class="evtitle">${rec} · ${LV_TXT[rec]}</b></div></div>
-       <div class="row" style="gap:6px">${["A1", "A2", "B1"].map(l => `<button class="toggle" data-act="obLvSet" data-l="${l}" aria-pressed="${rec === l}">${l}로 시작</button>`).join("")}</div>`
-    : `<div class="row" style="gap:12px">${tile("practice", "target", 44)}<div class="stack" style="gap:0;flex:1"><span class="muted small">추천 수준</span><b class="evtitle muted">세 문항에 답하면 나와요</b></div></div>
-       <div class="row" style="gap:6px;visibility:hidden" aria-hidden="true"><span class="toggle">A1로 시작</span></div>`;
+  const rec = lvRec(), sel = lvChosen();
+  return ["A1", "A2", "B1"].map(l => `<button class="lvopt" role="radio" data-act="obLvSet" data-l="${l}" aria-checked="${sel === l}">
+      <span class="lvbadge">${l}</span><span class="lvtxt"><b>${LV_TXT[l]}${rec === l ? ` <em class="lvrec">추천</em>` : ""}</b><span>${LV_EX[l]}</span></span></button>`).join("");
 }
 const CANDO = ["카페에서 원하는 음료를 주문할 수 있다", "회의에서 내 업무 진행 상황을 짧게 말할 수 있다", "호텔에서 객실 문제를 설명할 수 있다"];
 const levelOf = a => { const sc = a.reduce((x, v) => x + (v == null ? 0 : v), 0); return sc >= 5 ? "B1" : sc >= 2 ? "A2" : "A1"; };
@@ -2747,10 +2759,11 @@ function renderOnb(){
   } else if (k === "level") {
     OB.lv = OB.lv || [null, null, null];
     const answered = OB.lv.every(v => v != null);
-    body = `<h1 class="oneline">영어로 지금 할 수 있는 일은?</h1><p class="muted lead">지금 할 수 있는 만큼 골라 주세요.<br>답에 맞춰 시작 난이도를 정해요.</p>
-      <div class="stack" style="gap:10px">${CANDO.map((c, i) => `<div class="card" style="gap:10px;padding:16px"><b style="word-break:keep-all"><span class="qno">Q${i + 1}.</span> ${c}</b><div class="seg-picker" style="grid-template-columns:repeat(3,1fr)">${[["잘함", 2], ["보통", 1], ["부족", 0]].map(([l, v]) => `<button data-act="obLv" data-i="${i}" data-v="${v}" aria-pressed="${OB.lv[i] === v}">${l}</button>`).join("")}</div></div>`).join("")}</div>
-      <div class="selcard lvres" id="lvRes" aria-live="polite">${lvResultHTML()}</div>`;
-    foot = `<button class="btn primary block xl" data-act="obNext" id="lvNext" ${answered ? "" : "disabled"}>다음</button>`;
+    body = `<h1 class="oneline">영어로 지금 할 수 있는 일은?</h1><p class="muted lead">가장 가까운 수준을 바로 고르거나,<br>아래 질문에 답하면 추천해 드려요.</p>
+      <div class="lvpick" id="lvRes" role="radiogroup" aria-label="시작 수준">${lvResultHTML()}</div>
+      <div class="lvq-h"><b>잘 모르겠다면 3문항으로 추천받기</b></div>
+      <div class="stack lvq" style="gap:8px">${CANDO.map((c, i) => `<div class="card" style="gap:8px;padding:12px 14px"><b style="word-break:keep-all"><span class="qno">Q${i + 1}.</span> ${c}</b><div class="seg-picker" style="grid-template-columns:repeat(3,1fr)">${[["잘함", 2], ["보통", 1], ["부족", 0]].map(([l, v]) => `<button data-act="obLv" data-i="${i}" data-v="${v}" aria-pressed="${OB.lv[i] === v}">${l}</button>`).join("")}</div></div>`).join("")}</div>`;
+    foot = `<button class="btn primary block xl" data-act="obNext" id="lvNext" ${lvChosen() ? "" : "disabled"}>다음</button>`;
   } else if (k === "cal") {
     const st = GC.state;
     body = `<h1 class="oneline">Google 캘린더를 연결할까요?</h1><p class="muted lead">영어 회의·출장·연차 일정을 찾아서,<br>그 일정에서 쓸 말을 출퇴근길에 미리 준비해요.</p>
@@ -2787,7 +2800,7 @@ function renderOnb(){
 function obNext(){
   const k = OBS[OB.i];
   if (k === "welcome") { const n = $("#obName"); OB.name = n ? n.value.trim() : OB.name; if (!OB.name) { toast("이름이나 별명을 적어 주세요."); return; } }
-  if (k === "level" && !(OB.lv && OB.lv.every(v => v != null))) { toast("세 문항에 모두 답해 주세요."); return; } OB.q = ""; OB.i = Math.min(OBS.length - 1, OB.i + 1); renderOnb(); }
+  if (k === "level" && !lvChosen()) { toast("시작 수준을 고르거나 세 문항에 답해 주세요."); return; } OB.q = ""; OB.i = Math.min(OBS.length - 1, OB.i + 1); renderOnb(); }
 function obFinish(){
   S.profile.name = OB.name || "학습자"; if (OB.lv) S.profile.level = OB.level || levelOf(OB.lv);
   S.onboarded = true; RCACHE.k = ""; save();
@@ -3270,8 +3283,8 @@ const A = {
   obNick: t => { if (!OB) return; const ae = document.activeElement; if (ae && ae.id === "obName") ae.blur(); if (t && t.blur) t.blur(); OB.name = randNick(OB.name); OB.nickAuto = true; const n = $("#obName"); if (n) { n.value = OB.name; n.classList.remove("pop"); void n.offsetWidth; n.classList.add("pop"); fitName(); } const b = $("#obStart"); if (b) b.disabled = false; },
   obLv: t => { const i = +t.dataset.i; OB.lv[i] = +t.dataset.v; OB.level = null;
     document.querySelectorAll(`[data-act="obLv"][data-i="${i}"]`).forEach(b => b.setAttribute("aria-pressed", b === t));
-    const r = $("#lvRes"); if (r) r.innerHTML = lvResultHTML(); const n = $("#lvNext"); if (n) n.disabled = !OB.lv.every(v => v != null); },
-  obLvSet: t => { OB.level = t.dataset.l; const r = $("#lvRes"); if (r) r.innerHTML = lvResultHTML(); },
+    const r = $("#lvRes"); if (r) r.innerHTML = lvResultHTML(); const n = $("#lvNext"); if (n) n.disabled = !lvChosen(); const rc = lvRec(); if (rc) toast(`추천 수준은 ${rc} · ${LV_TXT[rc]}이에요. 위에서 바꿀 수 있어요.`); },
+  obLvSet: t => { OB.level = t.dataset.l; const r = $("#lvRes"); if (r) r.innerHTML = lvResultHTML(); const n = $("#lvNext"); if (n) n.disabled = false; },
   gcalSync: () => gcalSync(),
   pickIcs: () => pickIcs(),
   gcalCheck: () => { GC.state = "checking"; render(); gcalStatus(); },
