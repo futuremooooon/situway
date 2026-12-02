@@ -497,19 +497,14 @@ mark{background:transparent;color:var(--brand-text);font-weight:800}
 .h3c{right:18px;top:102px;animation-delay:-2.6s}
 @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 .namebox{position:relative}
-.namebox .input{padding-right:116px}
+.namebox .input{padding-right:146px}
 .nickbtn{position:absolute;right:8px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:5px;height:38px;padding:0 12px;border-radius:12px;border:0;background:var(--brand-soft);color:var(--brand-text);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.nickbtn:active svg{transform:rotate(90deg)}
 .nickbtn svg{transition:transform .25s}
-.nickbtn:hover svg{transform:rotate(-12deg)}
-.nickbtn.rolling svg{animation:diceroll .75s cubic-bezier(.2,.7,.3,1.2)}
-.nickbtn.rolling{animation:dicebtn .75s ease}
-@keyframes diceroll{0%{transform:translateY(0) rotate(0)}25%{transform:translateY(-9px) rotate(200deg) scale(1.15)}55%{transform:translateY(0) rotate(470deg) scale(.95)}75%{transform:translateY(-3px) rotate(650deg)}100%{transform:translateY(0) rotate(720deg)}}
-@keyframes dicebtn{0%,100%{transform:translateY(-50%) scale(1)}30%{transform:translateY(-50%) scale(.92)}60%{transform:translateY(-50%) scale(1.06)}}
-.input.shuffling{color:var(--brand-text);filter:blur(.4px)}
 .hero .hero-sub{font-size:14.5px;line-height:1.6}
 .input.pop{animation:namepop .35s ease}
-@keyframes namepop{0%{transform:scale(1);background:var(--brand-soft)}40%{transform:scale(1.03)}100%{transform:scale(1)}}
-@media (prefers-reduced-motion:reduce){.hchip,.input.pop,.nickbtn.rolling,.nickbtn.rolling svg{animation:none}}
+@keyframes namepop{0%{transform:scale(1)}40%{transform:scale(1.02)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.hchip,.input.pop{animation:none}}
 .choice{display:flex;align-items:center;gap:14px;width:100%;border:1.5px solid var(--line);background:var(--surface);border-radius:18px;padding:16px;color:var(--ink)}
 .choice[aria-pressed="true"]{border-color:var(--brand);background:var(--brand-soft)}
 .selcard{display:flex;align-items:center;gap:12px;background:var(--surface);border:1.5px solid var(--brand);border-radius:16px;padding:14px}
@@ -2666,7 +2661,7 @@ let OB = null;
 /* random nickname, delivery-app style: commute adjective + animal or snack */
 const NICK_A = ["환승 고수", "정시 퇴근", "지각 없는", "첫차 타는", "막차 놓친", "이어폰 낀", "커피 수혈 중인", "아아 없인 못 사는", "회의 잘하는", "창가 자리", "한 정거장 더 가는", "출장 가는", "야근 없는", "메일 빨리 쓰는", "월요일을 견딘", "금요일만 기다리는", "칼퇴 장인", "눈치 빠른", "엘리베이터 잡아주는", "노트북 들고 뛰는", "자리 양보하는", "졸다 깬", "내릴 역 지나친", "급행만 타는", "따릉이 타는", "광역버스 탄", "점심 메뉴 고민 중인", "오늘도 출근한", "연차 아껴둔", "보고서 끝낸", "회의록 쓰는", "줌 카메라 끈", "슬랙 알림 끈", "영어로 꿈꾸는", "Hello만 아는", "발음 연습 중인", "쉐도잉하는", "스몰토크 장인", "화이트보드 앞에 선", "명함 챙긴", "공항 라운지 간", "시차 적응 중인", "라떼 두 잔 시킨", "우산 챙긴", "단정한", "씩씩한", "느긋한", "부지런한", "당당한", "수줍은"];
 const NICK_B = ["펭귄", "수달", "판다", "고양이", "다람쥐", "토끼", "여우", "코알라", "라쿤", "햄스터", "알파카", "부엉이", "카피바라", "미어캣", "쿼카", "레서판다", "고슴도치", "해달", "돌고래", "북극곰", "강아지", "오리", "병아리", "거북이", "치타", "나무늘보", "비버", "물개", "호랑이", "사자", "감자", "고구마", "크루아상", "베이글", "만두", "붕어빵", "도넛", "주먹밥", "떡볶이", "팝콘"];
-function fitName(){ const n = $("#obName"); if (!n) return; n.style.fontSize = ""; let f = parseFloat(getComputedStyle(n).fontSize); while (n.scrollWidth > n.clientWidth && f > 13) { f -= 0.5; n.style.fontSize = f + "px"; } }
+function fitName(){ const n = $("#obName"); if (!n) return; n.style.fontSize = ""; let f = parseFloat(getComputedStyle(n).fontSize); while (n.scrollWidth > n.clientWidth && f > 11.5) { f -= 0.5; n.style.fontSize = f + "px"; } }
 function randNick(prev){ let n; do { n = NICK_A[Math.random() * NICK_A.length | 0] + " " + NICK_B[Math.random() * NICK_B.length | 0]; } while (n === prev); return n; }
 const OBS = ["welcome", "level", "cal", "done"];
 const LV_TXT = {A1:"입문", A2:"기초 의사소통", B1:"업무 기본 소통"};
@@ -2701,7 +2696,7 @@ function renderOnb(){
       </div>
       <div class="field"><label for="obName">앱에서 부를 이름</label>
         <div class="namebox"><input class="input" id="obName" data-input="obName" value="${esc(OB.name)}" placeholder="이름 또는 별명" autocomplete="off" maxlength="16">
-        <button class="nickbtn" type="button" data-act="obNick" aria-label="다른 이름 추천받기">${ic("dice", 20)}<span>다른 이름</span></button></div>
+        <button class="nickbtn" type="button" data-act="obNick" aria-label="주사위 굴려서 다른 이름 추천받기">${ic("dice", 20)}<span>주사위 굴리기</span></button></div>
         <span class="muted small">${OB.nickAuto ? "추천 이름이에요. 그대로 써도 되고 바꿔도 돼요." : "나중에 설정에서 바꿀 수 있어요."}</span></div>
       <div class="hero hero-bottom">        <div class="hero-art" aria-hidden="true">
           <div class="hero-mascot bounce">${mascot(84, "cheer")}</div>
@@ -3245,19 +3240,7 @@ const A = {
   obMapPick: t => { const st = t.dataset.st; const p = PLACES.find(x => x.kind === "home" && x.st === st) || placeById("s_" + st); OB.home = p.id; renderOnb(); },
   obMode: t => { OB.mode = t.dataset.v; renderOnb(); setTimeout(obNext, 180); },
   obFinish: () => obFinish(),
-  obNick: t => { if (!OB || OB.rolling) return; OB.rolling = true; const n = $("#obName"), btn = t.closest ? t.closest(".nickbtn") : t;
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (btn) { btn.classList.remove("rolling"); void btn.offsetWidth; btn.classList.add("rolling"); }
-    if (n) n.classList.add("shuffling");
-    let k = 0; const steps = reduce ? 0 : 9;
-    const spin = () => {
-      if (k < steps) { if (n) { n.value = randNick(n.value); fitName(); } k++; setTimeout(spin, 45 + k * k * 4); return; }
-      OB.name = randNick(OB.name); OB.nickAuto = true; OB.rolling = false;
-      if (n) { n.value = OB.name; n.classList.remove("shuffling", "pop"); void n.offsetWidth; n.classList.add("pop"); fitName(); }
-      if (btn) btn.classList.remove("rolling");
-      const b = $("#obStart"); if (b) b.disabled = false;
-    };
-    spin(); },
+  obNick: () => { if (!OB) return; OB.name = randNick(OB.name); OB.nickAuto = true; const n = $("#obName"); if (n) { n.value = OB.name; n.classList.remove("pop"); void n.offsetWidth; n.classList.add("pop"); fitName(); } const b = $("#obStart"); if (b) b.disabled = false; },
   obLv: t => { const i = +t.dataset.i; OB.lv[i] = +t.dataset.v; OB.level = null;
     document.querySelectorAll(`[data-act="obLv"][data-i="${i}"]`).forEach(b => b.setAttribute("aria-pressed", b === t));
     const r = $("#lvRes"); if (r) r.innerHTML = lvResultHTML(); const n = $("#lvNext"); if (n) n.disabled = !OB.lv.every(v => v != null); },
