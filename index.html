@@ -496,9 +496,11 @@ mark{background:transparent;color:var(--brand-text);font-weight:800}
 .h2c svg{color:#E8650A}
 .h3c{right:18px;top:102px;animation-delay:-2.6s}
 @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
-.namebox{position:relative}
-.namebox .input{padding-right:146px}
-.nickbtn{position:absolute;right:8px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:5px;height:38px;padding:0 12px;border-radius:12px;border:0;background:var(--brand-soft);color:var(--brand-text);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.namebox{display:flex;align-items:center;gap:8px;padding-right:8px;background:var(--surface);border:1.5px solid var(--line);border-radius:14px}
+.namebox:focus-within{border-color:var(--brand)}
+.onb .namebox .input{flex:1;min-width:0;border:0;background:transparent;padding-right:4px}
+.onb .namebox .input:focus{border:0}
+.nickbtn{flex:none;display:inline-flex;align-items:center;gap:5px;height:38px;padding:0 12px;border-radius:12px;border:0;background:var(--brand-soft);color:var(--brand-text);font:inherit;font-size:14px;font-weight:700;cursor:pointer;touch-action:manipulation}
 .nickbtn:active svg{transform:rotate(90deg)}
 .nickbtn svg{transition:transform .25s}
 .hero .hero-sub{font-size:14.5px;line-height:1.6}
