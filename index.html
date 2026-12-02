@@ -506,8 +506,8 @@ mark{background:transparent;color:var(--brand-text);font-weight:800}
 @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 .namebox{display:flex;align-items:stretch;gap:8px}
 .onb .namebox .input{flex:1;min-width:0}
-.nickbtn{flex:none;display:inline-flex;align-items:center;gap:6px;padding:0 14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--brand) 40%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--brand) 14%,var(--surface)) 0%,color-mix(in srgb,var(--brand) 30%,var(--surface)) 100%);color:var(--brand-text);font:inherit;font-size:14px;font-weight:800;cursor:pointer;touch-action:manipulation;box-shadow:0 3px 0 color-mix(in srgb,var(--brand) 32%,transparent),0 6px 14px color-mix(in srgb,var(--brand) 14%,transparent);transition:transform .08s,box-shadow .08s;margin-bottom:3px}
-.nickbtn:active{transform:translateY(3px);box-shadow:0 0 0 color-mix(in srgb,var(--brand) 32%,transparent),0 2px 6px color-mix(in srgb,var(--brand) 10%,transparent)}
+.nickbtn{flex:none;display:inline-flex;align-items:center;gap:6px;padding:0 14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--brand) 22%,transparent);background:radial-gradient(130% 150% at 28% 18%,color-mix(in srgb,var(--brand) 6%,var(--surface)) 0%,color-mix(in srgb,var(--brand) 18%,var(--surface)) 55%,color-mix(in srgb,var(--brand) 30%,var(--surface)) 100%);color:var(--brand-text);font:inherit;font-size:14px;font-weight:800;cursor:pointer;touch-action:manipulation;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 3px 8px color-mix(in srgb,var(--brand) 18%,transparent);transition:transform .1s,box-shadow .1s}
+.nickbtn:active{transform:scale(.97);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 1px 3px color-mix(in srgb,var(--brand) 14%,transparent)}
 .nickbtn:active svg{transform:rotate(90deg)}
 .nickbtn svg{transition:transform .25s}
 .hero .hero-sub{font-size:14.5px;line-height:1.6}
@@ -2710,8 +2710,8 @@ function renderOnb(){
         <span class="muted small">${OB.nickAuto ? "추천 이름이에요. 그대로 써도 되고 바꿔도 돼요." : "나중에 설정에서 바꿀 수 있어요."}</span></div>
       <div class="hero hero-bottom">        <div class="hero-art" aria-hidden="true">
           <div class="hero-mascot bounce">${mascot(84, "cheer")}</div>
-          <span class="hchip h2c">${ic("cal", 15)}10:00 싱가포르 회의</span>
-          <span class="hchip h1c">${ic("subway", 15)}2호선 18분 · 듣기</span>
+          <span class="hchip h2c">${ic("pin", 15)}집 → 회사 35분</span>
+          <span class="hchip h1c">${ic("subway", 15)}2호선 18분 탑승 · 팟캐스트</span>
           <span class="hchip h3c en">Could we push it back?</span>
         </div>
       </div>`;
