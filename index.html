@@ -2705,7 +2705,7 @@ function renderOnb(){
       </div>
       <div class="field"><label for="obName">앱에서 부를 이름</label>
         <div class="namebox"><input class="input" id="obName" data-input="obName" value="${esc(OB.name)}" placeholder="이름 또는 별명" autocomplete="off" maxlength="16">
-        <button class="nickbtn" type="button" data-act="obNick" aria-label="주사위 굴려서 다른 이름 추천받기">${ic("dice", 20)}<span>주사위 굴리기</span></button></div>
+        <button class="nickbtn" type="button" data-act="obNick" aria-label="랜덤 닉네임 추천받기">${ic("dice", 20)}<span>랜덤 닉네임</span></button></div>
         <span class="muted small">${OB.nickAuto ? "추천 이름이에요. 그대로 써도 되고 바꿔도 돼요." : "나중에 설정에서 바꿀 수 있어요."}</span></div>
       <div class="hero hero-bottom">        <div class="hero-art" aria-hidden="true">
           <div class="hero-mascot bounce">${mascot(84, "cheer")}</div>
