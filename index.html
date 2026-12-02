@@ -487,6 +487,7 @@ mark{background:transparent;color:var(--brand-text);font-weight:800}
 .obline .stl{font-size:11.5px;color:var(--muted);font-weight:600}
 .obline li.now .stl{color:var(--brand-text);font-weight:800}
 .onb-body h1{font-size:28px;line-height:1.35}
+.onb-body h1.oneline{white-space:nowrap;font-size:clamp(20px,6.4vw,28px)}
 .hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding-top:18px}
 .hero h1{margin-top:0}
 .hero-tag{margin-top:4px;display:inline-flex;padding:6px 12px;border-radius:999px;background:var(--xp-soft);color:var(--xp-ink);font-size:13.5px;font-weight:700}
@@ -2738,7 +2739,7 @@ function renderOnb(){
   } else if (k === "level") {
     OB.lv = OB.lv || [null, null, null];
     const answered = OB.lv.every(v => v != null);
-    body = `<h1>영어로 지금<br>할 수 있는 일은?</h1><p class="muted lead">지금 할 수 있는 만큼 골라 주세요. 답에 맞춰 시작 난이도를 정해요.</p>
+    body = `<h1 class="oneline">영어로 지금 할 수 있는 일은?</h1><p class="muted lead">지금 할 수 있는 만큼 골라 주세요. 답에 맞춰 시작 난이도를 정해요.</p>
       <div class="stack" style="gap:10px">${CANDO.map((c, i) => `<div class="card" style="gap:10px;padding:16px"><b>${c}</b><div class="seg-picker" style="grid-template-columns:repeat(3,1fr)">${[["잘함", 2], ["보통", 1], ["부족", 0]].map(([l, v]) => `<button data-act="obLv" data-i="${i}" data-v="${v}" aria-pressed="${OB.lv[i] === v}">${l}</button>`).join("")}</div></div>`).join("")}</div>
       <div class="selcard lvres" id="lvRes" aria-live="polite">${lvResultHTML()}</div>`;
     foot = `<button class="btn primary block xl" data-act="obNext" id="lvNext" ${answered ? "" : "disabled"}>다음</button>`;
