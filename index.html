@@ -250,6 +250,8 @@ textarea.input{resize:vertical;min-height:120px;line-height:1.55}
 .lv-pill b{display:block;height:100%;background:var(--xp);border-radius:99px}
 .lv-pill span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-size:14px}
 .lv-pill i{flex:none}
+.greet{line-height:1.35}
+.greet .gname{color:var(--brand-text)}
 .tier-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:99px;background:var(--brand-soft);color:var(--brand-text);font-size:12.5px;font-weight:700;white-space:nowrap}
 .evbar{display:flex;align-items:center;gap:14px;width:100%;border:0;background:var(--surface);border-radius:20px;padding:16px;color:var(--ink);box-shadow:0 3px 0 var(--line)}
 .evbar:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
@@ -1998,9 +2000,18 @@ function renderCommute(){
 }
 const refreshCm = () => { if (CMOPEN) renderCommute(); else render(); };
 
+/* greeting changes by time of day (before / after the end of work) and rotates daily */
+const GREET_DAY = ["오늘 하루도 화이팅!", "오늘도 한 걸음씩 가 봐요", "오늘도 멋지게 해낼 거예요", "가벼운 마음으로 시작해요", "오늘의 영어 한 마디, 준비됐나요?", "커피 한 잔과 함께 힘내요", "오늘도 좋은 일이 생길 거예요", "작은 표현 하나가 큰 힘이 돼요", "출근길 10분이면 충분해요", "오늘 회의도 거뜬하게!"];
+const GREET_NIGHT = ["오늘 하루 고생 많았어요", "오늘도 정말 수고했어요", "이제 편하게 쉬어요", "오늘 하루도 잘 해냈어요", "퇴근길은 가볍게 들어요", "애쓴 만큼 충분히 쉬어요", "오늘의 나에게 박수를!", "내일의 나도 응원할게요", "고단한 하루, 토닥토닥", "오늘 배운 한 마디면 충분해요"];
+function dailyGreet(now){
+  const [eh, em] = ((S.rules && S.rules.workEnd) || "18:00").split(":").map(Number);
+  const after = now.getHours() * 60 + now.getMinutes() >= eh * 60 + (em || 0) || now.getHours() < 5;
+  const list = after ? GREET_NIGHT : GREET_DAY, day = Math.floor((now - new Date(now.getFullYear(), 0, 1)) / 864e5);
+  return list[(day + (after ? 3 : 0)) % list.length];
+}
 function vToday(){
   const now = new Date(), h = now.getHours(), morning = h < 14;
-  const greet = h < 11 ? "좋은 아침이에요" : h < 18 ? "오늘도 힘내요" : "오늘 하루 수고했어요";
+  const greet = dailyGreet(now);
   const ev = focusEvent(), pack = packOf(ev), L = lvNow();
   const tgt = S.weekly.minimal ? 1 : S.weekly.target, used = S.exprs.reduce((a, x) => a + (x.used || 0), 0);
   const qs = questList(), qn = qs.filter(x => x.prog >= 1).length, qd = Q();
@@ -2016,7 +2027,7 @@ function vToday(){
   if (plan) recs.push({act:"runTask", k:plan.k, th:"trip", tile:"plan", icon:"plane", title:plan.title, meta:"여행 준비", why:plan.why});
   const recBtn = r => `<button class="rec" data-act="${r.act}" ${r.f ? `data-f="${r.f}"` : ""} ${r.ev !== undefined ? `data-ev="${r.ev}"` : ""} ${r.k ? `data-k="${r.k}"` : ""} ${r.u ? `data-u="${r.u}"` : ""}>${r.th ? thumb(r.th, r.badge) : tile(r.tile, r.icon, 56)}<span class="stack" style="gap:2px;flex:1;text-align:left;min-width:0"><b class="evtitle">${esc(r.title)}</b><span class="muted">${esc(r.meta)}</span><span class="rec-why">${esc(r.why)}</span></span>${ic("chev", 22)}</button>`;
   return `
-  <div class="stack" style="gap:2px"><span class="muted">${fmtDay(now)}</span><h1>${greet}, ${esc(S.profile.name)}님</h1></div>
+  <div class="stack" style="gap:2px"><span class="muted">${fmtDay(now)}</span><h1 class="greet">${greet}<br><span class="gname">${esc(S.profile.name)}님</span></h1></div>
   <div class="card dash">
     <div class="lvl">${mascot(64)}<div class="stack" style="flex:1;gap:6px"><div class="row" style="gap:6px;flex-wrap:wrap">${lvTitle(L)}</div><div class="xpbar"><span style="width:${(L.ready ? 1 : L.lvPct) * 100}%"></span></div>${lvNextLine(L, "muted small")}</div></div>
     <div class="stats">
@@ -2033,7 +2044,7 @@ function vToday(){
   <div class="card">
     <div class="row between"><div class="row" style="gap:10px">${mascot(48)}<div class="stack" style="gap:0"><h2>오늘의 퀘스트</h2><span class="muted">${qn}/3 완료</span></div></div><span class="xp-chip">+50 XP</span></div>
     <div class="list">${qs.map(x => `<button class="quest" data-act="quest" data-k="${x.k}">${tile(x.tile, x.icon, 52)}<span class="stack" style="gap:6px;text-align:left"><b>${x.title}</b><span class="qbar"><span style="width:${x.prog * 100}%"></span></span></span><span class="qdone ${x.prog >= 1 ? "on" : ""}">${x.prog >= 1 ? "✓" : ic("chev", 20)}</span></button>`).join("")}</div>
-    ${qs.every(x => x.prog >= 1) && !qd.claimed ? `<button class="btn primary block" data-act="claimQuest">보상 받기 +50 XP</button>` : ""}
+    ${qs.every(x => x.prog >= 1) && !qd.claimed ? `<button class="btn primary block" data-act="claimQuest">보상 받기 +30 XP</button>` : ""}
   </div>
   <button class="rec" data-act="openReflect">${thumb("chat")}<span class="stack" style="gap:2px;flex:1;text-align:left"><b class="evtitle">오늘 막힌 말 기록하기</b><span class="muted">하고 싶었던 말을 한국어로 적으면 영어 문장으로 바꿔요</span></span>${ic("chev", 22)}</button>
   `;
@@ -2373,7 +2384,7 @@ function renderPlayer(){
     body = `<button class="btn brand block" data-act="say" data-text="${esc(q.q)}">${ic("spk", 20)} 상대의 말 듣기</button>
       <p class="qline">${P.pick != null ? `<span class="en">“${esc(q.q)}”</span>` : `<span class="muted">듣고 알맞은 대답을 골라요</span>`}</p>
       <div class="stack">${q.opts.map((o, i) => `<button class="opt ${P.pick != null ? (i === q.a ? "right" : i === P.pick ? "wrong" : "") : ""}" data-act="pick" data-i="${i}" ${P.pick != null ? "disabled" : ""}>${esc(o)}</button>`).join("")}</div>
-      ${P.pick != null ? `<div class="feedback-bar ${P.pick === q.a ? "ok" : "no"}"><b style="font-size:18px">${P.pick === q.a ? "정답 · +5 XP" : "초록색 문장이 더 자연스러워요"}</b><span style="color:var(--ink)">${esc(q.why)}</span></div><button class="btn primary" data-act="nextQ">다음 문제</button>` : ""}`;
+      ${P.pick != null ? `<div class="feedback-bar ${P.pick === q.a ? "ok" : "no"}"><b style="font-size:18px">${P.pick === q.a ? "정답" : "초록색 문장이 더 자연스러워요"}</b><span style="color:var(--ink)">${esc(q.why)}</span></div><button class="btn primary" data-act="nextQ">다음 문제</button>` : ""}`;
   } else if (f.f === "none") {
     body = `<div class="walkrest">${ic("walk", 40)}<b>걷는 중에는 재생하지 않아요</b><p class="small muted">주변을 살피며 걸어 주세요. 다음 구간에 타면 듣기가 자동으로 시작돼요.</p></div>`;
   } else if (f.f === "drive") {
@@ -2555,7 +2566,7 @@ Return JSON only with keys:
   if (first) { S.done[EM.k] = true; if (EM.scen === "hotel") bumpSub("g2", 0, 1); else if (EM.scen === "followup") bumpSub("g1", 3, 1); S.stats.email++; if (S.drafts) delete S.drafts[EM.scen]; if (S.draftSubj) delete S.draftSubj[EM.scen]; }
   save(); renderEmail();
   const sb = $("#sb"); if (sb) { const last = sb.querySelectorAll(".mmsg"); if (last.length) last[last.length - 1].scrollIntoView({block:"start"}); }
-  if (first) gain(r.achieved ? 40 : 20, "메일 과제");
+  if (first) gain(r.achieved ? 40 : 10, "메일 과제");
 }
 function emailFallback(sc, text){
   const res = sc.checks.map(c => c.re.test(text));
@@ -2650,7 +2661,7 @@ Return JSON only: {"achieved": boolean, "summary": one Korean sentence, "good": 
   if (scen === "restaurant") bumpSub("g2", 1, 1); if (scen === "order") bumpSub("g2", 2, 1); if (scen === "sync" || scen === "reschedule") bumpSub("g1", 1, 1);
   const recK = recommendations().find(r => r.scen === scen); if (recK) S.done[recK.k] = true; save();
   CVFB = fb.save || [];
-  S.stats.call++; setTimeout(() => gain(ok ? 40 : 20, "AI 대화"), 300);
+  S.stats.call++; setTimeout(() => gain(ok ? 40 : 10, "AI 대화"), 300);
   sheet("대화 피드백", `
     <div class="card ${ok ? "hero" : ""}"><span class="chip ${ok ? "ok" : ""}">${ok ? "목표 달성" : "조금 더 연습"}</span><p>${esc(fb.summary || "")}</p></div>
     ${(fb.good || []).length ? `<div class="card"><h3>잘한 점</h3><ul class="small" style="margin:0;padding-left:18px">${fb.good.map(g => `<li>${esc(g)}</li>`).join("")}</ul></div>` : ""}
@@ -3231,7 +3242,7 @@ function renderUnit(){
       body = `<p class="muted">연습 ${U.oi + 1} / ${u.order.length + 1} · 단어 배열</p><h2>${esc(o.prompt)}</h2>
         <div class="obox">${U.picked.map(i => `<button class="wtile" data-act="uUnpick" data-i="${i}" ${U.checked ? "disabled" : ""}>${esc(pool.find(p => p.i === i).w)}</button>`).join("") || `<span class="muted">아래 단어를 순서대로 눌러요</span>`}</div>
         <div class="wpool">${pool.map(p => `<button class="wtile ${U.picked.includes(p.i) ? "used" : ""}" data-act="uPick" data-i="${p.i}" ${U.picked.includes(p.i) || U.checked ? "disabled" : ""}>${esc(p.w)}</button>`).join("")}</div>
-        ${U.checked ? `<div class="feedback-bar ${ok ? "ok" : "no"}"><b style="font-size:19px">${ok ? "정답 · +5 XP" : "정답: " + esc(o.answer.join(" ").replace(" ?", "?"))}</b><span style="color:var(--ink)">${esc(o.why)}</span></div>` : ""}`;
+        ${U.checked ? `<div class="feedback-bar ${ok ? "ok" : "no"}"><b style="font-size:19px">${ok ? "정답" : "정답: " + esc(o.answer.join(" ").replace(" ?", "?"))}</b><span style="color:var(--ink)">${esc(o.why)}</span></div>` : ""}`;
       foot = U.checked ? nextBtn("다음 문제") : `<button class="btn" data-act="uClear">지우기</button><button class="btn primary" data-act="uCheck" ${U.picked.length ? "" : "disabled"}>확인</button>`;
     } else {
       const q = u.quiz;
@@ -3323,14 +3334,14 @@ const UNIT_ACTS = {
   uPick: t => { U.picked.push(+t.dataset.i); renderUnitKeep(); },
   uUnpick: t => { U.picked = U.picked.filter(i => i !== +t.dataset.i); renderUnitKeep(); },
   uClear: () => { U.picked = []; renderUnitKeep(); },
-  uCheck: () => { U.checked = true; const o = U.u.order[U.oi]; const ok = U.picked.map(i => U.pool.find(p => p.i === i).w).join(" ") === o.answer.join(" "); renderUnitKeep(); if (ok) gain(5, "정답"); },
-  uQuiz: t => { U.qpick = +t.dataset.i; renderUnitKeep(); if (U.qpick === U.u.quiz.a) gain(5, "정답"); },
+  uCheck: () => { U.checked = true; const o = U.u.order[U.oi]; const ok = U.picked.map(i => U.pool.find(p => p.i === i).w).join(" ") === o.answer.join(" "); renderUnitKeep(); },
+  uQuiz: t => { U.qpick = +t.dataset.i; renderUnitKeep(); },
   uTask: t => { const k = t.dataset.t; U.await = k; if (k === "convo") openConvo(U.u.convo); else openEmail(U.u.email, "unit-" + U.id); },
   uSelf: t => { U.self = +t.dataset.i; saveUnitProg(); renderUnitKeep(); },
   uLike: t => { const so = soc(), id = t.dataset.p; so.likes[id] = !so.likes[id]; save(); refreshPost(id); },
   uCmts: t => { const so = soc(), id = t.dataset.p; so.open[id] = !so.open[id]; refreshPost(id); if (so.open[id]) { const i = $("#cmt-" + id); if (i) i.focus({preventScroll:true}); } },
   uCmtSend: t => sendComment(t.dataset.p),
-  uPost: () => { const el = $("#postIn"), v = (el && el.value || "").trim(); if (!v) { toast("남길 문장을 적어 주세요."); return; } const so = soc(); so.mine.unshift({id:"me" + uid(), name:S.profile.name || "나", text:v, ago:"방금", likes:0, comments:[]}); U.shared = true; saveUnitProg(); save(); renderUnitKeep(); gain(5, "공유"); },
+  uPost: () => { const el = $("#postIn"), v = (el && el.value || "").trim(); if (!v) { toast("남길 문장을 적어 주세요."); return; } const so = soc(); so.mine.unshift({id:"me" + uid(), name:S.profile.name || "나", text:v, ago:"방금", likes:0, comments:[]}); U.shared = true; saveUnitProg(); save(); renderUnitKeep(); },
   uRv: t => { U.rv[t.dataset.k] = t.dataset.v; renderUnitKeep(); }
 };
 function findPost(id){ return soc().mine.find(m => m.id === id) ? {...soc().mine.find(m => m.id === id), mine:true} : U.u.peers.find(p => p.id === id); }
@@ -3395,8 +3406,8 @@ const A = {
   pPrev: () => { stopSpeak(); P.playing = false; P.line = Math.max(0, P.line - 1); renderPlayer(); },
   pKo: () => { P.showKo = !P.showKo; renderPlayerKeep(); },
   flip: () => { P.flip = !P.flip; renderPlayer(); if (P.flip) { const pk = PACKS[P.packKey]; speakOne(pk.exprs[P.card % pk.exprs.length].en); } },
-  cardRes: t => { const pk = PACKS[P.packKey]; const x = pk.exprs[P.card % pk.exprs.length]; if (t.dataset.r === "hard") { P.hard++; addExpr(x.en, x.ko, "카드 · 어려웠던 표현", true, true); } Q().cards++; P.card++; P.flip = false; renderPlayer(); gain(2); },
-  pick: t => { const pk = PACKS[P.packKey]; const q = pk.quiz[P.q % pk.quiz.length]; P.pick = +t.dataset.i; renderPlayer(); if (P.pick === q.a) { P.score++; gain(5, "정답"); } },
+  cardRes: t => { const pk = PACKS[P.packKey]; const x = pk.exprs[P.card % pk.exprs.length]; if (t.dataset.r === "hard") { P.hard++; addExpr(x.en, x.ko, "카드 · 어려웠던 표현", true, true); } Q().cards++; P.card++; P.flip = false; renderPlayer(); },
+  pick: t => { const pk = PACKS[P.packKey]; const q = pk.quiz[P.q % pk.quiz.length]; P.pick = +t.dataset.i; renderPlayer(); if (P.pick === q.a) P.score++; },
   nextQ: () => { P.q++; P.pick = null; renderPlayer(); },
   pSeg: () => { stopSpeak(); P.playing = false; if (P.i >= P.segs.length - 1 || P.done) { finishPlayer(); return; } arriveSeg(); },
   say: t => { stopSpeak(); speakOne(t.dataset.text, t.dataset.voice); },
@@ -3474,10 +3485,10 @@ const A = {
   closeReview: () => { closeSheet(); toast(`다음 주 목표 주 ${S.weekly.target}회로 정했어요.`); },
   exprFilter: t => { S.exprFilter = t.dataset.f; render(); },
   exprCat: t => { S.exprCat = t.dataset.c; render(); },
-  used: t => { const x = S.exprs.find(e => e.id === t.dataset.id); x.used++; x.review = false; S.stats.used++; if (/started|agenda|update|walk us/i.test(x.en)) bumpSub("g1", 0, 2); save(); render(); gain(20, "실전 보너스"); },
+  used: t => { const x = S.exprs.find(e => e.id === t.dataset.id); x.used++; x.review = false; S.stats.used++; if (/started|agenda|update|walk us/i.test(x.en)) bumpSub("g1", 0, 2); save(); render(); if (x.used === 1) gain(20, "실전 보너스"); else toast("이 표현은 이미 실전 보너스를 받았어요. 계속 써 보세요!"); },
   acceptPlan: () => { S.travelPlans[TP.ev] = TP.items; const ev = evById(TP.ev); if (!S.goals.some(g => g.eventId === TP.ev)) S.goals.push({id:"g" + uid(), title:`${ev.title.replace(/연차\s*[-·]?\s*/, "")}에서 숙소·식당 문제를 혼자 해결하기`, eventId:TP.ev, subs:GOAL_TPL.travel.map(t => ({t, s:0}))}); save(); closeSheet(); setTab("tasks"); toast("여행 과제를 받았어요."); checkBadges(); render(); },
   saveSettings: () => { S.profile.name = $("#stName").value.trim() || S.profile.name; S.profile.job = $("#stJob").value; S.profile.focus = $("#stFocus").value; save(); closeSheet(); },
-  claimQuest: () => { Q().claimed = true; save(); gain(50, "퀘스트 완료"); render(); },
+  claimQuest: () => { Q().claimed = true; save(); gain(30, "퀘스트 완료"); render(); },
   lvqGo: t => { t.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block:"start"}); },
   lvTest: () => { const o = document.querySelector(".levelup"); if (o) o.remove(); lvTestStart(); },
   lvAns: t => { if (!LT || LT.picked != null) return; const q = LT.qs[LT.i]; LT.picked = t.dataset.en; if (LT.picked === q.x.en) LT.score++; else LT.wrong.push(q.x); renderLt(); },
