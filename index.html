@@ -1144,7 +1144,7 @@ function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){
 /* ---------- game layer: XP, level, quests, badges, mascot ---------- */
 const LV = [0, 100, 250, 450, 700, 1000, 1400, 1900];
 /* two cute levels inside each tier: A1 Lv.1-2, A2 Lv.3-4, B1 Lv.5-6, B2 Lv.7-8, C1 Lv.9-10 */
-const LVN = ["출근길 새내기","정류장 탐험가","환승 고수","스몰토크 입문자","메일 해결사","출장 프로","회의실 도전자","글로벌 동료","현장 마스터","SituWay 레전드"];
+const LVN = ["출근길 새내기","정류장 탐험가","환승 고수","스몰토크 입문자","메일 해결사","출장 프로","회의실 도전자","글로벌 동료","현장 마스터","회사생활 만렙"];
 function lvInfo(xp){ let i = 0; while (i < LV.length - 1 && xp >= LV[i + 1]) i++; const base = LV[i], next = LV[i + 1] ?? base + 600; return {lv:i + 1, name:LVN[i], cur:xp - base, need:next - base, pct:Math.min(1, (xp - base) / (next - base))}; }
 /* level = the five CEFR-based tiers (A1~C1). XP fills the current tier; a full bar unlocks a promotion test */
 const LV_NEED = {A1:200, A2:300, B1:400, B2:500, C1:600};
