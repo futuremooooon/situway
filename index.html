@@ -497,7 +497,9 @@ mark{background:transparent;color:var(--brand-text);font-weight:800}
 .h3c{right:18px;top:102px;animation-delay:-2.6s}
 @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 .namebox{display:flex;align-items:center;gap:8px;padding-right:8px;background:var(--surface);border:1.5px solid var(--line);border-radius:14px}
-.namebox:focus-within{border-color:var(--brand)}
+.namebox:has(.input:focus){border-color:var(--brand)}
+.nickbtn:focus{outline:none}
+.nickbtn:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .onb .namebox .input{flex:1;min-width:0;border:0;background:transparent;padding-right:4px}
 .onb .namebox .input:focus{border:0}
 .nickbtn{flex:none;display:inline-flex;align-items:center;gap:5px;height:38px;padding:0 12px;border-radius:12px;border:0;background:var(--brand-soft);color:var(--brand-text);font:inherit;font-size:14px;font-weight:700;cursor:pointer;touch-action:manipulation}
@@ -3242,7 +3244,7 @@ const A = {
   obMapPick: t => { const st = t.dataset.st; const p = PLACES.find(x => x.kind === "home" && x.st === st) || placeById("s_" + st); OB.home = p.id; renderOnb(); },
   obMode: t => { OB.mode = t.dataset.v; renderOnb(); setTimeout(obNext, 180); },
   obFinish: () => obFinish(),
-  obNick: () => { if (!OB) return; OB.name = randNick(OB.name); OB.nickAuto = true; const n = $("#obName"); if (n) { n.value = OB.name; n.classList.remove("pop"); void n.offsetWidth; n.classList.add("pop"); fitName(); } const b = $("#obStart"); if (b) b.disabled = false; },
+  obNick: t => { if (!OB) return; const ae = document.activeElement; if (ae && ae.id === "obName") ae.blur(); if (t && t.blur) t.blur(); OB.name = randNick(OB.name); OB.nickAuto = true; const n = $("#obName"); if (n) { n.value = OB.name; n.classList.remove("pop"); void n.offsetWidth; n.classList.add("pop"); fitName(); } const b = $("#obStart"); if (b) b.disabled = false; },
   obLv: t => { const i = +t.dataset.i; OB.lv[i] = +t.dataset.v; OB.level = null;
     document.querySelectorAll(`[data-act="obLv"][data-i="${i}"]`).forEach(b => b.setAttribute("aria-pressed", b === t));
     const r = $("#lvRes"); if (r) r.innerHTML = lvResultHTML(); const n = $("#lvNext"); if (n) n.disabled = !OB.lv.every(v => v != null); },
