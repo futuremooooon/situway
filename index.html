@@ -489,8 +489,8 @@ mark{background:transparent;color:var(--brand-text);font-weight:800}
 .onb-body h1{font-size:28px;line-height:1.35}
 .qno{color:var(--brand-text);font-weight:800}
 .sheet-foot .btn.obprev{flex:0 0 34%}
-.lvpick{display:flex;flex-direction:column;gap:8px}
-.lvopt{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;transition:border-color .15s,background .15s}
+.lvpick{display:flex;flex-direction:column;gap:6px}
+.lvopt{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;transition:border-color .15s,background .15s}
 .lvopt[aria-checked="true"]{border-color:var(--brand);background:var(--brand-soft)}
 .lvbadge{flex:none;width:38px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--bg);color:var(--muted);font-weight:800;font-size:14px}
 .lvopt[aria-checked="true"] .lvbadge{background:var(--brand);color:#fff}
@@ -498,7 +498,7 @@ mark{background:transparent;color:var(--brand-text);font-weight:800}
 .lvtxt b{font-size:15px}
 .lvtxt span{font-size:13.5px;line-height:1.45;color:var(--muted)}
 .lvrec{font-style:normal;margin-left:4px;padding:2px 7px;border-radius:99px;background:var(--xp-soft);color:var(--xp-ink);font-size:11.5px;font-weight:800;vertical-align:2px}
-.lvq-h{margin-top:6px;font-size:14.5px}
+.lvq-h{margin-top:6px;font-size:14.5px;display:flex;flex-direction:column;gap:2px}
 .lvq .seg-picker{padding:3px}
 .lvq .seg-picker button{min-height:34px;padding:5px 4px;font-size:14.5px}
 .onb-body .lead{word-break:keep-all}
@@ -2695,17 +2695,19 @@ function fitName(){ const n = $("#obName"); if (!n) return; n.style.fontSize = "
 function randNick(prev){ let n; do { n = NICK_A[Math.random() * NICK_A.length | 0] + " " + NICK_B[Math.random() * NICK_B.length | 0]; } while (n === prev); return n; }
 const OBS = ["welcome", "level", "cal", "done"];
 const OB_LBL = {welcome:"이름", level:"수준", cal:"캘린더", done:"출발"};
-const LV_TXT = {A1:"입문", A2:"기초 의사소통", B1:"업무 기본 소통"};
-const LV_EX = {A1:"인사, 커피 주문처럼 짧고 익숙한 표현부터 시작해요.", A2:"\u201cI\u2019m working on the report.\u201d처럼 내 일을 짧게 말할 수 있어요.", B1:"회의·메일에서 이유를 덧붙여 의견을 말할 수 있어요."};
+const LV_TXT = {A1:"입문", A2:"기초 의사소통", B1:"일상 업무 소통", B2:"업무 자율 소통", C1:"전문 업무 구사"};
+const LVS = ["A1", "A2", "B1", "B2", "C1"];
+const LV_EX = {A1:"인사, 커피 주문처럼 짧고 익숙한 표현부터 시작해요.", A2:"\u201cI\u2019m working on the report.\u201d처럼 내 일을 짧게 말할 수 있어요.", B1:"업무 메일을 쓰고, 전화로 일정을 잡거나 바꿀 수 있어요.", B2:"회의에서 근거를 들어 의견을 말하고 토론할 수 있어요.", C1:"발표·협상처럼 즉흥적인 상황도 영어로 이끌 수 있어요."};
 const lvRec = () => OB.lv && OB.lv.every(v => v != null) ? levelOf(OB.lv) : null;
 const lvChosen = () => OB.level || lvRec();
 function lvResultHTML(){
   const rec = lvRec(), sel = lvChosen();
-  return ["A1", "A2", "B1"].map(l => `<button class="lvopt" role="radio" data-act="obLvSet" data-l="${l}" aria-checked="${sel === l}">
+  return LVS.map(l => `<button class="lvopt" role="radio" data-act="obLvSet" data-l="${l}" aria-checked="${sel === l}">
       <span class="lvbadge">${l}</span><span class="lvtxt"><b>${LV_TXT[l]}${rec === l ? ` <em class="lvrec">추천</em>` : ""}</b><span>${LV_EX[l]}</span></span></button>`).join("");
 }
-const CANDO = ["카페에서 원하는 음료를 주문할 수 있다", "회의에서 내 업무 진행 상황을 짧게 말할 수 있다", "호텔에서 객실 문제를 설명할 수 있다"];
-const levelOf = a => { const sc = a.reduce((x, v) => x + (v == null ? 0 : v), 0); return sc >= 5 ? "B1" : sc >= 2 ? "A2" : "A1"; };
+const CANDO = ["간단한 인사와 자기소개를 할 수 있다", "카페에서 원하는 음료를 주문할 수 있다", "회의에서 내 업무 진행 상황을 짧게 말할 수 있다", "호텔에서 객실 문제를 설명할 수 있다", "짧은 업무 메일을 혼자 쓸 수 있다", "전화로 일정을 잡거나 바꿀 수 있다", "회의에서 근거를 들어 내 의견을 말할 수 있다", "외국인 동료와 스몰토크를 자연스럽게 이어 갈 수 있다", "영어로 발표하고 즉석 질문에 답할 수 있다", "협상이나 의견 충돌 상황에서 정중하게 입장을 조율할 수 있다"];
+/* two can-do items per level; climb while both items of a band score at least 잘함+보통 */
+const levelOf = a => { let lv = "A1"; for (let k = 0; k < LVS.length; k++) { const sc = (a[k * 2] || 0) + (a[k * 2 + 1] || 0); if (sc >= 3) lv = LVS[k]; else break; } return lv; };
 function startOnb(){ const fresh = !S.onboarded; OB = {i:0, name:fresh ? randNick() : S.profile.name, nickAuto:fresh, job:fresh ? null : S.places.hasJob ?? null, work:fresh ? null : S.places.work || null, home:fresh ? null : S.places.home || null, mode:S.commute.mode || "transit", q:"", homeTab:"search"}; renderOnb(); }
 const PICK_HIDE = new Set(["종각","을지로입구","역삼","신논현","선릉","화곡","영등포구청","노량진","고속터미널","당산"]);
 function pickMapSVG(sel){
@@ -2757,11 +2759,11 @@ function renderOnb(){
     body = `<h1>주로 어떻게<br>출퇴근하세요?</h1><p class="muted lead">이동 수단에 따라 학습 방식이 달라져요. 메인 화면에서 언제든 바꿀 수 있어요.</p>
       <div class="stack" style="gap:12px">${choice("obMode", "transit", "subway", "대중교통", "버스·지하철에서 듣기와 카드로 학습", OB.mode === "transit")}${choice("obMode", "car", "car", "자가용", "운전 중엔 화면 없이 음성 대화", OB.mode === "car")}</div>`;
   } else if (k === "level") {
-    OB.lv = OB.lv || [null, null, null];
+    OB.lv = OB.lv && OB.lv.length === CANDO.length ? OB.lv : CANDO.map(() => null);
     const answered = OB.lv.every(v => v != null);
     body = `<h1 class="oneline">영어로 지금 할 수 있는 일은?</h1><p class="muted lead">가장 가까운 수준을 바로 고르거나,<br>아래 질문에 답하면 추천해 드려요.</p>
       <div class="lvpick" id="lvRes" role="radiogroup" aria-label="시작 수준">${lvResultHTML()}</div>
-      <div class="lvq-h"><b>잘 모르겠다면 3문항으로 추천받기</b></div>
+      <div class="lvq-h"><b>잘 모르겠다면 10문항으로 추천받기</b><span class="muted small">쉬운 일부터 어려운 일 순서예요.</span></div>
       <div class="stack lvq" style="gap:8px">${CANDO.map((c, i) => `<div class="card" style="gap:8px;padding:12px 14px"><b style="word-break:keep-all"><span class="qno">Q${i + 1}.</span> ${c}</b><div class="seg-picker" style="grid-template-columns:repeat(3,1fr)">${[["잘함", 2], ["보통", 1], ["부족", 0]].map(([l, v]) => `<button data-act="obLv" data-i="${i}" data-v="${v}" aria-pressed="${OB.lv[i] === v}">${l}</button>`).join("")}</div></div>`).join("")}</div>`;
     foot = `<button class="btn primary block xl" data-act="obNext" id="lvNext" ${lvChosen() ? "" : "disabled"}>다음</button>`;
   } else if (k === "cal") {
