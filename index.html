@@ -2048,7 +2048,11 @@ function commuteBody(){
 let CMOPEN = false;
 function openCommute(){
   const today = sod(new Date()).toISOString(), half = isAm() ? "am" : "pm";
-  if (!CMOPEN && S.commute.day !== today + half) { S.commute.day = today + half; S.commute.fromId = null; S.commute.toId = null; save(); }
+  if (!CMOPEN && S.commute.day !== today + half) {
+    /* prefill: last route used → saved home/work → demo route (신림 → 서울대) */
+    const r0 = (S.recentRoutes || [])[0], pair = r0 ? r0 : S.places.home && S.places.work ? {from:S.places.home, to:S.places.work} : {from:"p_sillim", to:"p_snu"};
+    S.commute.day = today + half; S.commute.fromId = half === "am" ? pair.from : pair.to; S.commute.toId = half === "am" ? pair.to : pair.from; save();
+  }
   CMOPEN = true; renderCommute();
 }
 function recentChips(){
