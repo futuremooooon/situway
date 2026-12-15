@@ -940,11 +940,17 @@ const ymd = d => { d = new Date(d); return d.getFullYear() + "-" + pad(d.getMont
 function cmDir(now = new Date()){
   const C = (typeof S !== "undefined" && S && S.cm) || {inS:"06:30", inE:"10:00", outS:"17:30", outE:"21:00", days:[1,2,3,4,5], off:[]};
   const m = now.getHours() * 60 + now.getMinutes(), mid = (hm(C.inE) + hm(C.outS)) / 2;
-  const leave = (C.off || []).includes(ymd(now)), off = leave || !(C.days || []).includes(now.getDay());
+  const leave = (C.off || []).includes(ymd(now)) || leaveOn(now), off = leave || !(C.days || []).includes(now.getDay());
   const dir = m < mid ? "in" : "out", win = dir === "in" ? m >= hm(C.inS) && m <= hm(C.inE) : m >= hm(C.outS) && m <= hm(C.outE);
   return {dir, am:dir === "in", off, leave, win};
 }
 const isAm = () => cmDir().am;
+const LEAVE_RE = /연차|반차|휴가|휴무|월차|병가|vacation|holiday|\bPTO\b|\bOOO\b|day off/i;
+function leaveOn(d){
+  if (typeof S === "undefined" || !S || !S.events) return false;
+  const d0 = new Date(d); d0.setHours(0, 0, 0, 0); const d1 = new Date(d0); d1.setDate(d1.getDate() + 1);
+  return S.events.some(e => { if (!LEAVE_RE.test(e.title || "") && !e.leave) return false; const st = new Date(e.start), en = e.end ? new Date(e.end) : new Date(st.getTime() + (e.allDay ? 864e5 : 36e5)); return st < d1 && en > d0; });
+}
 const fmtDay = d => { d = new Date(d); return (d.getMonth()+1) + "월 " + d.getDate() + "일 (" + DOW[d.getDay()] + ")"; };
 const relDay = d => { const n = ddays(d); return n === 0 ? "오늘" : n === 1 ? "내일" : n === -1 ? "어제" : n > 0 ? n + "일 뒤" : (-n) + "일 전"; };
 const dLabel = d => { const n = ddays(d); return n === 0 ? "D-day" : n > 0 ? "D-" + n : "D+" + (-n); };
@@ -2396,9 +2402,7 @@ function cmSetBody(){
     <div class="card stack" style="gap:10px"><b>출근하는 요일</b>
       <div class="dowpick" role="group" aria-label="출근하는 요일">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button data-act="cmDay" data-d="${d}" aria-pressed="${C.days.includes(d)}">${DOW_K[d]}</button>`).join("")}</div>
       <span class="xs muted">선택하지 않은 요일은 휴무로 보고 알림을 쉬어요.</span></div>
-    <div class="card stack" style="gap:10px"><div class="row between"><b>연차·휴가</b><button class="btn sm ${C.off.includes(today) ? "" : "brand"}" data-act="cmToday">${C.off.includes(today) ? "오늘 연차 취소" : "오늘 연차 쓰기"}</button></div>
-      <div class="row" style="gap:8px"><input class="input sm" type="date" id="cmOffIn" min="${today}" aria-label="연차 날짜"><button class="btn sm" data-act="cmOffAdd">추가</button></div>
-      ${up.length ? `<div class="row wrap" style="gap:6px">${up.map(x => { const d = new Date(x + "T00:00"); return `<span class="chip offchip">${d.getMonth() + 1}/${d.getDate()} (${DOW_K[d.getDay()]})<button data-act="cmOffDel" data-v="${x}" aria-label="${x} 연차 삭제">${ic("close", 14)}</button></span>`; }).join("")}</div>` : `<span class="xs muted">등록한 연차가 없어요.</span>`}</div>`;
+    <p class="xs muted" style="margin:0 2px">연차·휴가는 <b>일정 → 일정 추가 → 연차·휴가</b>로 넣으면 그날은 출퇴근 알림과 전화를 자동으로 쉬어요.</p>`;
 }
 function openCmSet(){ const sb = $("#sb"), st = sb ? sb.scrollTop : 0; sheet("출퇴근 설정", cmSetBody(), `<button class="btn primary block" data-act="close">완료</button>`); const s2 = $("#sb"); if (s2) s2.scrollTop = st; }
 function openLvMap(){
@@ -3214,16 +3218,28 @@ Return JSON only: {"items":[{"d": days before departure as integer (negative = a
 let TP = null;
 
 /* add event */
-function openAddEvent(){
-  const d = new Date(); d.setDate(d.getDate() + 30);
-  sheet("일정 추가 (시연)", `
-    <p class="muted">일정 제목으로 영어 회의·출장·연차를 구분해요. 틀리면 일정 탭에서 고칠 수 있어요.</p>
-    <div class="field"><label for="aeTitle">일정 제목</label><input class="input" id="aeTitle" placeholder="예: 연차 - 다낭 가족여행 / Q1 review with US team"></div>
-    <div class="row wrap" style="gap:6px">${["연차 - 다낭 가족여행","Q1 review with US team","도쿄 출장","팀 점심"].map(x => `<button class="toggle" data-act="aeEx" data-v="${esc(x)}">${esc(x)}</button>`).join("")}</div>
-    <div class="row"><div class="field" style="flex:1"><label for="aeDate">날짜</label><input class="input" type="date" id="aeDate" value="${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}"></div>
+let AEK = "event";
+function openAddEvent(kind){
+  AEK = kind || AEK || "event";
+  const d = new Date(); d.setDate(d.getDate() + (AEK === "leave" ? 0 : 30));
+  const dv = x => `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`;
+  const gRow = `<label class="checkrow"><input type="checkbox" id="aeG" ${gcConnected() || /ready/.test(GC.state) ? "checked" : ""} ${calWritable() ? "" : "disabled"}> <span>Google 캘린더에도 추가하기${calWritable() ? "" : " (Google 계정 연결 시 사용 가능)"}</span></label>`;
+  const tabs = `<div class="seg-picker" role="group" aria-label="일정 종류">${[["event", "일정"], ["leave", "연차·휴가"]].map(([k, l]) => `<button data-act="aeKind" data-k="${k}" aria-pressed="${AEK === k}">${l}</button>`).join("")}</div>`;
+  const body = AEK === "leave" ? `${tabs}
+    <p class="muted small" style="margin:0">연차 기간에는 출퇴근 알림과 AI 전화가 자동으로 쉬어요.</p>
+    <div class="row wrap" style="gap:6px">${[["오늘 하루", 0, 0], ["내일 하루", 1, 1], ["오늘 오후 반차", 0, 0, "반차"]].map(([l, a, b, t]) => `<button class="toggle" data-act="aeLeaveQuick" data-a="${a}" data-b="${b}" data-t="${t || "연차"}">${l}</button>`).join("")}</div>
+    <div class="field"><label for="aeKindSel">종류</label><select class="input" id="aeKindSel">${["연차", "반차", "휴가", "병가"].map(x => `<option>${x}</option>`).join("")}</select></div>
+    <div class="row"><div class="field" style="flex:1"><label for="aeFrom">시작</label><input class="input" type="date" id="aeFrom" value="${dv(d)}"></div>
+    <div class="field" style="flex:1"><label for="aeTo">끝</label><input class="input" type="date" id="aeTo" value="${dv(d)}"></div></div>
+    <div class="field"><label for="aeMemo">메모 (선택)</label><input class="input" id="aeMemo" placeholder="예: 오사카 여행 · 가족 행사"></div>
+    ${gRow}` : `${tabs}
+    <p class="muted small" style="margin:0">일정 제목으로 영어 회의·출장·연차를 구분해요. 틀리면 일정 탭에서 고칠 수 있어요.</p>
+    <div class="field"><label for="aeTitle">일정 제목</label><input class="input" id="aeTitle" placeholder="예: Q1 review with US team / 도쿄 출장"></div>
+    <div class="row wrap" style="gap:6px">${["Q1 review with US team", "Call with vendor (UK)", "도쿄 출장", "팀 점심"].map(x => `<button class="toggle" data-act="aeEx" data-v="${esc(x)}">${esc(x)}</button>`).join("")}</div>
+    <div class="row"><div class="field" style="flex:1"><label for="aeDate">날짜</label><input class="input" type="date" id="aeDate" value="${dv(d)}"></div>
     <div class="field" style="flex:1"><label for="aeTime">시각</label><input class="input mono" type="time" id="aeTime" value="10:00"></div></div>
-    <label class="checkrow"><input type="checkbox" id="aeG" ${/ready/.test(GC.state) || GC.state === "checking" ? "checked" : ""} ${calWritable() ? "" : "disabled"}> <span>Google 캘린더에도 추가하기${calWritable() ? "" : " (Google 계정 연결 시 사용 가능)"}</span></label>
-  `, `<button class="btn primary" data-act="saveEvent">추가하기</button>`);
+    ${gRow}`;
+  sheet("일정 추가", `<div class="stack" style="gap:12px">${body}</div>`, `<button class="btn primary" data-act="${AEK === "leave" ? "saveLeave" : "saveEvent"}">${AEK === "leave" ? "연차 추가하기" : "추가하기"}</button>`);
 }
 
 /* weekly review */
@@ -3563,6 +3579,11 @@ async function gcalSync(quiet){
     if (!quiet) toast(GC_MSG[GC.state] || GC_MSG.error);
   }
   GC.busy = false; rerenderGc();
+}
+async function gcalCreateAllDay(title, st, en){
+  const dv = x => `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`;
+  if (!MCP && CONFIG.GOOGLE_CLIENT_ID) return gcalApi("/calendars/primary/events", {method:"POST", body:JSON.stringify({summary:title, description:"SituWay에서 추가한 연차", start:{date:dv(st)}, end:{date:dv(en)}, transparency:"transparent"})});
+  return MCP.callTool(GSERVER, "create_event", {summary:title, startTime:localISO(st), endTime:localISO(en), description:"SituWay에서 추가한 연차"}, {cache:false});
 }
 async function gcalCreate(title, d){
   if (!MCP && CONFIG.GOOGLE_CLIENT_ID) return gcalApi("/calendars/primary/events", {method:"POST", body:JSON.stringify({summary:title, description:"SituWay에서 추가한 일정", start:{dateTime:isoLocal(d)}, end:{dateTime:isoLocal(addMin(d, 60))}})});
@@ -4007,7 +4028,24 @@ const A = {
   toggleTarget: t => { const e = evById(t.dataset.id); e.target = !e.target; save(); render(); },
   confirmKind: t => { const e = evById(t.dataset.id); if (t.dataset.v === "1") { e.confirmed = true; e.target = true; if (e.kind === "travel") { save(); openTravelPlan(e.id); return; } } else { e.kind = "work"; e.target = false; e.confirmed = true; } save(); render(); },
   goalFromEvent: t => openNewGoal(t.dataset.id),
-  addEvent: () => openAddEvent(),
+  addEvent: () => openAddEvent("event"),
+  aeKind: t => openAddEvent(t.dataset.k),
+  aeLeaveQuick: t => { const a = addDays(sod(new Date()), +t.dataset.a), b = addDays(sod(new Date()), +t.dataset.b), dv = x => `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`; $("#aeFrom").value = dv(a); $("#aeTo").value = dv(b); $("#aeKindSel").value = t.dataset.t; },
+  saveLeave: async () => {
+    const k = $("#aeKindSel").value, memo = $("#aeMemo").value.trim(), f = $("#aeFrom").value, to = $("#aeTo").value || f;
+    if (!f) return toast("날짜를 골라 주세요.");
+    const [y1, m1, d1] = f.split("-").map(Number), [y2, m2, d2] = to.split("-").map(Number);
+    const st = new Date(y1, m1 - 1, d1), en = new Date(y2, m2 - 1, d2 + 1);
+    if (en <= st) return toast("끝 날짜가 시작보다 빨라요.");
+    const title = memo ? `${k} · ${memo}` : k;
+    const e = {id:"e" + uid(), title, start:st.toISOString(), end:en.toISOString(), allDay:true, leave:true, kind:classify(title), target:/여행|trip|travel/i.test(memo), confirmed:true};
+    const toG = $("#aeG") && $("#aeG").checked && calWritable();
+    S.events.push(e); save(); closeSheet(); setTab("calendar");
+    const days = Math.round((en - st) / 864e5);
+    toast(`${k} ${days}일을 추가했어요. 그동안 출퇴근 알림과 전화를 쉬어요.`);
+    if (toG) { try { await gcalCreateAllDay(title, st, en); e.src = "google"; save(); render(); setTimeout(() => toast("Google 캘린더에도 추가했어요."), 1800); }
+      catch(err){ setTimeout(() => toast("Google 캘린더에는 추가하지 못했어요."), 1800); } }
+  },
   aeEx: t => { $("#aeTitle").value = t.dataset.v; },
   saveEvent: async () => { const title = $("#aeTitle").value.trim(); if (!title) { toast("일정 제목을 적어 주세요."); return; } const [y, mo, da] = $("#aeDate").value.split("-").map(Number); const [hh, mm] = $("#aeTime").value.split(":").map(Number); const d = new Date(y, mo - 1, da, hh || 9, mm || 0);
     const kind = classify(title); const e = {id:"e" + uid(), title, start:d.toISOString(), kind, target:false, confirmed:kind === "work"}; const toG = $("#aeG") && $("#aeG").checked && calWritable();
