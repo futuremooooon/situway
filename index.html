@@ -927,6 +927,7 @@ nav.tabs button{font-size:12.5px}
 .sc-dots b:nth-child(2){animation-delay:.15s}.sc-dots b:nth-child(3){animation-delay:.3s}
 .yt-scene .scimg>.sc-tag{top:46px}.yt-scene .sc-pan .sc-tag{top:40px}
 @keyframes scd{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-2px)}}
+.flow i{font-style:normal;font-size:9px;margin:0 3px;opacity:.6;vertical-align:1px}
 </style>
 </head>
 <body>
@@ -2721,7 +2722,7 @@ function vTasks(){
   const work = recs.filter(r => !(r.ev && r.ev.kind === "travel"));
   return `
   <h1>학습</h1>
-  <div class="sec-title"><h2>영상 유닛</h2><span class="muted small">준비→시청→연습→과업→성찰→복습</span></div>
+  <div class="sec-title near"><h2>영상 유닛</h2><span class="muted small flow">준비<i>▸</i>시청<i>▸</i>연습<i>▸</i>과업<i>▸</i>성찰<i>▸</i>복습</span></div>
   <div class="stack" style="gap:16px">${["meeting", "hotel"].map(unitThumb).join("")}</div>
   <div class="sec-title"><h2>실전 과제</h2></div>
   <p class="small muted">다가오는 일정을 보고 골랐어요. 메일·전화 상대 역할은 AI가 맡아요.</p>
