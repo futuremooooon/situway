@@ -1015,6 +1015,11 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:42px;backgrou
 .cm-tab.off .cm-dot.sky-leave,.cm-tab.off .cm-dot.sky-rest{background:transparent}
 .cm-tab.off .cm-dot.sky-rest .cm-lbl{filter:drop-shadow(0 1px 1.5px rgba(120,70,20,.55))}
 .cm-tab.off{color:var(--ink)!important}
+/* keep the tab bar pinned even if the page itself scrolls or the mobile toolbar resizes the viewport */
+html,body{overflow:hidden;overscroll-behavior:none}
+.app{height:100dvh;height:100svh}
+@supports not (height:100svh){.app{height:100%}}
+nav.tabs{position:fixed;left:50%;right:auto;transform:translateX(-50%);width:100%;max-width:440px;z-index:15}
 </style>
 </head>
 <body>
