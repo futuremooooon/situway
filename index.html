@@ -898,6 +898,9 @@ nav.tabs button{font-size:12.5px}
 .demo-note{display:flex;align-items:flex-start;gap:8px;width:100%;text-align:left;border:1px dashed var(--line);background:var(--surface);border-radius:12px;padding:10px 12px;font-size:13.5px;color:var(--muted);line-height:1.45}
 .demo-note b{color:var(--brand-text)}
 .demo-note svg{flex:0 0 auto;margin-top:2px;color:var(--brand-text)}
+.intg{display:flex;align-items:center;gap:10px}
+.intg-ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--bg);color:var(--muted);flex:0 0 auto}
+.intg-ic.on{background:var(--ok-soft);color:var(--ok)}
 </style>
 </head>
 <body>
@@ -1328,10 +1331,62 @@ function gain(n, label){
    GOOGLE_CLIENT_ID: Google Cloud 콘솔의 OAuth 웹 클라이언트 ID (비워 두면 .ics 파일 불러오기만 써요) */
 const CONFIG = Object.assign({GOOGLE_CLIENT_ID:"", ODSAY_KEY:"", LIVE_REAL:false, COUNTER_URL:""}, window.SITUWAY_CONFIG || {});
 let SAMPLE = null, TTS = null, DICT = null, micTarget = null, micOn = false;
-function aiPill(){ const p = $("#aiPill"); if (!p) return; p.textContent = SAMPLE ? "AI 연결됨" : "시연 모드"; p.classList.toggle("on", !!SAMPLE); p.title = SAMPLE ? "Claude가 피드백과 대화를 만들어요" : "AI 없이 규칙 기반으로 동작해요"; }
+let GPTON = false, SRV = null;
+async function gptInit(){
+  if (window.claude || !CONFIG.COUNTER_URL || !CONFIG.GOOGLE_CLIENT_ID || !/github\.io$/.test(location.hostname)) return;
+  try { const r = await fetch(CONFIG.COUNTER_URL); const j = await r.json(); SRV = j; GPTON = !!(j && j.gpt); aiPill(); refreshSet(); } catch(e){}
+}
+const FREE_DONE = "이번 무료 체험으로 나눌 수 있는 AI 대화를 모두 사용했어요. 지금부터는 준비된 대화로 이어가요.";
+async function gptCall(messages, opt = {}){
+  if (!GPTON) return null;
+  if (S.gptUse && S.gptUse.used >= S.gptUse.limit) return null;
+  let token; try { token = await gisToken(); } catch(e){ toast("Google 계정으로 로그인하면 AI와 대화할 수 있어요."); return null; }
+  try {
+    const r = await counterCall({action:"gpt", token, messages, json:!!opt.json, max:opt.max || 300});
+    if (r && r.limit) { const was = S.gptUse ? S.gptUse.used / S.gptUse.limit : 0; S.gptUse = {used:r.used, limit:r.limit}; save();
+      const now = r.used / r.limit; if (r.ok && was < .8 && now >= .8) toast("무료 체험 AI 대화가 얼마 남지 않았어요."); }
+    if (!r || !r.ok) { if (r && r.reason === "limit") toast(FREE_DONE); return null; }
+    return r.text || null;
+  } catch(e){ return null; }
+}
+const gptLeft = () => S.gptUse ? Math.max(0, 1 - S.gptUse.used / S.gptUse.limit) : 1;
+/* what the AI partner should know about this learner, so the talk fits their real week */
+function learnerCtx(){
+  const L = lvNow(), ev = focusEvent(), recent = (S.exprs || []).slice(-6).map(x => x.en).filter(Boolean);
+  return `\n[학습자 맥락]\n- 이름: ${S.profile.name}\n- 직무: ${S.profile.job || "회사원"}\n- 영어 수준: ${L.name}(${L.code}) · 이 수준에 맞는 어휘와 문장 길이로 말해\n${ev ? `- 가장 가까운 영어 일정: ${relDay(ev.start)} ${ev.allDay ? "" : fmtTime(ev.start)} ${ev.title}\n` : ""}${recent.length ? `- 최근 배운 표현: ${recent.join(" / ")} · 자연스러우면 대화에 섞어 써\n` : ""}`;
+}
+function aiPill(){ const p = $("#aiPill"); if (!p) return; const on = !!SAMPLE || GPTON; p.textContent = on ? "AI 연결됨" : "시연 모드"; p.classList.toggle("on", on); p.title = SAMPLE ? "Claude가 피드백과 대화를 만들어요" : "AI 없이 규칙 기반으로 동작해요"; }
+/* browser dictation (Chrome/Android/Safari): same shape as the Claude capability: start/stop + onFinal/onPartial/onState */
+function browserDict(){
+  const SRC = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SRC) return null;
+  let rec = null, fin = () => {}, par = () => {}, st = () => {};
+  return {
+    onFinal:f => { fin = f; }, onPartial:f => { par = f; }, onState:f => { st = f; },
+    start:() => new Promise((res, rej) => {
+      try { rec = new SRC(); rec.lang = "en-US"; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+        rec.onresult = e => { let f = "", i2 = ""; for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) f += r[0].transcript; else i2 += r[0].transcript; } if (i2) par({text:i2}); if (f) { par({text:""}); fin({text:f}); } };
+        rec.onstart = () => { st({state:"listening"}); res(); };
+        rec.onend = () => st({state:"idle"});
+        rec.onerror = e => { st({state:"idle"}); if (e.error === "not-allowed") rej({code:"not_granted"}); };
+        rec.start();
+      } catch(e){ rej(e); }
+    }),
+    stop:() => { try { rec && rec.stop(); } catch(e){} return Promise.resolve(); }
+  };
+}
+function wireDict(d){
+  DICT = d;
+  d.onFinal(({text}) => { const el = document.getElementById(micTarget); if (el && text) { el.value = (el.value ? el.value.trim() + " " : "") + text.trim(); el.dispatchEvent(new Event("input", {bubbles:true})); } });
+  d.onPartial(({text}) => { const h = $("#micHint"); if (h) h.textContent = text ? "듣는 중: " + text : ""; });
+  d.onState(({state}) => {
+    const was = micOn; micOn = state === "listening";
+    document.querySelectorAll(".mic").forEach(m => m.classList.toggle("on", micOn));
+    if (was && !micOn && CV && (CV.c.mode === "drive" || CV.voice)) { const i = $("#cvIn"); if (i && i.value.trim()) setTimeout(cvSend, 300); }
+  });
+}
 (function initCaps(){
   const c = window.claude;
-  if (!c || typeof c.use !== "function") { setTimeout(() => { if (CONFIG.GOOGLE_CLIENT_ID) loadScript("https://accounts.google.com/gsi/client").catch(() => {}); aiPill(); GC.state = CONFIG.GOOGLE_CLIENT_ID ? "gis" : "ics"; if (S.tab === "calendar" && !$("#layer").innerHTML) render(); }, 50); return; }
+  if (!c || typeof c.use !== "function") { const bd = browserDict(); if (bd) wireDict(bd); gptInit(); setTimeout(() => { if (CONFIG.GOOGLE_CLIENT_ID) loadScript("https://accounts.google.com/gsi/client").catch(() => {}); aiPill(); GC.state = CONFIG.GOOGLE_CLIENT_ID ? "gis" : "ics"; if (S.tab === "calendar" && !$("#layer").innerHTML) render(); }, 50); return; }
   c.use("sample").then(s => { SAMPLE = s; aiPill(); }).catch(() => aiPill());
   c.use("tts").then(t => { TTS = t; }).catch(()=>{});
   c.use("mcp").then(m => { MCP = m; gcalStatus(); }).catch(() => { GC.state = CONFIG.GOOGLE_CLIENT_ID ? "gis" : "ics"; });
@@ -1354,12 +1409,12 @@ Writing style for every string you produce: plain, short and specific. Korean te
 const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu;
 const plainText = v => typeof v === "string" ? v.replace(EMOJI_RE, "").replace(/([가-힣])!+/g, "$1.").replace(/[ \t]{2,}/g, " ").trim() : Array.isArray(v) ? v.map(plainText) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, plainText(x)])) : v;
 async function askJSON(prompt, fallback){
-  if (!SAMPLE) return fallback();
+  if (!SAMPLE) { const t = await gptCall([{role:"system", content:prompt + STYLE + "\nReturn only one JSON object."}], {json:true, max:600}); if (t) { try { return plainText(JSON.parse(t)); } catch(e){} } return fallback(); }
   try { const v = await SAMPLE.json(prompt + STYLE, {modelTier:"quick"}); return v ? plainText(v) : fallback(); }
   catch(e){ if (e && e.code === "rate_limited") toast("AI 요청이 많아요. 잠시 뒤 다시 시도해 주세요."); if (e && e.code === "not_granted") { SAMPLE = null; aiPill(); } return fallback(); }
 }
 async function askText(messages, fallback){
-  if (!SAMPLE) return fallback();
+  if (!SAMPLE) { const m = messages.map((x, i) => i === 0 && x.role === "user" ? {role:"system", content:x.content + learnerCtx()} : x); const t = await gptCall(m, {max:220}); return (t ? plainText(t) : "") || fallback(); }
   try { const r = await SAMPLE(messages, {modelTier:"quick", cache:false}); return (r && r.text ? plainText(r.text) : "") || fallback(); }
   catch(e){ if (e && e.code === "not_granted") { SAMPLE = null; aiPill(); } return fallback(); }
 }
@@ -2551,7 +2606,7 @@ function phoneCard(){
   return `<div class="card">
     <div class="row between"><h2>AI 전화영어</h2><span class="chip">${S.phone.days.join("·")} ${S.phone.time}</span></div>
     <p class="small muted">정한 시간에 전화가 와요. 캘린더 일정과 겹치면 규칙에 따라 시간을 옮겨요.</p>
-    ${(() => { const n = callPlan(8)[0]; return n ? `<div class="callnext">${ic("phone", 18)}<div class="stack" style="gap:2px;flex:1"><b class="small">다음 전화 ${relDay(n.base)} ${n.skip ? "쉼" : fmtTime(n.time)}</b>${n.moved || n.skip ? `<span class="xs muted">${n.moved ? `${fmtTime(n.base)} → ${fmtTime(n.time)} · ` : ""}${esc(n.reason)}</span>` : `<span class="xs muted">겹치는 일정 없음</span>`}</div><button class="btn sm ghost" data-act="calRules">규칙</button></div>` : ""; })()}
+    ${(() => { const n = callPlan(8)[0]; return n ? `<div class="callnext">${ic("phone", 18)}<div class="stack" style="gap:2px;flex:1"><b class="small">다음 전화 ${relDay(n.base)} ${n.skip ? "쉼" : fmtTime(n.time)}</b>${n.moved || n.skip ? `<span class="xs muted">${n.moved ? `${fmtTime(n.base)} → ${fmtTime(n.time)} · ` : ""}${esc(n.reason)}</span>` : ""}</div></div>` : ""; })()}
     <div class="field"><label>요일</label><div class="row wrap" style="gap:6px">${["월","화","수","목","금"].map(d => `<button class="toggle" data-act="phoneDay" data-d="${d}" aria-pressed="${S.phone.days.includes(d)}">${d}</button>`).join("")}</div></div>
     <div class="row"><div class="field" style="flex:1"><label for="phTime">시각</label><input class="input mono" type="time" id="phTime" value="${S.phone.time}" data-change="phTime"></div>
       <div class="field" style="flex:1"><label for="phLen">길이</label><select class="input" id="phLen" data-change="phLen">${[3,5,10].map(n => `<option value="${n}" ${S.phone.len === n ? "selected" : ""}>${n}분</option>`).join("")}</select></div></div>
@@ -3011,12 +3066,13 @@ function convoPrompt(c){
   return `[역할 지시 · 학습자에게 보이지 않음]
 너는 영어 말하기 연습 앱 SituWay의 대화 상대 AI다. 역할: ${c.role}
 상황: ${c.situation}
-학습자: 한국 직장인 Sujin, 영어 수준 A2~B1.
+학습자: 한국 직장인. 아래 [학습자 맥락]의 이름으로 불러.
 규칙: 영어로만, 한 번에 1~2문장, 쉬운 어휘, 질문은 한 번에 하나. 학습자 문장에 오류가 있으면 대화를 끊지 말고 너의 대답 속에서 맞는 표현으로 자연스럽게 다시 말해 줘. 목표(${c.goal})가 달성되면 자연스럽게 마무리 인사를 해. 대사만 출력해. 이모지는 쓰지 말고, "Great question", "Absolutely" 같은 상투적인 맞장구 대신 실제 동료처럼 짧게 반응해.
 지금 첫 대사를 말해.`;
 }
 async function openConvo(scen){
   const c = CONVOS[scen];
+  if (!SAMPLE && GPTON && !(GIS_TOKEN && Date.now() < GIS_EXP)) { try { await gisToken(); } catch(e){} }
   CV = {scen, c, msgs:[], si:0, ended:false, start:Date.now(), busy:true};
   renderConvo();
   const first = await askText([{role:"user", content:convoPrompt(c)}], () => c.script[0]);
@@ -3177,8 +3233,30 @@ function openWeeklyReview(){
 }
 
 /* settings */
+/* real connection status, checked live (no fixed "시연" labels) */
+function intgCard(){
+  const live = /github\.io$/.test(location.hostname) && !window.claude, sv = SRV || {};
+  const row = (icon, name, on, txt, sub) => `<div class="intg"><span class="intg-ic ${on ? "on" : ""}">${ic(icon, 18)}</span><span class="stack" style="gap:1px;flex:1;min-width:0"><b class="small">${name}</b>${sub ? `<span class="xs muted">${sub}</span>` : ""}</span><span class="chip ${on ? "ok" : ""}">${txt}</span></div>`;
+  const cal = gcConnected() && /^gis|ready/.test(GC.state) || !!(S.gcalAuto && !/^ics/.test(GC.state));
+  const map = live && !!KK.ok, route = live && !!sv.kakao;
+  const ai = !!SAMPLE || GPTON;
+  const tts = !!TTS || "speechSynthesis" in window, stt = !!DICT;
+  const geo = "geolocation" in navigator && live;
+  const items = [
+    row("cal", "Google 캘린더", cal, cal ? "자동 연동" : "연결 안 됨", cal ? (S.gEmail ? esc(S.gEmail) + " · " : "") + (S.gcalLast ? agoTxt(S.gcalLast) + " 업데이트" : "") : "위의 Google 캘린더 칸에서 연결해요"),
+    row("pin", "지도", map, map ? "카카오맵" : live ? "불러오는 중" : "그림 지도", map ? "실제 지도에 경로를 그려요" : live ? "" : "배포된 사이트에서 카카오맵으로 바뀌어요"),
+    row("bus", "대중교통·자동차 경로", route, route ? "실제 경로" : "예상 경로", route ? "카카오맵·카카오모빌리티 · ODsay 보조" : live ? "서버 연결을 확인하는 중이에요" : "배포된 사이트에서 실제 경로로 바뀌어요"),
+    row("chat", "AI 대화·피드백", ai, SAMPLE ? "Claude" : GPTON ? "GPT" : "준비된 대화", ai ? (GPTON && !SAMPLE ? "Google 계정으로 로그인하면 써요" : "") : "AI 대신 준비된 대본으로 대화해요"),
+    row("spk", "음성 듣기", tts, TTS ? "Claude 음성" : tts ? "기기 음성" : "없음", ""),
+    row("mic", "음성으로 말하기", stt, stt ? "켜짐" : "입력만", stt ? "" : "이 브라우저는 음성 입력을 지원하지 않아요"),
+    row("pin", "실시간 위치 알림", geo && liveReady(), geo && liveReady() ? "사용 가능" : "예상 시간", geo && liveReady() ? "Google 계정당 1회 체험" : "")
+  ];
+  const n = [cal, map, route, ai, tts, stt].filter(Boolean).length;
+  return `<div class="card stack" style="gap:10px"><div class="row between"><h3>연동</h3><span class="xs muted">실제 연결 ${n}/6</span></div>${items.join("")}</div>`;
+}
 function refreshSet(){ const sh = document.querySelector('#layer .sheet[aria-label="설정"]'); if (!sh) return; const sb = $("#sb"), st = sb ? sb.scrollTop : 0; openSettings(); const s2 = $("#sb"); if (s2) s2.scrollTop = st; }
 function openSettings(){
+  if (typeof kakaoHost === "function" && kakaoHost() && !KK.ok) kakaoLoad().then(ok => { if (ok) refreshSet(); });
   sheet("설정", `
     <div class="field"><label for="stName">이름</label><input class="input" id="stName" value="${esc(S.profile.name)}"></div>
     <div class="row"><div class="field" style="flex:1"><label for="stJob">직무</label><input class="input" id="stJob" value="${esc(S.profile.job)}"></div>
@@ -3188,12 +3266,8 @@ function openSettings(){
     <div id="gcalSet">${gcalCard()}</div>
     <div id="phoneSet">${phoneCard()}</div>
     <div id="calRules">${rulesCard()}</div>
-    <div class="card"><h3>연동</h3>
-      <div class="row between small"><span>${ic("cal", 20)} Google 캘린더</span><span class="chip ${/ready/.test(GC.state) ? "ok" : ""}">${/ready/.test(GC.state) ? "연결됨" : "연결 안 됨"}</span></div>
-      <div class="row between small"><span>${ic("bus", 20)} 지도·경로</span><span class="chip">시연 데이터</span></div>
-      <div class="row between small"><span>AI (피드백·대화)</span><span class="chip ${SAMPLE ? "ok" : ""}">${SAMPLE ? "연결됨" : "규칙 기반"}</span></div>
-      <div class="row between small"><span>음성 듣기 / 말하기</span><span class="chip">${TTS ? "Claude 음성" : "speechSynthesis" in window ? "브라우저 음성" : "없음"} / ${DICT ? "켜짐" : "입력만"}</span></div>
-      <p class="muted small">지도·경로와 실시간 위치는 이 환경에서 쓸 수 없어 시연 데이터로 동작해요. 실서비스는 카카오맵 경로 API와 기기 위치로 연결해요.</p></div>
+    ${GPTON ? `<div class="card stack" style="gap:8px"><div class="row between"><h3>AI 대화</h3><span class="chip ok">GPT 연결됨</span></div><span class="small muted">무료 체험으로 쓸 수 있는 AI 대화 중 남은 양이에요.</span><div class="row" style="gap:10px"><div class="xpbar" style="flex:1"><span style="width:${Math.round(gptLeft() * 100)}%"></span></div><b class="small">${gptLeft() <= 0 ? "모두 사용" : gptLeft() < .2 ? "조금 남음" : "넉넉해요"}</b></div></div>` : ""}
+    ${intgCard()}
   `, `<button class="btn" data-act="resetDemo">처음부터 다시 시작</button><button class="btn brand" data-act="saveSettings">저장</button>`);
 }
 

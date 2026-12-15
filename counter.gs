@@ -8,6 +8,11 @@
       - 같은 경로는 10분간 캐시하고, 하루 KAKAO_DAY_LIMIT회까지만 카카오에 요청해요 */
 const LIMIT = 20;
 const KAKAO_DAY_LIMIT = 3000;
+/* 3) AI 대화 중계 (action: "gpt") — OpenAI 키는 스크립트 속성 OPENAI_API_KEY에만 넣어요.
+      Google 계정 한 명당 GPT_USER_LIMIT 달러까지만 쓸 수 있어요 (실제 사용량으로 계산). */
+const GPT_MODEL = "gpt-4o-mini";
+const GPT_PRICE_IN = 0.15 / 1e6, GPT_PRICE_OUT = 0.6 / 1e6;
+const GPT_USER_LIMIT = 1.0;
 
 function doPost(e) {
   let body = {};
@@ -23,8 +28,9 @@ function handle_(p) {
   const props = PropertiesService.getScriptProperties();
   const total = () => Number(props.getProperty("total") || 0);
   const out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
-  if (p.action === "status") return out({ ok: true, total: total(), limit: LIMIT, left: Math.max(0, LIMIT - total()), kakao: !!props.getProperty("KAKAO_REST_KEY") });
+  if (p.action === "status") return out({ ok: true, total: total(), limit: LIMIT, left: Math.max(0, LIMIT - total()), kakao: !!props.getProperty("KAKAO_REST_KEY"), gpt: !!props.getProperty("OPENAI_API_KEY") });
   if (p.action === "kakao") return out(kakao_(p, props));
+  if (p.action === "gpt") return out(gpt_(p, props));
   if (p.action !== "claim" && p.action !== "refund") return out({ ok: false, reason: "action" });
   const email = emailOf_(p.token);
   if (!email) return out({ ok: false, reason: "auth" });
@@ -113,4 +119,36 @@ function slim_(kind, j) {
     };
   });
   return { status: j.status, routes: routes };
+}
+
+/* AI 대화 중계: Google 계정마다 사용 금액을 쌓고, 한도에 닿으면 막아요 */
+function gpt_(p, props) {
+  const key = props.getProperty("OPENAI_API_KEY");
+  if (!key) return { ok: false, reason: "nokey" };
+  const email = emailOf_(p.token);
+  if (!email) return { ok: false, reason: "auth" };
+  const ukey = "g:" + email.toLowerCase();
+  const used = Number(props.getProperty(ukey) || 0);
+  if (p.check) return { ok: true, used: used, limit: GPT_USER_LIMIT };
+  if (used >= GPT_USER_LIMIT) return { ok: false, reason: "limit", used: used, limit: GPT_USER_LIMIT };
+  const msgs = (Array.isArray(p.messages) ? p.messages : []).slice(-24).map((m, i) => ({
+    role: m.role === "assistant" ? "assistant" : (i === 0 && m.role === "system") ? "system" : "user",
+    content: String(m.content || "").slice(0, i === 0 ? 6000 : 1500)
+  })).filter(m => m.content);
+  if (!msgs.length) return { ok: false, reason: "empty" };
+  const body = { model: GPT_MODEL, messages: msgs, max_tokens: Math.min(Number(p.max) || 300, 700), temperature: 0.7 };
+  if (p.json) body.response_format = { type: "json_object" };
+  try {
+    const r = UrlFetchApp.fetch("https://api.openai.com/v1/chat/completions", { method: "post", contentType: "application/json", headers: { Authorization: "Bearer " + key }, payload: JSON.stringify(body), muteHttpExceptions: true });
+    const code = r.getResponseCode(), j = JSON.parse(r.getContentText() || "{}");
+    if (code !== 200) return { ok: false, reason: "openai", status: code, msg: (j.error && j.error.message || "").slice(0, 200) };
+    const u = j.usage || {}, cost = (u.prompt_tokens || 0) * GPT_PRICE_IN + (u.completion_tokens || 0) * GPT_PRICE_OUT;
+    const lock = LockService.getScriptLock(); lock.waitLock(10000);
+    let now;
+    try { now = Number(props.getProperty(ukey) || 0) + cost; props.setProperty(ukey, String(now)); } finally { lock.releaseLock(); }
+    const text = j.choices && j.choices[0] && j.choices[0].message ? j.choices[0].message.content : "";
+    return { ok: true, text: text, used: now, limit: GPT_USER_LIMIT };
+  } catch (err) {
+    return { ok: false, reason: "fetch", msg: String(err).slice(0, 200) };
+  }
 }
