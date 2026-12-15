@@ -3395,10 +3395,12 @@ async function gisToken(){
   if (GIS_TOKEN && Date.now() < GIS_EXP) return GIS_TOKEN;
   if (!(window.google && google.accounts && google.accounts.oauth2)) await loadScript("https://accounts.google.com/gsi/client");
   return new Promise((res, rej) => {
-    const tc = google.accounts.oauth2.initTokenClient({client_id:CONFIG.GOOGLE_CLIENT_ID, scope:"https://www.googleapis.com/auth/calendar.events",
-      callback:r => { if (r.error) return rej({code:r.error === "access_denied" ? "not_in_manifest" : "error"}); GIS_TOKEN = r.access_token; GIS_EXP = Date.now() + ((r.expires_in || 3600) - 60) * 1000; try { localStorage.setItem("situway-gtok", JSON.stringify({t:GIS_TOKEN, exp:GIS_EXP})); } catch(e){} res(GIS_TOKEN); },
+    /* remember which Google account was used, so later renewals skip the account chooser (login_hint) */
+    const tc = google.accounts.oauth2.initTokenClient({client_id:CONFIG.GOOGLE_CLIENT_ID, scope:"openid email https://www.googleapis.com/auth/calendar.events", hint:S.gEmail || undefined, login_hint:S.gEmail || undefined,
+      callback:r => { if (r.error) return rej({code:r.error === "access_denied" ? "not_in_manifest" : "error"}); GIS_TOKEN = r.access_token; GIS_EXP = Date.now() + ((r.expires_in || 3600) - 60) * 1000;
+        if (!S.gEmail) fetch("https://www.googleapis.com/oauth2/v3/userinfo", {headers:{Authorization:"Bearer " + r.access_token}}).then(x => x.json()).then(u => { if (u && u.email) { S.gEmail = u.email; save(); } }).catch(() => {}); try { localStorage.setItem("situway-gtok", JSON.stringify({t:GIS_TOKEN, exp:GIS_EXP})); } catch(e){} res(GIS_TOKEN); },
       error_callback:e => rej({code:e && e.type === "popup_closed" ? "cancelled" : "error"})});
-    tc.requestAccessToken({prompt:""});
+    tc.requestAccessToken(S.gEmail ? {prompt:"", hint:S.gEmail, login_hint:S.gEmail} : {prompt:""});
   });
 }
 async function gcalApi(path, opt){
