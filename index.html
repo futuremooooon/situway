@@ -911,6 +911,8 @@ nav.tabs button{font-size:12.5px}
 .mapchip.here{left:auto;right:10px;top:10px}
 .res-ic.here{background:var(--brand-soft);color:var(--brand-text)}
 .here-row{margin-bottom:10px;border-radius:16px;background:var(--surface)}
+.rankb{font-style:normal;flex:0 0 auto;align-self:flex-start;font-size:12px;font-weight:700;padding:4px 8px;border-radius:999px;background:var(--bg);color:var(--muted);white-space:nowrap}
+.rankb.first{background:var(--brand);color:#fff}
 </style>
 </head>
 <body>
@@ -2506,7 +2508,7 @@ function vToday(){
   const plan = recommendations().find(x => x.type === "plan");
   if (plan) recs.push({p:50, act:"runTask", k:plan.k, th:"trip", title:plan.title, min:plan.min || 10, style:"여행 준비", tw:`${dLabel(plan.ev.start)} ${plan.ev.title.replace(/^연차\s*·\s*/, "")}`, why:"여행에서 쓸 과제를 날짜별로 나눠 받아요"});
   recs.sort((x, y) => x.p - y.p);
-  const recBtn = (r, i) => `<button class="rec ranked" data-act="${r.act}" ${r.f ? `data-f="${r.f}"` : ""} ${r.ev !== undefined ? `data-ev="${r.ev}"` : ""} ${r.k ? `data-k="${r.k}"` : ""} ${r.u ? `data-u="${r.u}"` : ""}>${thumb(r.th)}<span class="stack" style="gap:3px;flex:1;text-align:left;min-width:0"><span class="rec-top"><em class="rank ${i === 0 ? "first" : ""}">${i + 1}</em><b class="evtitle">${esc(r.title)}</b></span><span class="rec-meta">${ic("clock", 14)} ${r.min}분 · ${esc(r.style)}</span>${r.tw ? `<span class="rec-when">${ic(r.twi || "cal", 14)}<span>${esc(r.tw)}</span></span>` : ""}<span class="rec-sub">${esc(r.why)}</span></span>${ic("chev", 22)}</button>`;
+  const recBtn = (r, i) => `<button class="rec ranked" data-act="${r.act}" ${r.f ? `data-f="${r.f}"` : ""} ${r.ev !== undefined ? `data-ev="${r.ev}"` : ""} ${r.k ? `data-k="${r.k}"` : ""} ${r.u ? `data-u="${r.u}"` : ""}>${thumb(r.th)}<span class="stack" style="gap:3px;flex:1;text-align:left;min-width:0"><b class="evtitle">${esc(r.title)}</b><span class="rec-meta">${ic("clock", 14)} ${r.min}분 · ${esc(r.style)}</span>${r.tw ? `<span class="rec-when">${ic(r.twi || "cal", 14)}<span>${esc(r.tw)}</span></span>` : ""}<span class="rec-sub">${esc(r.why)}</span></span><em class="rankb ${i === 0 ? "first" : ""}">${i === 0 ? "추천 1순위" : i + 1 + "순위"}</em></button>`;
   return `
   <div class="stack" style="gap:2px"><span class="today-line"><span class="muted">${fmtDay(now)}</span><b class="nowclock" id="nowClock">${nowClk(now)}</b></span><h1 class="greet">${greet}<br><span class="gname">${esc(S.profile.name)}님</span></h1></div>
   <div class="card dash">
