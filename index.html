@@ -597,7 +597,7 @@ header.top .icon-btn svg{width:28px;height:28px}
 /* dashboard + FAB */
 .dash{gap:16px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.stats > div{background:var(--bg);border-radius:14px;padding:12px 10px;display:flex;flex-direction:column;gap:2px}
+.stats > div,.stats > .stat-tap{background:var(--bg);border-radius:14px;padding:12px 10px;display:flex;flex-direction:column;gap:2px}
 .stat-v{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
 .stat-v small{font-size:15px;font-weight:700;margin-left:1px;color:var(--muted)}
 .stat-k{font-size:14.5px;color:var(--muted);font-weight:600}
@@ -870,6 +870,11 @@ nav.tabs button{font-size:12.5px}
 .carline span:nth-child(2){flex:1}
 .carline svg{color:#F04452}
 .rsrc{margin:2px 2px 0;text-align:right}
+.sec-title.near{justify-content:flex-start;gap:10px}
+.stat-tap{border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;display:flex;flex-direction:column}
+.stat-tap:active{transform:scale(.97)}
+.res.static{cursor:default}
+.tbar{display:flex;flex-direction:column;gap:6px}
 </style>
 </head>
 <body>
@@ -2363,14 +2368,14 @@ function vToday(){
   <div class="card dash">
     <div class="lvl"><button class="lvl-tap" data-act="lvMap" aria-label="레벨 구성 보기">${mascot(64)}</button><div class="stack" style="flex:1;gap:6px"><button class="lvl-tap row" data-act="lvMap" style="gap:6px;flex-wrap:wrap" aria-label="레벨 구성 보기">${lvTitle(L)}</button><div class="xpbar"><span style="width:${(L.ready ? 1 : L.lvPct) * 100}%"></span></div>${lvNextLine(L, "muted small")}</div></div>
     <div class="stats">
-      <div><span class="stat-v">${S.weekly.done}<small>/${tgt}회</small></span><span class="stat-k">이번 주 학습</span></div>
-      <div><span class="stat-v">${S.weekLog.minutes}<small>분</small></span><span class="stat-k">학습 시간</span></div>
-      <div><span class="stat-v">${used}<small>번</small></span><span class="stat-k">실전 사용</span></div>
+      <button class="stat-tap" data-act="weekLog"><span class="stat-v">${weekLogs().length}<small>/${tgt}회</small></span><span class="stat-k">이번 주 학습</span></button>
+      <button class="stat-tap" data-act="timeLog"><span class="stat-v">${weekLogs().reduce((a, x) => a + x.min, 0)}<small>분</small></span><span class="stat-k">학습 시간</span></button>
+      <button class="stat-tap" data-act="usedLog"><span class="stat-v">${used}<small>번</small></span><span class="stat-k">실전 사용</span></button>
     </div>
   </div>
   ${S.resume ? `<button class="rec" data-act="resume">${thumb("video", "이어서")}<span class="stack" style="gap:2px;flex:1;text-align:left"><span class="muted">이어서 하기</span><b class="evtitle">${esc(S.resume.label)}</b></span>${ic("chev", 22)}</button>` : ""}
 
-  <div class="sec-title"><h2>오늘의 추천</h2><span class="muted small">내 일정에 맞춰 골랐어요</span></div>
+  <div class="sec-title near"><h2>오늘의 추천</h2><span class="muted small">내 일정에 맞춰 골랐어요</span></div>
   <div class="stack" style="gap:10px">${recs.map(recBtn).join("")}</div>
   <div class="card">
     <div class="row between"><div class="row" style="gap:10px">${mascot(48)}<div class="stack" style="gap:0"><h2>오늘의 퀘스트</h2><span class="muted">${qn}/3 완료</span></div></div><span class="xp-chip">+30 XP</span></div>
@@ -2818,10 +2823,49 @@ async function playLines(){
 function renderPlayerKeep(){ const sb = $("#sb"); const st = sb ? sb.scrollTop : 0; sheetNoStop = true; try { renderPlayer(); } finally { sheetNoStop = false; } const sb2 = $("#sb"); if (sb2) sb2.scrollTop = st; }
 let sheetNoStop = false;
 function savePlayerResume(){ if (!P) return; S.resume = {label:(P.label || "이동 중 학습") + " · " + P.segs[P.i].label, segs:P.segs, i:P.i, ev:P.ev}; save(); }
+/* learning log: what was studied, where, how long — powers the 이번 주 학습 / 학습 시간 sheets */
+const LOGK = {commute:["이동 중 학습", "bus"], unit:["영상 유닛", "play"], call:["AI 전화", "phone"], email:["AI 메일", "mail"], cards:["표현 카드", "card"], reflect:["막힌 말 기록", "chat"]};
+function logInit(){
+  if (Array.isArray(S.log)) return S.log;
+  const w = weekStart(new Date()), at = (d, h, m) => { const x = addDays(w, d); x.setHours(h, m, 0, 0); return x.getTime(); };
+  const today = (new Date().getDay() + 6) % 7, d2 = Math.min(1, today);
+  S.log = [{t:at(0, 8, 20), kind:"commute", title:"출근길 · 회의 시작과 진행 상황 공유 대화 듣기", min:24, where:"출근길"},
+           {t:at(d2, 19, 5), kind:"cards", title:"퇴근길 · 회의 표현 카드 5장", min:14, where:"퇴근길"}];
+  save(); return S.log;
+}
+function logStudy(kind, title, min){
+  logInit(); const now = new Date(), D = cmDir(now);
+  S.log.push({t:now.getTime(), kind, title, min:Math.max(1, Math.round(min)), where:D.win ? (D.am ? "출근길" : "퇴근길") : "그 외 시간"});
+  if (S.log.length > 300) S.log = S.log.slice(-300); save();
+}
+const weekLogs = () => { const w0 = weekStart(new Date()).getTime(); return logInit().filter(x => x.t >= w0); };
+function openWeekLog(){
+  const L = weekLogs().slice().sort((a, b) => b.t - a.t), tgt = S.weekly.minimal ? 1 : S.weekly.target, n = L.length;
+  const days = {}; L.forEach(x => { const k = ymd(x.t); (days[k] = days[k] || []).push(x); });
+  const body = Object.keys(days).sort().reverse().map(k => { const d = new Date(k + "T00:00");
+    return `<h3 class="res-h">${d.getMonth() + 1}월 ${d.getDate()}일 (${DOW_K[d.getDay()]})${sameDay(d, new Date()) ? " · 오늘" : ""}</h3><div class="reslist">${days[k].map(x => `<div class="res static">${tile(x.kind === "commute" ? "bus" : x.kind === "unit" ? "practice" : x.kind === "call" ? "call" : x.kind === "email" ? "email" : x.kind === "reflect" ? "chat" : "cards", (LOGK[x.kind] || LOGK.cards)[1], 44, 20)}<span class="res-t"><b>${esc(x.title)}</b><span class="muted small">${fmtTime(x.t)} · ${esc(x.where)} · ${x.min}분</span></span></div>`).join("")}</div>`; }).join("");
+  sheet("이번 주 학습", `<div class="card stack" style="gap:8px"><div class="row between"><b style="font-size:20px">${n}<small class="muted" style="font-size:14px;font-weight:600"> / 목표 ${tgt}회</small></b><span class="chip ${n >= tgt ? "ok" : ""}">${n >= tgt ? "이번 주 목표 달성" : `${tgt - n}회 남았어요`}</span></div><div class="xpbar"><span style="width:${Math.min(1, n / tgt) * 100}%"></span></div></div>
+    ${n ? body : `<p class="muted" style="padding:12px 4px">이번 주에는 아직 학습 기록이 없어요. 출근길에 가볍게 시작해 볼까요?</p>`}`);
+}
+function openTimeLog(){
+  const L = weekLogs(), tot = L.reduce((a, x) => a + x.min, 0) || 1;
+  const by = (f) => { const m = {}; L.forEach(x => { const k = f(x); m[k] = (m[k] || 0) + x.min; }); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
+  const bars = rows => rows.map(([k, v]) => `<div class="tbar"><div class="row between small"><b>${esc(k)}</b><span>${v}분 · ${Math.round(v / tot * 100)}%</span></div><div class="xpbar"><span style="width:${v / tot * 100}%"></span></div></div>`).join("");
+  sheet("학습 시간", L.length ? `<div class="card stack" style="gap:2px"><span class="muted small">이번 주 합계</span><b style="font-size:24px">${L.reduce((a, x) => a + x.min, 0)}분</b></div>
+    <div class="card stack" style="gap:12px"><h3>어떤 학습에</h3>${bars(by(x => (LOGK[x.kind] || LOGK.cards)[0]))}</div>
+    <div class="card stack" style="gap:12px"><h3>언제</h3>${bars(by(x => x.where))}</div>` : `<p class="muted" style="padding:12px 4px">이번 주에는 아직 학습 시간이 없어요.</p>`);
+}
+function openUsedLog(){
+  const U = S.exprs.filter(x => x.used > 0).sort((a, b) => b.used - a.used);
+  sheet("실전에서 쓴 표현", `<p class="small muted" style="margin:0 2px">배운 표현을 실제 회의·메일·여행에서 써 보고 ‘실제로 씀’을 누르면 여기에 쌓여요.</p>
+    ${U.length ? `<div class="reslist">${U.map(x => `<div class="res static"><span class="res-t"><b>${esc(x.en)}</b><span class="muted small">${esc(x.ko)}</span></span><span class="chip ok">${x.used}번</span></div>`).join("")}</div>` : `<p class="muted" style="padding:12px 4px">아직 실전에서 써 본 표현이 없어요.</p>`}`,
+    `<button class="btn primary block" data-act="usedGo">내 표현 보러 가기</button>`);
+}
 function finishPlayer(){
   if (P && P.timer) clearInterval(P.timer);
   if (LN && LN.bg) liveStop(true);
   const mins = P.segs.reduce((a, s) => a + s.min, 0);
+  logStudy("commute", (P.label || "이동 중 학습"), mins * .7);
   S.weekly.done = Math.min(S.weekly.done + 1, 99); S.weekLog.minutes += Math.round(mins * .7); S.weekLog.sessions++; S.resume = null; save();
   const pk = PACKS[P.packKey]; const ev = evById(P.ev);
   const score = P.score, hard = P.hard, real = P.segs.length > 1;
@@ -2989,7 +3033,7 @@ Return JSON only: {"achieved": boolean, "summary": one Korean sentence, "good": 
     const pk = PACKS[scen === "restaurant" || scen === "order" ? "travel" : scen === "free" ? "meeting" : "phone"];
     return {achieved: mine.length >= 3, summary: `${mine.length}번 주고받았어요. ${mine.length >= 3 ? "목표한 대화를 끝까지 이어갔어요." : "다음에는 세 번 이상 주고받아 봐요."}`, good:["짧더라도 끊지 않고 대답했어요."], fixes, save: pk.exprs.slice(0, 2)};
   });
-  const ok = fb.achieved; S.weekly.done++; S.weekLog.minutes += Math.max(1, Math.round(secs / 60));
+  const ok = fb.achieved; S.weekly.done++; S.weekLog.minutes += Math.max(1, Math.round(secs / 60)); logStudy("call", "AI 전화 연습", secs / 60);
   if (scen === "restaurant") bumpSub("g2", 1, 1); if (scen === "order") bumpSub("g2", 2, 1); if (scen === "sync" || scen === "reschedule") bumpSub("g1", 1, 1);
   const recK = recommendations().find(r => r.scen === scen); if (recK) S.done[recK.k] = true; save();
   CVFB = fb.save || [];
@@ -3641,7 +3685,7 @@ async function ytPlay(){
 function ytPause(){ if (!U) return; U.playing = false; U.showCtl = true; stopSpeak(); clearInterval(ytTimer); ytRefresh(); }
 function ytJump(i){ const was = U.playing; ytPause(); U.li = Math.max(0, Math.min(unitLines(U.u).length - 1, i)); U.el = 0; U.ended = false; ytRefresh(); if (was) ytPlay(); }
 function unitFinish(){
-  S.weekly.done++; S.weekLog.minutes += U.u.mins; U.done = true; U.step = 5;
+  S.weekly.done++; S.weekLog.minutes += U.u.mins; logStudy("unit", "영상 유닛 · " + U.u.title, U.u.mins); U.done = true; U.step = 5;
   U.u.targets.forEach((t, i) => { if (!U.known.includes(i)) addExpr(t.en, t.ko, "영상 유닛 · " + U.u.title, true); });
   saveUnitProg();
   const title = U.u.title; U = null;
@@ -3698,6 +3742,10 @@ const A = {
   cmOffAdd: () => { const v = $("#cmOffIn").value; if (!v) return toast("날짜를 골라 주세요"); if (!S.cm.off.includes(v)) S.cm.off.push(v); save(); render(); openCmSet(); },
   cmOffDel: t => { S.cm.off = S.cm.off.filter(x => x !== t.dataset.v); save(); render(); openCmSet(); },
   lvMap: () => openLvMap(),
+  weekLog: () => openWeekLog(),
+  timeLog: () => openTimeLog(),
+  usedLog: () => openUsedLog(),
+  usedGo: () => { closeSheet(); setTab("exprs"); },
   badge: t => openBadge(t.dataset.k),
   badgeGo: t => badgeGo(t.dataset.k),
   lvGoals: () => { closeSheet(); setTab("goals"); },
