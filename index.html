@@ -945,6 +945,7 @@ h1.greet{font-size:25px;line-height:1.3}
 .rthumb{position:relative;flex:none;align-self:flex-start}
 .rankdot{position:absolute;left:-6px;bottom:-6px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:800;background:#fff;color:var(--ink);border:2px solid var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.15)}
 .rankdot.first{background:var(--brand);color:#fff;border-color:#fff}
+.sheet-body > *{flex-shrink:0}
 </style>
 </head>
 <body>
@@ -1606,7 +1607,8 @@ async function kakaoMapInto(r){
     pts.forEach(q => bounds.extend(L(q)));
     new kakao.maps.Polyline({map, path:pts.map(L), strokeWeight:walk ? 4 : 6, strokeColor:(LINE[sg.line] || LINE.walk).c, strokeOpacity:walk ? .7 : .95, strokeStyle:walk ? "shortdash" : "solid"}); });
   [[fp, "출발", "#3182F6"], [tp, "도착", "#F04452"]].forEach(([q, l, c]) => new kakao.maps.CustomOverlay({map, position:L(q), yAnchor:1.2, content:`<span class="kpin" style="background:${c}">${l}</span>`}));
-  map.setBounds(bounds, 30, 30, 30, 30);
+  const fit = () => { try { map.relayout(); map.setBounds(bounds, 36, 36, 36, 36); } catch(e){} };
+  fit(); setTimeout(fit, 350); setTimeout(fit, 900);
 }
 /* search results from Kakao, snapped to the nearest station on the demo network */
 let KSR = []; let kTimer = 0;
