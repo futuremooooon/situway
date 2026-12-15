@@ -901,6 +901,10 @@ nav.tabs button{font-size:12.5px}
 .intg{display:flex;align-items:center;gap:10px}
 .intg-ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--bg);color:var(--muted);flex:0 0 auto}
 .intg-ic.on{background:var(--ok-soft);color:var(--ok)}
+.prow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+.prow:first-of-type{margin-top:8px}
+.prow b{font-size:15.5px;text-align:right}
+.sheet-body > .res{border-radius:18px;background:var(--surface);border:0}
 </style>
 </head>
 <body>
@@ -949,6 +953,7 @@ const at = (offset, h, m) => { const d = new Date(); d.setDate(d.getDate() + off
 const uid = () => Math.random().toString(36).slice(2, 9);
 
 const I = {
+  pen:'<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M14 6l4 4"/>',
   refresh:'<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20v-4h-4"/>',
   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
@@ -3254,13 +3259,24 @@ function intgCard(){
   const n = [cal, map, route, ai, tts, stt].filter(Boolean).length;
   return `<div class="card stack" style="gap:10px"><div class="row between"><h3>연동</h3><span class="xs muted">실제 연결 ${n}/6</span></div>${items.join("")}</div>`;
 }
+/* profile: shown as values; 편집 turns the same card into inputs */
+let PROFEDIT = false;
+function profCard(){
+  const P = S.profile, F = ["듣기", "말하기", "쓰기"];
+  if (!PROFEDIT) return `<div class="card stack prof" style="gap:0"><div class="row between"><h3>내 정보</h3><button class="btn sm" data-act="profEdit">${ic("pen", 15)} 편집</button></div>
+    ${[["이름", P.name], ["직무", P.job || "미입력"], ["중점 영역", P.focus || "말하기"]].map(([k, v]) => `<div class="prow"><span class="muted small">${k}</span><b>${esc(v)}</b></div>`).join("")}</div>`;
+  return `<div class="card stack prof editing" style="gap:12px"><div class="row between"><h3>내 정보</h3></div>
+    <div class="field"><label for="stName">이름</label><input class="input" id="stName" value="${esc(P.name)}" maxlength="24"></div>
+    <div class="field"><label for="stJob">직무</label><input class="input" id="stJob" value="${esc(P.job || "")}" placeholder="예: 마케팅, 교육, 개발" maxlength="24"></div>
+    <div class="field"><label>중점 영역</label><div class="seg-picker" role="group" aria-label="중점 영역">${F.map(x => `<button data-act="profFocus" data-v="${x}" aria-pressed="${(PROFEDIT.focus || P.focus) === x}">${x}</button>`).join("")}</div></div>
+    <div class="row" style="gap:8px"><button class="btn" style="flex:1" data-act="profCancel">취소</button><button class="btn primary" style="flex:1" data-act="profSave">저장</button></div></div>`;
+}
 function refreshSet(){ const sh = document.querySelector('#layer .sheet[aria-label="설정"]'); if (!sh) return; const sb = $("#sb"), st = sb ? sb.scrollTop : 0; openSettings(); const s2 = $("#sb"); if (s2) s2.scrollTop = st; }
 function openSettings(){
+  if (!document.querySelector('#layer .sheet[aria-label="설정"]')) PROFEDIT = false;
   if (typeof kakaoHost === "function" && kakaoHost() && !KK.ok) kakaoLoad().then(ok => { if (ok) refreshSet(); });
   sheet("설정", `
-    <div class="field"><label for="stName">이름</label><input class="input" id="stName" value="${esc(S.profile.name)}"></div>
-    <div class="row"><div class="field" style="flex:1"><label for="stJob">직무</label><input class="input" id="stJob" value="${esc(S.profile.job)}"></div>
-    <div class="field" style="flex:1"><label for="stFocus">중점 영역</label><select class="input" id="stFocus">${["듣기","말하기","쓰기"].map(x => `<option ${S.profile.focus === x ? "selected" : ""}>${x}</option>`).join("")}</select></div></div>
+    ${profCard()}
 
     <button class="res" data-act="cmSet"><span class="res-ic">${ic("bus", 20)}</span><span class="res-t"><b>출퇴근 시간·휴무</b><span class="muted small">출근 ${S.cm.inS}–${S.cm.inE} · 퇴근 ${S.cm.outS}–${S.cm.outE}</span></span>${ic("chev", 20)}</button>
     <div id="gcalSet">${gcalCard()}</div>
@@ -3268,7 +3284,7 @@ function openSettings(){
     <div id="calRules">${rulesCard()}</div>
     ${GPTON ? `<div class="card stack" style="gap:8px"><div class="row between"><h3>AI 대화</h3><span class="chip ok">GPT 연결됨</span></div><span class="small muted">무료 체험으로 쓸 수 있는 AI 대화 중 남은 양이에요.</span><div class="row" style="gap:10px"><div class="xpbar" style="flex:1"><span style="width:${Math.round(gptLeft() * 100)}%"></span></div><b class="small">${gptLeft() <= 0 ? "모두 사용" : gptLeft() < .2 ? "조금 남음" : "넉넉해요"}</b></div></div>` : ""}
     ${intgCard()}
-  `, `<button class="btn" data-act="resetDemo">처음부터 다시 시작</button><button class="btn brand" data-act="saveSettings">저장</button>`);
+  `, `<button class="btn" data-act="resetAsk">초기화</button><button class="btn primary" data-act="close">닫기</button>`);
 }
 
 /* ---------- onboarding ---------- */
@@ -4014,6 +4030,10 @@ const A = {
   exprCat: t => { S.exprCat = t.dataset.c; render(); },
   used: t => { const x = S.exprs.find(e => e.id === t.dataset.id); x.used++; x.review = false; S.stats.used++; if (/started|agenda|update|walk us/i.test(x.en)) bumpSub("g1", 0, 2); save(); render(); if (x.used === 1) gain(20, "실전 보너스"); else toast("이 표현은 이미 실전 보너스를 받았어요. 계속 써 보세요!"); },
   acceptPlan: () => { S.travelPlans[TP.ev] = TP.items; const ev = evById(TP.ev); if (!S.goals.some(g => g.eventId === TP.ev)) S.goals.push({id:"g" + uid(), title:`${ev.title.replace(/연차\s*[-·]?\s*/, "")}에서 숙소·식당 문제를 혼자 해결하기`, eventId:TP.ev, subs:GOAL_TPL.travel.map(t => ({t, s:0}))}); save(); closeSheet(); setTab("tasks"); toast("여행 과제를 받았어요."); checkBadges(); render(); },
+  profEdit: () => { PROFEDIT = {focus:S.profile.focus}; refreshSet(); setTimeout(() => { const i = $("#stName"); if (i) i.focus(); }, 50); },
+  profCancel: () => { PROFEDIT = false; refreshSet(); },
+  profFocus: t => { PROFEDIT.focus = t.dataset.v; document.querySelectorAll('[data-act="profFocus"]').forEach(b => b.setAttribute("aria-pressed", b.dataset.v === t.dataset.v)); },
+  profSave: () => { S.profile.name = $("#stName").value.trim() || S.profile.name; S.profile.job = $("#stJob").value.trim(); S.profile.focus = PROFEDIT.focus || S.profile.focus; PROFEDIT = false; save(); render(); refreshSet(); toast("내 정보를 저장했어요"); },
   saveSettings: () => { S.profile.name = $("#stName").value.trim() || S.profile.name; S.profile.job = $("#stJob").value; S.profile.focus = $("#stFocus").value; save(); closeSheet(); },
   claimQuest: () => { Q().claimed = true; save(); gain(30, "퀘스트 완료"); render(); },
   lvqGo: t => { t.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block:"start"}); },
@@ -4021,6 +4041,7 @@ const A = {
   lvAns: t => { if (!LT || LT.picked != null) return; const q = LT.qs[LT.i]; LT.picked = t.dataset.en; if (LT.picked === q.x.en) LT.score++; else LT.wrong.push(q.x); renderLt(); },
   lvNextQ: () => { if (!LT) return; LT.i++; LT.picked = null; renderLt(); },
   closeLevel: () => { const o = document.querySelector(".levelup"); if (o) o.remove(); render(); },
+  resetAsk: () => sheet("초기화할까요?", `<p class="small" style="margin:0;line-height:1.6">이름, 수준, 학습 기록, 레벨과 경험치, 저장한 표현이 모두 지워지고 처음 시작 화면으로 돌아가요. 되돌릴 수 없어요.</p>`, `<button class="btn" data-act="settings">취소</button><button class="btn" style="background:#F04452;border-color:#F04452;color:#fff" data-act="resetDemo">초기화</button>`),
   resetDemo: () => { S = seed(); RCACHE.k = ""; GC.lastSync = null; save(); closeSheet(); startOnb(); }
 };
 Object.assign(A, UNIT_ACTS);
