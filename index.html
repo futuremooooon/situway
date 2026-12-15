@@ -928,6 +928,8 @@ nav.tabs button{font-size:12.5px}
 .yt-scene .scimg>.sc-tag{top:46px}.yt-scene .sc-pan .sc-tag{top:40px}
 @keyframes scd{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-2px)}}
 .flow i{font-style:normal;font-size:9px;margin:0 3px;opacity:.6;vertical-align:1px}
+.reset-row{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:14px 16px;margin-bottom:8px;border:0;border-radius:18px;background:var(--surface);text-align:left;font:inherit;cursor:pointer}
+.reset-row b{color:#E0384A;font-size:15px}
 </style>
 </head>
 <body>
@@ -2486,7 +2488,7 @@ function openLvMap(){
     return `<section class="lvm-tier ${state}"><div class="lvm-head"><span class="lvm-mas">${mascot(46, "happy", code)}</span><span class="stack" style="gap:1px;flex:1"><b>${ic(LV_IC[code], 15)} ${LV_TXT[code]}</b><span class="xs muted">${LV_EX[code]}</span></span></div><ol class="lvm-list">${lvs}${test}</ol></section>`;
   }).join("");
   sheet("레벨 구성", `<div class="lvm-intro"><b>5단계 · 10레벨</b><span class="small muted">학습하고 실전에서 써 보며 XP를 모아요. 한 단계에 레벨이 2개 있고, 단계 끝에서 승급 테스트를 통과하면 다음 단계로 올라가요. 단계가 오르면 캐릭터 소품도 바뀌어요.</span></div>${tiers}`,
-    `<button class="btn" data-act="lvGoals">목표·배지 보기</button><button class="btn primary" data-act="close">닫기</button>`);
+    `<button class="btn" data-act="lvGoals">목표·배지 보기</button>`);
   const cur = document.querySelector(".lvm-tier.now"); if (cur) cur.scrollIntoView({block:"center"});
 }
 function openBadge(k){
@@ -3373,7 +3375,8 @@ function openSettings(){
     <div id="calRules">${rulesCard()}</div>
     ${GPTON ? `<div class="card stack" style="gap:8px"><div class="row between"><h3>AI 대화</h3><span class="chip ok">GPT 연결됨</span></div><span class="small muted">무료 체험으로 쓸 수 있는 AI 대화 중 남은 양이에요.</span><div class="row" style="gap:10px"><div class="xpbar" style="flex:1"><span style="width:${Math.round(gptLeft() * 100)}%"></span></div><b class="small">${gptLeft() <= 0 ? "모두 사용" : gptLeft() < .2 ? "조금 남음" : "넉넉해요"}</b></div></div>` : ""}
     ${intgCard()}
-  `, `<button class="btn" data-act="resetAsk">초기화</button><button class="btn primary" data-act="close">닫기</button>`);
+    <button class="reset-row" data-act="resetAsk"><b>초기화</b><span class="muted small">이름, 학습 기록, 저장한 표현을 지우고 처음부터 시작해요</span></button>
+  `);
 }
 
 /* ---------- onboarding ---------- */
