@@ -946,8 +946,9 @@ h1.greet{font-size:25px;line-height:1.3}
 .rankdot{position:absolute;left:-6px;bottom:-6px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:800;background:#fff;color:var(--ink);border:2px solid var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.15)}
 .rankdot.first{background:var(--brand);color:#fff;border-color:#fff}
 .sheet-body > *{flex-shrink:0}
-.tc-acts{display:flex;flex-direction:column;gap:6px;flex:none;align-self:center}
-.tc-acts .btn{width:100px;justify-content:center;white-space:nowrap;font-size:13.5px;padding:8px 6px;min-height:36px}
+.tc-acts{display:flex;gap:8px;flex:none}
+.tcard.col{flex-direction:column;align-items:stretch;gap:10px}
+.tc-acts .btn{flex:1;justify-content:center;white-space:nowrap;font-size:13.5px;padding:8px 6px;min-height:36px}
 .tc-say{display:inline-flex;align-items:center;gap:4px;background:var(--surface);border:1px solid var(--line);color:var(--ink)}
 .tcard .t .en{font-size:16px;line-height:1.35}
 .tc-know.on{background:#E8F7EE;color:#0A8A4A;border:1px solid #BFE8CF}
@@ -3883,7 +3884,7 @@ function renderUnit(){
     body = `<div class="card"><span class="chip blue">이 유닛을 마치면</span><h2>${esc(u.cando)}</h2><div class="row wrap" style="gap:6px"><span class="chip">${u.area}</span><span class="chip">${u.level}</span><span class="chip">약 ${u.mins}분</span></div></div>
       <div class="sec-title"><h2>과업에 필요한 표현 ${u.targets.length}개</h2></div>
       <p class="muted">이미 아는 표현은 ‘알아요’를 눌러 건너뛰어요.</p>
-      <div class="stack" style="gap:10px">${u.targets.map((t, i) => { const k = U.known.includes(i); return `<div class="tcard ${k ? "known" : ""}"><div class="t" style="flex:1;min-width:0"><div class="en">${esc(t.en)}</div><div class="muted">${esc(t.ko)}</div></div><div class="tc-acts"><button class="btn sm tc-say" data-act="say" data-text="${esc(t.en)}">${ic("spk", 16)} 음성 듣기</button><button class="btn sm tc-know ${k ? "on" : "brand"}" data-act="uKnow" data-i="${i}" aria-pressed="${k}">${k ? "✓ 알아요" : "알아요"}</button></div></div>`; }).join("")}</div>`;
+      <div class="stack" style="gap:10px">${u.targets.map((t, i) => { const k = U.known.includes(i); return `<div class="tcard col ${k ? "known" : ""}"><div class="t" style="min-width:0"><div class="en">${esc(t.en)}</div><div class="muted">${esc(t.ko)}</div></div><div class="tc-acts"><button class="btn sm tc-say" data-act="say" data-text="${esc(t.en)}">${ic("spk", 16)} 음성 듣기</button><button class="btn sm tc-know ${k ? "on" : "brand"}" data-act="uKnow" data-i="${i}" aria-pressed="${k}">${k ? "✓ 알아요" : "알아요"}</button></div></div>`; }).join("")}</div>`;
     foot = nextBtn("② 영상 보러 가기");
   } else if (step === 1) {
     body = `<div class="yt-wrap" id="ytWrap">${playerHTML()}</div>
