@@ -1472,7 +1472,7 @@ function kSearch(q){
     if (!(await kakaoLoad())) return;
     KK.ps.keywordSearch(q, (d, st) => { const b = $("#kRes"); if (!b) return;
       KSR = st === kakao.maps.services.Status.OK ? d.slice(0, 8) : [];
-      b.innerHTML = KSR.length ? `${$("#srchRes .res") ? `<h3 class="res-h">카카오맵 검색 결과</h3>` : ""}<div class="reslist">${KSR.map((x, i) => `<button class="res" data-act="pickK" data-i="${i}"><span class="res-ic">${ic("pin", 22)}</span><span class="res-t"><b>${hl(x.place_name, q.trim())}</b><span class="muted">${esc(x.category_group_name || (x.category_name || "").split(" > ").pop() || "장소")}</span><span class="muted small">${esc(x.road_address_name || x.address_name)}</span></span></button>`).join("")}</div>` : "";
+      b.innerHTML = KSR.length ? `<div class="reslist">${KSR.map((x, i) => `<button class="res" data-act="pickK" data-i="${i}"><span class="res-ic">${ic("pin", 22)}</span><span class="res-t"><b>${hl(x.place_name, q.trim())}</b><span class="muted">${esc(x.category_group_name || (x.category_name || "").split(" > ").pop() || "장소")}</span><span class="muted small">${esc(x.road_address_name || x.address_name)}</span></span></button>`).join("")}</div>` : "";
     }, {size:8});
   }, 150);
 }
@@ -2385,10 +2385,9 @@ function resRows(list, act, q){
   return list.map(p => `<button class="res" data-act="${act}" data-id="${p.id}"><span class="res-ic">${ic(p.kind === "station" ? "subway" : p.kind === "home" ? "home" : "pin", 22)}</span><span class="res-t"><b>${hl(p.name, q)}</b><span class="muted">${esc(p.cat)}</span><span class="muted small">${esc(p.addr)}</span></span><span class="res-st">${esc(p.st)}역<br>${p.walk}분</span></button>`).join("");
 }
 function srchBody(q){
-  if (q.trim()) { const loc = searchPlaces(q); return loc.length ? `<div class="reslist">${resRows(loc, "pickPlace", q.trim())}</div>` : ""; }
-  const fav = [...new Set((S.recentRoutes || []).flatMap(r => [r.from, r.to]))].map(placeById).filter(Boolean).slice(0, 4);
-  return `${fav.length ? `<h3 class="res-h">최근 장소</h3><div class="reslist">${fav.map(p => `<button class="res" data-act="pickPlace" data-id="${p.id}"><span class="res-ic fav">${ic("pin", 22)}</span><span class="res-t"><b>${esc(p.name)}</b><span class="muted small">${esc(p.cat)}</span></span></button>`).join("")}</div>` : ""}
-    <h3 class="res-h">주변 주요 장소</h3><div class="reslist">${resRows(searchPlaces("", "work").slice(0, 5), "pickPlace", "")}</div>`;
+  /* search-only: nothing until the user types; on the live site results come from Kakao (see kSearch) */
+  if (!q.trim() || realOn()) return "";
+  return `<div class="reslist">${resRows(searchPlaces(q), "pickPlace", q.trim())}</div>`;
 }
 function openSearch(which){
   SR = {which};
