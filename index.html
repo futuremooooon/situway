@@ -895,6 +895,9 @@ nav.tabs button{font-size:12.5px}
 .taskc-m{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13.5px;color:var(--muted)}
 .taskc-m span{display:inline-flex;align-items:center;gap:4px}
 .taskc-a{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:6px}
+.demo-note{display:flex;align-items:flex-start;gap:8px;width:100%;text-align:left;border:1px dashed var(--line);background:var(--surface);border-radius:12px;padding:10px 12px;font-size:13.5px;color:var(--muted);line-height:1.45}
+.demo-note b{color:var(--brand-text)}
+.demo-note svg{flex:0 0 auto;margin-top:2px;color:var(--brand-text)}
 </style>
 </head>
 <body>
@@ -943,6 +946,7 @@ const at = (offset, h, m) => { const d = new Date(); d.setDate(d.getDate() + off
 const uid = () => Math.random().toString(36).slice(2, 9);
 
 const I = {
+  refresh:'<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20v-4h-4"/>',
   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
@@ -2527,9 +2531,8 @@ function vCalendar(){
   return `
   <div class="row between"><h1>일정</h1><button class="btn sm brand" data-act="addEvent">${ic("plus", 20)} 일정 추가</button></div>
   <div class="segctl" role="tablist">${[["list","목록"],["day","일"],["week","주"],["month","월"]].map(([v, l]) => `<button role="tab" aria-selected="${CAL.view === v}" data-act="calView" data-v="${v}">${l}</button>`).join("")}</div>
-  ${CAL.view !== "list" ? calViewBody() + gcalCard() + `<div id="calRules">${rulesCard()}</div>` : `${gcalCard()}
-  <div id="calRules">${rulesCard()}</div>`}${CAL.view !== "list" ? "" : `
-  ${S.events.some(e => e.demo) ? `<p class="muted small">지금 보이는 일정은 시연 데이터예요. Google 캘린더에서 가져오면 실제 일정으로 바뀌어요.</p>` : ""}
+  ${CAL.view !== "list" ? calViewBody() : ""}${CAL.view !== "list" ? "" : `
+  ${S.events.some(e => e.demo) ? `<button class="demo-note" data-act="gcalSet">${ic("cal", 16)}<span>지금 보이는 일정은 시연 데이터예요. <b>설정에서 Google 캘린더를 연결</b>하면 실제 일정으로 바뀌어요.</span></button>` : ""}
   ${keys.map(k => `<div class="dayhead">${fmtDay(k)} · ${relDay(k)}</div><div class="card"><div class="list">${days[k].sort((a, b) => new Date(a.start) - new Date(b.start)).map(e => e.block ? `
     <div class="ev"><div class="time">${e.plan.skip ? "–" : fmtTime(e.start)}</div><div class="stack" style="gap:2px"><span class="small" style="color:${e.plan.skip ? "var(--muted)" : "var(--accent-ink)"};font-weight:600">${ic("phone", 18)} ${esc(e.title)}</span><span class="xs muted">${e.plan.moved ? `${fmtTime(e.plan.base)} → ${fmtTime(e.plan.time)} · ${esc(e.plan.reason)}` : e.plan.skip ? esc(e.plan.reason) : "SituWay 학습 캘린더"}</span></div></div>` : `
     <div class="ev ${e.target ? "learn" : ""}"><div class="time">${e.allDay ? "종일" : fmtTime(e.start)}</div><div class="stack" style="gap:6px">
@@ -2586,7 +2589,7 @@ function vTasks(){
   <div class="card">
     <div class="row between"><h2>AI 전화영어</h2><span class="chip">${S.phone.days.join("·")} ${S.phone.time}</span></div>
     <p class="small muted">정한 시간에 전화가 와요. 캘린더 일정과 겹치면 규칙에 따라 시간을 옮겨요.</p>
-    ${(() => { const n = callPlan(8)[0]; return n ? `<div class="callnext">${ic("phone", 18)}<div class="stack" style="gap:2px;flex:1"><b class="small">다음 전화 ${relDay(n.base)} ${n.skip ? "쉼" : fmtTime(n.time)}</b>${n.moved || n.skip ? `<span class="xs muted">${n.moved ? `${fmtTime(n.base)} → ${fmtTime(n.time)} · ` : ""}${esc(n.reason)}</span>` : `<span class="xs muted">겹치는 일정 없음</span>`}</div><button class="btn sm ghost" data-act="tab" data-tab="calendar">규칙</button></div>` : ""; })()}
+    ${(() => { const n = callPlan(8)[0]; return n ? `<div class="callnext">${ic("phone", 18)}<div class="stack" style="gap:2px;flex:1"><b class="small">다음 전화 ${relDay(n.base)} ${n.skip ? "쉼" : fmtTime(n.time)}</b>${n.moved || n.skip ? `<span class="xs muted">${n.moved ? `${fmtTime(n.base)} → ${fmtTime(n.time)} · ` : ""}${esc(n.reason)}</span>` : `<span class="xs muted">겹치는 일정 없음</span>`}</div><button class="btn sm ghost" data-act="calRules">규칙</button></div>` : ""; })()}
     <div class="field"><label>요일</label><div class="row wrap" style="gap:6px">${["월","화","수","목","금"].map(d => `<button class="toggle" data-act="phoneDay" data-d="${d}" aria-pressed="${S.phone.days.includes(d)}">${d}</button>`).join("")}</div></div>
     <div class="row"><div class="field" style="flex:1"><label for="phTime">시각</label><input class="input mono" type="time" id="phTime" value="${S.phone.time}" data-change="phTime"></div>
       <div class="field" style="flex:1"><label for="phLen">길이</label><select class="input" id="phLen" data-change="phLen">${[3,5,10].map(n => `<option value="${n}" ${S.phone.len === n ? "selected" : ""}>${n}분</option>`).join("")}</select></div></div>
@@ -3172,6 +3175,7 @@ function openWeeklyReview(){
 }
 
 /* settings */
+function refreshSet(){ const sh = document.querySelector('#layer .sheet[aria-label="설정"]'); if (!sh) return; const sb = $("#sb"), st = sb ? sb.scrollTop : 0; openSettings(); const s2 = $("#sb"); if (s2) s2.scrollTop = st; }
 function openSettings(){
   sheet("설정", `
     <div class="field"><label for="stName">이름</label><input class="input" id="stName" value="${esc(S.profile.name)}"></div>
@@ -3179,6 +3183,8 @@ function openSettings(){
     <div class="field" style="flex:1"><label for="stFocus">중점 영역</label><select class="input" id="stFocus">${["듣기","말하기","쓰기"].map(x => `<option ${S.profile.focus === x ? "selected" : ""}>${x}</option>`).join("")}</select></div></div>
 
     <button class="res" data-act="cmSet"><span class="res-ic">${ic("bus", 20)}</span><span class="res-t"><b>출퇴근 시간·휴무</b><span class="muted small">출근 ${S.cm.inS}–${S.cm.inE} · 퇴근 ${S.cm.outS}–${S.cm.outE}</span></span>${ic("chev", 20)}</button>
+    <div id="gcalSet">${gcalCard()}</div>
+    <div id="calRules">${rulesCard()}</div>
     <div class="card"><h3>연동</h3>
       <div class="row between small"><span>${ic("cal", 20)} Google 캘린더</span><span class="chip ${/ready/.test(GC.state) ? "ok" : ""}">${/ready/.test(GC.state) ? "연결됨" : "연결 안 됨"}</span></div>
       <div class="row between small"><span>${ic("bus", 20)} 지도·경로</span><span class="chip">시연 데이터</span></div>
@@ -3380,13 +3386,14 @@ function ingestEvents(evs, src){
 }
 /* standalone deploy: Google Identity Services token + Calendar REST */
 let GIS_TOKEN = null, GIS_EXP = 0;
+try { const g = JSON.parse(localStorage.getItem("situway-gtok") || "null"); if (g && g.exp > Date.now()) { GIS_TOKEN = g.t; GIS_EXP = g.exp; } } catch(e){}
 const loadScript = src => new Promise((res, rej) => { const x = document.createElement("script"); x.src = src; x.async = true; x.onload = res; x.onerror = () => rej({code:"error"}); document.head.appendChild(x); });
 async function gisToken(){
   if (GIS_TOKEN && Date.now() < GIS_EXP) return GIS_TOKEN;
   if (!(window.google && google.accounts && google.accounts.oauth2)) await loadScript("https://accounts.google.com/gsi/client");
   return new Promise((res, rej) => {
     const tc = google.accounts.oauth2.initTokenClient({client_id:CONFIG.GOOGLE_CLIENT_ID, scope:"https://www.googleapis.com/auth/calendar.events",
-      callback:r => { if (r.error) return rej({code:r.error === "access_denied" ? "not_in_manifest" : "error"}); GIS_TOKEN = r.access_token; GIS_EXP = Date.now() + ((r.expires_in || 3600) - 60) * 1000; res(GIS_TOKEN); },
+      callback:r => { if (r.error) return rej({code:r.error === "access_denied" ? "not_in_manifest" : "error"}); GIS_TOKEN = r.access_token; GIS_EXP = Date.now() + ((r.expires_in || 3600) - 60) * 1000; try { localStorage.setItem("situway-gtok", JSON.stringify({t:GIS_TOKEN, exp:GIS_EXP})); } catch(e){} res(GIS_TOKEN); },
       error_callback:e => rej({code:e && e.type === "popup_closed" ? "cancelled" : "error"})});
     tc.requestAccessToken({prompt:""});
   });
@@ -3394,20 +3401,20 @@ async function gisToken(){
 async function gcalApi(path, opt){
   const t = await gisToken();
   const r = await fetch("https://www.googleapis.com/calendar/v3" + path, Object.assign({}, opt, {headers:{Authorization:"Bearer " + t, "Content-Type":"application/json"}}));
-  if (r.status === 401) { GIS_TOKEN = null; throw {code:"needs_reauth"}; }
+  if (r.status === 401) { GIS_TOKEN = null; try { localStorage.removeItem("situway-gtok"); } catch(e){} throw {code:"needs_reauth"}; }
   if (!r.ok) throw {code:"tool_error", message:await r.text()};
   return r.json();
 }
-async function gisSync(){
-  GC.busy = true; rerenderGc();
+async function gisSync(quiet){
+  GC.busy = true; if (!quiet) rerenderGc();
   try {
     const from = new Date(); from.setHours(0, 0, 0, 0); const to = addMin(from, 60 * 24 * 30);
     const q = new URLSearchParams({timeMin:from.toISOString(), timeMax:to.toISOString(), singleEvents:"true", orderBy:"startTime", maxResults:"250"});
     const res = await gcalApi("/calendars/primary/events?" + q);
     const evs = parseEvents(res.items || []);
-    ingestEvents(evs, "google"); GC.state = "gis-ready"; GC.msg = "";
-    toast(evs.length ? `Google 캘린더에서 앞으로 30일 일정 ${evs.length}개를 가져왔어요.` : "앞으로 30일 동안 Google 캘린더에 일정이 없어요.");
-  } catch(e){ GC.msg = e && e.code === "tool_error" ? String(e.message || "").slice(0, 160) : ""; toast(e && e.code === "cancelled" ? "로그인 창을 닫았어요." : "Google 캘린더에서 일정을 가져오지 못했어요."); }
+    ingestEvents(evs, "google"); GC.state = "gis-ready"; GC.msg = ""; S.gcalAuto = true; save();
+    if (!quiet) toast(evs.length ? `Google 캘린더와 연동했어요. 앞으로 30일 일정 ${evs.length}개` : "연동했어요. 앞으로 30일 동안 일정이 없어요.");
+  } catch(e){ GC.msg = e && e.code === "tool_error" ? String(e.message || "").slice(0, 160) : ""; if (!quiet) toast(e && e.code === "cancelled" ? "로그인 창을 닫았어요." : "Google 캘린더에서 일정을 가져오지 못했어요."); }
   GC.busy = false; rerenderGc();
 }
 /* .ics import (works everywhere, no account needed) */
@@ -3439,9 +3446,9 @@ async function importIcs(file){
 }
 const pickIcs = () => { let i = $("#icsIn"); if (!i) { i = document.createElement("input"); i.type = "file"; i.id = "icsIn"; i.accept = ".ics,text/calendar"; i.hidden = true; i.dataset.change = "ics"; document.body.appendChild(i); } i.click(); };
 const calWritable = () => !!MCP || !!CONFIG.GOOGLE_CLIENT_ID;
-async function gcalSync(){
-  if (!MCP) { if (CONFIG.GOOGLE_CLIENT_ID) return gisSync(); pickIcs(); return; }
-  GC.busy = true; rerenderGc();
+async function gcalSync(quiet){
+  if (!MCP) { if (CONFIG.GOOGLE_CLIENT_ID) return gisSync(quiet); if (!quiet) pickIcs(); return; }
+  GC.busy = true; if (!quiet) rerenderGc();
   try {
     const from = new Date(); from.setHours(0, 0, 0, 0); const to = addMin(from, 60 * 24 * 30);
     const evs = []; let token = null, guard = 0;
@@ -3454,11 +3461,11 @@ async function gcalSync(){
       token = pl && pl.nextPageToken; guard++;
     } while (token && guard < 3);
     ingestEvents(evs, "google");
-    GC.state = "ready"; GC.msg = "";
-    toast(evs.length ? `Google 캘린더에서 앞으로 30일 일정 ${evs.length}개를 가져왔어요.` : "앞으로 30일 동안 Google 캘린더에 일정이 없어요. 일정을 추가해 보세요.");
+    GC.state = "ready"; GC.msg = ""; S.gcalAuto = true; save();
+    if (!quiet) toast(evs.length ? `Google 캘린더와 연동했어요. 앞으로 30일 일정 ${evs.length}개` : "연동했어요. 앞으로 30일 동안 일정이 없어요.");
   } catch(e){
     GC.state = gcErr(e); GC.msg = e && e.code === "tool_error" ? String(e.message || "").slice(0, 160) : "";
-    toast(GC_MSG[GC.state] || GC_MSG.error);
+    if (!quiet) toast(GC_MSG[GC.state] || GC_MSG.error);
   }
   GC.busy = false; rerenderGc();
 }
@@ -3466,14 +3473,28 @@ async function gcalCreate(title, d){
   if (!MCP && CONFIG.GOOGLE_CLIENT_ID) return gcalApi("/calendars/primary/events", {method:"POST", body:JSON.stringify({summary:title, description:"SituWay에서 추가한 일정", start:{dateTime:isoLocal(d)}, end:{dateTime:isoLocal(addMin(d, 60))}})});
   return MCP.callTool(GSERVER, "create_event", {summary:title, startTime:localISO(d), endTime:localISO(addMin(d, 60)), description:"SituWay에서 추가한 일정"}, {cache:false});
 }
-function rerenderGc(){ if (OB && OBS[OB.i] === "cal") renderOnb(); else if (!$("#layer").innerHTML) render(); }
+/* automatic sync once connected: on open, when the app comes back to the screen, every 10 minutes,
+   and when the 일정 tab is opened. A Google sign-in window can only open from a tap, so an expired
+   token is renewed only on the 일정 tab tap (gesture); otherwise sync waits silently. */
+const gcConnected = () => !!(S.gcalAuto || S.gcalLast) && !/^ics/.test(GC.state);
+function gcalAuto(gesture){
+  if (!gcConnected() || GC.busy) return;
+  if (S.gcalLast && Date.now() - S.gcalLast < 10 * 60e3) return;
+  if (!MCP && !(GIS_TOKEN && Date.now() < GIS_EXP) && !gesture) return;
+  gcalSync(true).then(() => { if (!$("#layer").innerHTML || S.tab === "calendar") render(); });
+}
+setTimeout(() => gcalAuto(false), 2500);
+setInterval(() => gcalAuto(false), 10 * 60e3);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) gcalAuto(false); });
+const agoTxt = t => { const m = Math.round((Date.now() - t) / 60e3); return m < 1 ? "방금" : m < 60 ? m + "분 전" : fmtTime(t); };
+function rerenderGc(){ if (OB && OBS[OB.i] === "cal") renderOnb(); else if (!$("#layer").innerHTML) render(); else refreshSet(); }
 function gcalCard(){
-  const st = GC.state, ok = /ready/.test(st), ics = /^ics/.test(st);
+  const st = GC.state, ics = /^ics/.test(st), on = gcConnected();
+  if (on) return `<div class="card"><div class="row" style="gap:12px">${tile("plan", "cal", 52)}<div class="stack" style="gap:2px;flex:1"><b class="evtitle">Google 캘린더 <span class="chip ok">자동 연동</span></b><span class="muted small">${GC.busy ? "일정을 맞추는 중…" : S.gcalLast ? agoTxt(S.gcalLast) + " 업데이트 · 일정이 바뀌면 자동으로 반영돼요" : "연동됨"}</span></div><button class="icon-btn" data-act="gcalSync" aria-label="지금 새로고침" ${GC.busy ? "disabled" : ""}>${ic("refresh", 20)}</button></div>${GC.msg ? `<p class="muted small">${esc(GC.msg)}</p>` : ""}</div>`;
   return `<div class="card">
-    <div class="row" style="gap:12px">${tile(ok ? "plan" : "pack", "cal", 52)}<div class="stack" style="gap:2px;flex:1"><b class="evtitle">${ics ? "캘린더 파일 (.ics)" : "Google 캘린더"}</b><span class="muted">${S.gcalLast ? "마지막으로 가져온 시각 " + fmtTime(S.gcalLast) : esc(GC_MSG[st] || "")}</span></div></div>
+    <div class="row" style="gap:12px">${tile("pack", "cal", 52)}<div class="stack" style="gap:2px;flex:1"><b class="evtitle">${ics ? "캘린더 파일 (.ics)" : "Google 캘린더"}</b><span class="muted">${ics ? "파일로 불러온 일정이에요" : "한 번 연결하면 일정이 자동으로 맞춰져요"}</span></div></div>
     ${GC.msg ? `<p class="muted small">${esc(GC.msg)}</p>` : ""}
-    <div class="row" style="gap:8px"><button class="btn brand" style="flex:1" data-act="gcalSync" ${GC.busy ? "disabled" : ""}>${GC.busy ? "가져오는 중…" : ics ? ".ics 파일 불러오기" : S.gcalLast ? "다시 가져오기" : "일정 가져오기"}</button>${MCP && st !== "ready" ? `<button class="btn" data-act="gcalCheck">연결 확인</button>` : !MCP && !ics ? `<button class="btn" data-act="pickIcs">.ics</button>` : ""}</div>
-    ${ics ? `<p class="xs muted">Google 캘린더 → 설정 → 가져오기/내보내기에서 받은 파일을 넣어요.</p>` : ""}
+    <div class="row" style="gap:8px"><button class="btn brand" style="flex:1" data-act="gcalSync" ${GC.busy ? "disabled" : ""}>${GC.busy ? "연결하는 중…" : ics ? ".ics 파일 불러오기" : "Google 캘린더 연결하기"}</button>${!MCP && !ics ? `<button class="btn" data-act="pickIcs">.ics</button>` : ""}</div>
   </div>`;
 }
 
@@ -3767,7 +3788,7 @@ function unitThumb(id){
 
 /* ---------- actions ---------- */
 const A = {
-  tab: t => setTab(t.dataset.tab),
+  tab: t => { setTab(t.dataset.tab); if (t.dataset.tab === "calendar") gcalAuto(true); },
   settings: () => openSettings(),
   cmTab: () => cmTabTap(),
   cmSet: () => openCmSet(),
@@ -3808,6 +3829,7 @@ const A = {
   obLvSet: t => { OB.level = t.dataset.l; const r = $("#lvRes"); if (r) r.innerHTML = lvResultHTML(); const n = $("#lvNext"); if (n) n.disabled = false; },
   gcalSync: () => gcalSync(),
   pickIcs: () => pickIcs(),
+  gcalSet: () => { openSettings(); setTimeout(() => { const r = $("#gcalSet"); if (r) r.scrollIntoView({behavior:"smooth", block:"start"}); }, 60); },
   gcalCheck: () => { GC.state = "checking"; render(); gcalStatus(); },
   redoOnb: () => { closeSheet(); startOnb(); },
   alerts: () => { S.alerts = S.alerts === false; save(); refreshCm(); },
@@ -3865,8 +3887,8 @@ const A = {
   calPick: t => { const d = new Date(+t.dataset.t); if (CAL.sel && sameDay(CAL.sel, d)) { CAL.cur = d; CAL.view = "day"; } else { CAL.sel = d.getTime(); if (d.getMonth() !== CAL.cur.getMonth()) CAL.cur = new Date(d.getFullYear(), d.getMonth(), 1); } render(); },
   calEv: t => openCalEv(t.dataset.id),
   calEvTarget: t => { const e = evById(t.dataset.id); e.target = !e.target; save(); openCalEv(e.id); render(); },
-  calRules: () => { closeSheet(); setTimeout(() => { const r = $("#calRules"); if (r) r.scrollIntoView({behavior:"smooth", block:"start"}); }, 50); },
-  rule: t => { const k = t.dataset.r; S.rules[k] = !S.rules[k]; save(); render(); },
+  calRules: () => { openSettings(); setTimeout(() => { const r = $("#calRules"); if (r) r.scrollIntoView({behavior:"smooth", block:"start"}); }, 60); },
+  rule: t => { const k = t.dataset.r; S.rules[k] = !S.rules[k]; save(); render(); refreshSet(); },
   runTask: t => { const r = recommendations().find(x => x.k === t.dataset.k); if (!r) return;
     if (r.type === "local") return openLocal(r.country, r.ev.id);
     if (r.type === "email") openEmail(r.scen, r.k);
@@ -3934,9 +3956,9 @@ document.addEventListener("change", e => {
   if (k === "phTime") { S.phone.time = e.target.value; save(); }
   if (k === "phLen") { S.phone.len = +e.target.value; save(); }
   if (k === "phTime" || k === "phLen") render();
-  if (k === "rBuf") { S.rules.buffer = +e.target.value; save(); render(); }
+  if (k === "rBuf") { S.rules.buffer = +e.target.value; save(); render(); refreshSet(); }
   if (k === "cmT") { const v = e.target.value; if (v) { S.cm[e.target.dataset.k] = v; save(); render(); } }
-  if (k === "rWs" || k === "rWe") { const v = e.target.value; if (v) { S.rules[k === "rWs" ? "workStart" : "workEnd"] = v; save(); render(); } }
+  if (k === "rWs" || k === "rWe") { const v = e.target.value; if (v) { S.rules[k === "rWs" ? "workStart" : "workEnd"] = v; save(); render(); refreshSet(); } }
   if (k === "ics") importIcs(e.target.files && e.target.files[0]);
   if (k === "uShare" && U) { U.shared = e.target.checked; saveUnitProg(); if (U.shared) toast("같은 유닛 학습자에게 공개돼요."); }
 });
