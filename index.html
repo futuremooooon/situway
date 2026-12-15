@@ -2387,7 +2387,8 @@ function resRows(list, act, q){
 function srchBody(q){
   /* search-only: nothing until the user types; on the live site results come from Kakao (see kSearch) */
   if (!q.trim() || realOn()) return "";
-  return `<div class="reslist">${resRows(searchPlaces(q), "pickPlace", q.trim())}</div>`;
+  const loc = searchPlaces(q);
+  return `${loc.length ? `<div class="reslist">${resRows(loc, "pickPlace", q.trim())}</div>` : ""}<p class="small muted" style="padding:12px 4px;line-height:1.6">카카오맵 장소 검색은 배포된 사이트에서만 돼요.<br><a href="https://futuremooooon.github.io/situway/?demo" target="_blank" rel="noopener">futuremooooon.github.io/situway</a>에서 검색해 보세요.${loc.length ? "" : " 여기서는 미리 넣어 둔 장소 이름(예: 서울대학교, IFC서울)만 찾을 수 있어요."}</p>`;
 }
 function openSearch(which){
   SR = {which};
