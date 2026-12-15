@@ -1510,9 +1510,41 @@ function subSeg(g, names){
     stops:names || Array.from({length:n}, (_, i) => i === n - 1 ? g.b : null), pts:[[ST[g.a].x, ST[g.a].y], [ST[g.b].x, ST[g.b].y]]};
 }
 let RCACHE = {k:"", v:null};
-/* real routes: ODsay (transit) + Kakao Mobility (car), on the live site only; cached so repeat views cost nothing.
-   The Kakao REST key is never in this file: it comes from config.js (KAKAO_REST_KEY) or is saved on this device in 설정. */
-const kRest = () => CONFIG.KAKAO_REST_KEY || (() => { try { return localStorage.getItem("situway-kakao-rest") || ""; } catch(e){ return ""; } })();
+/* real routes on the live site: Kakao (transit + car) through our Apps Script server, which holds the Kakao REST key;
+   ODsay is the transit fallback. Results are cached on the device so repeat views cost nothing. */
+async function kRelay(kind, fp, tp){
+  if (!CONFIG.COUNTER_URL) return null;
+  try { const r = await counterCall({action:"kakao", kind, sx:fp[1], sy:fp[0], ex:tp[1], ey:tp[0]}); return r && r.ok ? r.data : null; } catch(e){ return null; }
+}
+const KLINE = n => { const m = String(n || "").match(/(\d+)호선/); if (m) return +m[1]; return /신분당/.test(n) ? 109 : /경의|중앙/.test(n) ? 104 : /공항/.test(n) ? 101 : /수인|분당/.test(n) ? 116 : /경춘/.test(n) ? 108 : /우이/.test(n) ? 113 : /인천\s*1/.test(n) ? 21 : /인천\s*2/.test(n) ? 22 : 0; };
+const KBUS = t => /광역|직행|좌석|공항/.test(t || "") ? "#E60012" : /지선|마을/.test(t || "") ? "#5BB025" : /순환/.test(t || "") ? "#F2B70A" : "#3D5BAB";
+function kakaoTransitToRoutes(d, f, t, fp, tp){
+  const rs = (d && d.routes) || []; if (!rs.length) return null;
+  const build = r => {
+    const steps = r.steps || [], segs = [], all = [fp, tp];
+    steps.forEach(st => (st.path || []).forEach(q => all.push(q)));
+    const proj = geoBox(all);
+    steps.forEach((st, i) => {
+      const min = Math.max(1, Math.round((st.sec || 0) / 60)), path = (st.path && st.path.length > 1) ? st.path : null;
+      const gm = String(st.guidance || "").match(/\(([^>]+?)\s*>\s*([^)]+?)\)/);
+      const from0 = gm ? gm[1].trim() : (st.stops && st.stops[0]) || "", to0 = gm ? gm[2].trim() : (st.stops && st.stops[st.stops.length - 1]) || "";
+      if (st.type === "WALKING") { if (!st.sec) return;
+        const prev = segs[segs.length - 1], next = steps[i + 1];
+        const nm = next && (String(next.guidance || "").match(/\(([^>]+?)\s*>/) || [])[1];
+        const geo = path || [i === 0 ? fp : (prev && prev.geo ? prev.geo[prev.geo.length - 1] : fp), i === steps.length - 1 ? tp : fp];
+        segs.push({type:"walk", line:"walk", label:"걷기", min, from:i === 0 ? f.name : (prev ? prev.to : f.name), to:i === steps.length - 1 ? t.name : (nm ? nm.trim() : "환승"), geo, pts:geo.map(proj)}); return; }
+      const v = (st.vehicles || [])[0] || {}, geo = path || [fp, tp];
+      if (st.type === "SUBWAY") { const code = KLINE(v.name || st.guidance), k = "s" + (code || v.name || "x"); if (!LINE[k]) LINE[k] = {c:SUBC[code] || "#5B6B7F", n:String(v.name || "지하철").replace(/^수도권\s*/, "")};
+        segs.push({type:"subway", line:k, label:LINE[k].n, min, from:from0.replace(/역$/, ""), to:to0.replace(/역$/, ""), dir:"", stops:(st.stops || []).slice(1), geo, pts:geo.map(proj)}); }
+      else { const k = "kb" + (v.type || "bus"); if (!LINE[k]) LINE[k] = {c:KBUS(v.type), n:(v.type || "") + "버스"};
+        segs.push({type:"bus", line:k, label:(v.name || "버스") + "번 버스", min, from:from0, to:to0, dir:to0 + " 방면", stops:(st.stops || []).slice(1), geo, pts:geo.map(proj)}); }
+    });
+    return {segs, transfers:r.transfers || 0, total:Math.round((r.sec || 0) / 60), tag:r.type === "SUBWAY" ? "지하철" : r.type === "BUS" ? "버스" : "지하철+버스", fare:r.fare && r.fare.value, src:"kakao"};
+  };
+  const A0 = rs[0], B0 = rs.find(x => x.type !== A0.type) || rs[1];
+  const A = build(A0); if (!A.segs.length) return null;
+  return {A, B:B0 ? build(B0) : null, src:"kakao"};
+}
 const realOn = () => typeof kakaoHost === "function" && kakaoHost() && !window.claude;
 const rtStore = (k, v) => { try { const c = JSON.parse(localStorage.getItem("situway-rt") || "{}"); if (v === undefined) return c[k]; c[k] = v; const ks = Object.keys(c); if (ks.length > 40) delete c[ks[0]]; localStorage.setItem("situway-rt", JSON.stringify(c)); } catch(e){} };
 const REALRT = {}, KCAR = {};
@@ -1523,10 +1555,12 @@ async function realRoutesFetch(f, t, key){
   if (!realOn() || REALRT[key] !== undefined) return;
   const saved = rtStore("t:" + key); if (saved && Date.now() - saved.t < 3 * 864e5) { REALRT[key] = saved.v; RCACHE.k = ""; refreshCm(); return; }
   REALRT[key] = null;
-  if (!CONFIG.ODSAY_KEY) return;
   try {
     if (!(await kakaoLoad())) return;
     const [fp, tp] = await Promise.all([kPlaceGeo(f), kPlaceGeo(t)]); if (!fp || !tp) return;
+    const kd = await kRelay("transit", fp, tp), kv = kd && kakaoTransitToRoutes(kd, f, t, fp, tp);
+    if (kv) { REALRT[key] = kv; rtStore("t:" + key, {t:Date.now(), v:kv}); RCACHE.k = ""; refreshCm(); return; }
+    if (!CONFIG.ODSAY_KEY) return;
     const q = new URLSearchParams({SX:fp[1].toFixed(6), SY:fp[0].toFixed(6), EX:tp[1].toFixed(6), EY:tp[0].toFixed(6), OPT:"0", apiKey:CONFIG.ODSAY_KEY});
     const j = await (await fetch(ODSAY + "searchPubTransPathT?" + q)).json();
     const paths = (j.result && j.result.path) || []; if (!paths.length) return;
@@ -1551,7 +1585,7 @@ async function realRoutesFetch(f, t, key){
     };
     const tagOf = pa => pa.pathType === 1 ? "지하철" : pa.pathType === 2 ? "버스" : "지하철+버스";
     const A0 = paths[0], B0 = paths.find(x => x.pathType !== A0.pathType) || paths[1];
-    const v = {A:build(A0, tagOf(A0)), B:B0 ? build(B0, tagOf(B0)) : null};
+    const v = {A:build(A0, tagOf(A0)), B:B0 ? build(B0, tagOf(B0)) : null, src:"odsay"};
     REALRT[key] = v; rtStore("t:" + key, {t:Date.now(), v}); RCACHE.k = ""; refreshCm();
   } catch(e){ console.warn("real route", e); }
 }
@@ -1559,15 +1593,11 @@ async function carFetch(f, t, key){
   if (!realOn() || KCAR[key] !== undefined) return;
   const saved = rtStore("c:" + key); if (saved && Date.now() - saved.t < 3600e3) { KCAR[key] = saved.v; RCACHE.k = ""; refreshCm(); return; }
   KCAR[key] = null;
-  if (!kRest()) return;
   try {
     if (!(await kakaoLoad())) return;
     const [fp, tp] = await Promise.all([kPlaceGeo(f), kPlaceGeo(t)]); if (!fp || !tp) return;
-    const r = await fetch(`https://apis-navi.kakaomobility.com/v1/directions?origin=${fp[1]},${fp[0]}&destination=${tp[1]},${tp[0]}&priority=RECOMMEND`, {headers:{Authorization:"KakaoAK " + kRest()}});
-    const j = await r.json(), rt = j.routes && j.routes[0]; if (!rt || rt.result_code !== 0) return;
-    const path = []; (rt.sections || []).forEach(sc => (sc.roads || []).forEach(rd => { for (let i = 0; i < rd.vertexes.length; i += 6) path.push([+rd.vertexes[i + 1].toFixed(5), +rd.vertexes[i].toFixed(5)]); }));
-    path.push(tp);
-    const v = {min:Math.max(1, Math.round(rt.summary.duration / 60)), km:Math.round(rt.summary.distance / 100) / 10, path};
+    const d = await kRelay("car", fp, tp); if (!d || !d.found) return;
+    const v = {min:Math.max(1, Math.round(d.sec / 60)), km:Math.round(d.m / 100) / 10, path:[...(d.path || []), tp]};
     KCAR[key] = v; rtStore("c:" + key, {t:Date.now(), v}); RCACHE.k = ""; refreshCm();
   } catch(e){ console.warn("car route", e); }
 }
@@ -1604,7 +1634,7 @@ function getRoutes(){
   if (real && real.A) { A = real.A; B = real.B || real.A; }
   else if (real === undefined) realRoutesFetch(f, t, key);
   if (car === undefined) carFetch(f, t, key);
-  RCACHE = {k:key, v:{A, B, C, real:!!(real && real.A)}};
+  RCACHE = {k:key, v:{A, B, C, real:!!(real && real.A), src:real && real.src}};
   return RCACHE.v;
 }
 const FMTS = {
@@ -2188,7 +2218,7 @@ function commuteBody(){
     <div class="sheetlike">
       ${r ? `<div class="stack" style="gap:10px">${S.commute.mode === "car" ? optRow("C") : optRow("A") + (R.B !== R.A ? optRow("B") : "")}</div>
       ${S.commute.mode !== "car" && R.C.real ? `<button class="carline" data-act="mode" data-m="car">${ic("car", 18)}<span>자동차로 가면 <b>약 ${R.C.total}분</b> · ${R.C.km}km</span><span class="xs muted">지금 교통 기준</span></button>` : ""}
-      <p class="xs muted rsrc">${R.real ? "실제 대중교통 경로 · ODsay" : realOn() ? "실제 경로를 불러오는 중이에요…" : "시연용 경로예요 · 실제 경로는 배포된 사이트에서 보여요"}${R.C.real ? " · 자동차 카카오모빌리티" : ""}</p>
+      <p class="xs muted rsrc">${R.real ? (R.src === "kakao" ? "실제 대중교통 경로 · 카카오맵" : "실제 대중교통 경로 · ODsay") : realOn() ? "실제 경로를 불러오는 중이에요…" : "시연용 경로예요 · 실제 경로는 배포된 사이트에서 보여요"}${R.C.real ? " · 자동차 카카오모빌리티" : ""}</p>
       ${rk !== "C" ? `<div class="seg-picker two" role="group" aria-label="지금 상태">${[["stand", "서서 가요"], ["sit", "앉아서 가요"]].map(([k, l]) => `<button data-act="posture" data-p="${k}" aria-pressed="${posture === k}">${l}</button>`).join("")}</div>` : ""}
       <div class="rdetail-h"><b>구간별 학습</b><span class="small muted">구간마다 학습 방식을 바꿀 수 있어요</span></div><div class="rsteps">${steps2}</div>
       ${ev ? `<div class="studyfor"><span class="sf-v"><span class="sf-k">이동하며 배울 것</span><b>${esc(pack.title)}</b><span class="muted">${relDay(ev.start)} ${fmtTime(ev.start)} ${esc(ev.title)}에서 쓸 표현</span></span></div>` : ""}
@@ -3050,8 +3080,6 @@ function openSettings(){
     <div class="field" style="flex:1"><label for="stFocus">중점 영역</label><select class="input" id="stFocus">${["듣기","말하기","쓰기"].map(x => `<option ${S.profile.focus === x ? "selected" : ""}>${x}</option>`).join("")}</select></div></div>
 
     <button class="res" data-act="cmSet"><span class="res-ic">${ic("bus", 20)}</span><span class="res-t"><b>출퇴근 시간·휴무</b><span class="muted small">출근 ${S.cm.inS}–${S.cm.inE} · 퇴근 ${S.cm.outS}–${S.cm.outE}</span></span>${ic("chev", 20)}</button>
-    <div class="card stack" style="gap:8px"><h3>카카오 자동차 길찾기</h3><span class="small muted">카카오 REST API 키를 넣으면 자동차 이동시간을 실제 교통으로 보여줘요. 키는 이 기기에만 저장돼요.</span>
-      <div class="row" style="gap:8px"><input class="input sm mono" id="kRestIn" type="password" autocomplete="off" placeholder="${kRest() ? "저장됨 · 바꾸려면 새로 입력" : "REST API 키"}" style="flex:1"><button class="btn sm" data-act="kRestSave">저장</button></div></div>
     <div class="card"><h3>연동</h3>
       <div class="row between small"><span>${ic("cal", 20)} Google 캘린더</span><span class="chip ${/ready/.test(GC.state) ? "ok" : ""}">${/ready/.test(GC.state) ? "연결됨" : "연결 안 됨"}</span></div>
       <div class="row between small"><span>${ic("bus", 20)} 지도·경로</span><span class="chip">시연 데이터</span></div>
@@ -3649,7 +3677,6 @@ const A = {
   cmOffAdd: () => { const v = $("#cmOffIn").value; if (!v) return toast("날짜를 골라 주세요"); if (!S.cm.off.includes(v)) S.cm.off.push(v); save(); render(); openCmSet(); },
   cmOffDel: t => { S.cm.off = S.cm.off.filter(x => x !== t.dataset.v); save(); render(); openCmSet(); },
   lvMap: () => openLvMap(),
-  kRestSave: () => { const v = ($("#kRestIn").value || "").trim(); try { v ? localStorage.setItem("situway-kakao-rest", v) : localStorage.removeItem("situway-kakao-rest"); } catch(e){} Object.keys(KCAR).forEach(k => delete KCAR[k]); RCACHE.k = ""; toast(v ? "키를 이 기기에 저장했어요" : "키를 지웠어요"); },
   badge: t => openBadge(t.dataset.k),
   badgeGo: t => badgeGo(t.dataset.k),
   lvGoals: () => { closeSheet(); setTab("goals"); },
