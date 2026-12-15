@@ -862,6 +862,10 @@ nav.tabs button{font-size:12.5px}
 .dowpick button[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
 .offchip{display:inline-flex;align-items:center;gap:4px}
 .offchip button{border:0;background:none;padding:0;display:inline-flex;color:inherit}
+.maptop{position:relative}
+.kmap{position:absolute;inset:0;z-index:0;border-radius:inherit;overflow:hidden}
+.maptop .mapchip{z-index:2}
+.kpin{display:inline-block;color:#fff;font:700 12px/1 system-ui,sans-serif;padding:6px 9px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.25);white-space:nowrap}
 </style>
 </head>
 <body>
@@ -1402,7 +1406,78 @@ const PLACES = [
   {id:"p_daerim", name:"대림역 주변", cat:"주거지 · 구로구 구로동", addr:"서울 구로구 도림천로", st:"대림", walk:5, kind:"home"},
   ...Object.keys(ST).map(k => ({id:"s_" + k, name:k + "역", cat:"지하철역 · " + ST[k].l.map(l => LINE[l].n).join(", "), addr:"서울 " + k, st:k, walk:2, kind:"station"}))
 ];
-const placeById = id => PLACES.find(p => p.id === id) || null;
+const placeById = id => PLACES.find(p => p.id === id) || ((typeof S !== "undefined" && S && S.kplaces) || []).find(p => p.id === id) || null;
+/* ---------- Kakao Maps: real map + place search, only on the registered GitHub Pages domain ---------- */
+const KAKAO_JS = "6a98c47fb639a4a6a57e703ef62ac121";
+const KK = {ok:false, loading:null, ps:null};
+const kakaoHost = () => /(^|\.)futuremooooon\.github\.io$/.test(location.hostname);
+function kakaoLoad(){
+  if (KK.ok) return Promise.resolve(true);
+  if (!kakaoHost()) return Promise.resolve(false);
+  if (KK.loading) return KK.loading;
+  KK.loading = new Promise(res => {
+    const sc = document.createElement("script");
+    sc.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${KAKAO_JS}&autoload=false&libraries=services`;
+    sc.onload = () => { try { kakao.maps.load(() => { KK.ok = true; KK.ps = new kakao.maps.services.Places(); res(true); }); } catch(e){ res(false); } };
+    sc.onerror = () => res(false);
+    document.head.appendChild(sc);
+    setTimeout(() => res(KK.ok), 9000);
+  });
+  return KK.loading;
+}
+let KGEO = {}; try { KGEO = JSON.parse(localStorage.getItem("situway-kgeo") || "{}"); } catch(e){}
+function kGeo(q){
+  if (!q) return Promise.resolve(null);
+  if (KGEO[q]) return Promise.resolve(KGEO[q]);
+  return new Promise(res => { try { KK.ps.keywordSearch(q, (d, st) => { if (st === kakao.maps.services.Status.OK && d[0]) { KGEO[q] = [+d[0].y, +d[0].x]; try { localStorage.setItem("situway-kgeo", JSON.stringify(KGEO)); } catch(e){} res(KGEO[q]); } else res(null); }, {size:1}); } catch(e){ res(null); } });
+}
+const stQ = n => String(n || "").replace(/\s*정류장$/, "").replace(/\s*\d+번 출구$/, "").replace(/역$/, "") + "역";
+function placeGeo(p){ if (!p) return Promise.resolve(null); if (p.lat) return Promise.resolve([p.lat, p.lng]); return kGeo(p.kind === "home" ? p.addr : p.name).then(v => v || kGeo(p.addr)); }
+async function kakaoMapInto(r){
+  const box = document.querySelector(".maptop"); if (!box || !r || !(await kakaoLoad())) return;
+  const f = placeById(S.commute.fromId), t = placeById(S.commute.toId); if (!f || !t) return;
+  const [fp, tp] = await Promise.all([placeGeo(f), placeGeo(t)]); if (!fp || !tp) return;
+  const segPts = await Promise.all(r.segs.map(async (sg, i) => {
+    if (sg.type === "walk" || sg.type === "car") { const a = i === 0 ? fp : await kGeo(stQ(sg.from)), b = i === r.segs.length - 1 ? tp : await kGeo(stQ(sg.to)); return [a, b].filter(Boolean); }
+    const names = sg.type === "subway" ? [sg.from, ...(sg.stops || []), sg.to] : [sg.from, sg.to];
+    return (await Promise.all(names.map(n => kGeo(stQ(n))))).filter(Boolean);
+  }));
+  const cur = document.querySelector(".maptop"); if (!cur) return;
+  let el = cur.querySelector(".kmap"); if (!el) { el = document.createElement("div"); el.className = "kmap"; cur.prepend(el); }
+  const svg = cur.querySelector("svg"); if (svg) svg.style.visibility = "hidden";
+  const L = (a) => new kakao.maps.LatLng(a[0], a[1]);
+  const map = new kakao.maps.Map(el, {center:L(fp), level:6});
+  const bounds = new kakao.maps.LatLngBounds(); bounds.extend(L(fp)); bounds.extend(L(tp));
+  segPts.forEach((pts, i) => { if (pts.length < 2) return; const sg = r.segs[i], walk = sg.type === "walk";
+    pts.forEach(q => bounds.extend(L(q)));
+    new kakao.maps.Polyline({map, path:pts.map(L), strokeWeight:walk ? 4 : 6, strokeColor:(LINE[sg.line] || LINE.walk).c, strokeOpacity:walk ? .7 : .95, strokeStyle:walk ? "shortdash" : "solid"}); });
+  [[fp, "출발", "#3182F6"], [tp, "도착", "#F04452"]].forEach(([q, l, c]) => new kakao.maps.CustomOverlay({map, position:L(q), yAnchor:1.2, content:`<span class="kpin" style="background:${c}">${l}</span>`}));
+  map.setBounds(bounds, 30, 30, 30, 30);
+}
+/* search results from Kakao, snapped to the nearest station on the demo network */
+let KSR = []; let kTimer = 0;
+function kSearch(q){
+  clearTimeout(kTimer); const box = $("#kRes"); if (!box) return;
+  if (!q.trim()) { box.innerHTML = ""; return; }
+  kTimer = setTimeout(async () => {
+    if (!(await kakaoLoad())) return;
+    KK.ps.keywordSearch(q, (d, st) => { const b = $("#kRes"); if (!b) return;
+      KSR = st === kakao.maps.services.Status.OK ? d.slice(0, 8) : [];
+      b.innerHTML = KSR.length ? `<h3 class="res-h">카카오맵 검색 결과</h3><div class="reslist">${KSR.map((x, i) => `<button class="res" data-act="pickK" data-i="${i}"><span class="res-ic">${ic("pin", 22)}</span><span class="res-t"><b>${hl(x.place_name, q.trim())}</b><span class="muted">${esc(x.category_group_name || (x.category_name || "").split(" > ").pop() || "장소")}</span><span class="muted small">${esc(x.road_address_name || x.address_name)}</span></span></button>`).join("")}</div>` : "";
+    }, {size:8});
+  }, 280);
+}
+function pickK(i){
+  const x = KSR[i]; if (!x || !SR) return;
+  const lat = +x.y, lng = +x.x;
+  KK.ps.categorySearch("SW8", (d, st) => {
+    const hit = st === kakao.maps.services.Status.OK ? d.map(s => ({n:(s.place_name.match(/^(.+?)역/) || [])[1], dist:+s.distance})).find(s => s.n && ST[s.n]) : null;
+    if (!hit) return toast("아직 시연 노선(24개 역) 밖이라 경로를 만들 수 없어요");
+    const id = "k_" + x.id, pl = {id, name:x.place_name, cat:(x.category_group_name || "장소") + " · 카카오맵", addr:x.road_address_name || x.address_name, st:hit.n, walk:Math.min(20, Math.max(2, Math.round(hit.dist / 70))), kind:"kakao", lat, lng};
+    S.kplaces = [pl, ...(S.kplaces || []).filter(p => p.id !== id)].slice(0, 20);
+    S.commute[SR.which === "from" ? "fromId" : "toId"] = id; SR = null; save(); if (CMOPEN) renderCommute(); else closeSheet();
+  }, {location:new kakao.maps.LatLng(lat, lng), radius:5000, sort:kakao.maps.services.SortBy.DISTANCE});
+}
 const tKey = (a, b) => [a, b].sort().join("|");
 const sdist = (a, b) => Math.hypot(ST[a].x - ST[b].x, ST[a].y - ST[b].y);
 const legsDist = c => c.reduce((s, g) => s + sdist(g.a, g.b), 0);
@@ -2066,6 +2141,7 @@ function renderCommute(){
   sheetNoStop = true;
   sheet(morning ? "출근 경로" : "퇴근 경로", commuteBody(), `<button class="btn primary block xl" data-act="depart" ${r ? "" : "disabled"}>${icFill("play", 22)} 이 경로로 출발 · 알림 시작</button>`);
   sheetNoStop = false; CMOPEN = true;
+  if (r) kakaoMapInto(r);
   const sb2 = $("#sb"); if (sb2) sb2.scrollTop = st;
   if (liveReady() && (!LIVE_STATUS || Date.now() - LIVE_STATUS.t > 60000)) liveStatus().then(() => { if (CMOPEN) renderCommute(); });
 }
@@ -2194,7 +2270,7 @@ function searchPlaces(q, kind){
   return PLACES.filter(p => (p.name + " " + p.cat + " " + p.addr + " " + p.st).includes(q)).slice(0, 10);
 }
 function resRows(list, act, q){
-  if (!list.length) return `<p class="muted" style="padding:16px 4px">‘${esc(q)}’ 검색 결과가 없어요. 역 이름이나 회사 이름으로 찾아보세요.</p>`;
+  if (!list.length) return `<p class="muted" style="padding:16px 4px">‘${esc(q)}’ 저장된 장소에는 없어요. 아래 카카오맵 결과에서 골라 보세요.</p>`;
   return list.map(p => `<button class="res" data-act="${act}" data-id="${p.id}"><span class="res-ic">${ic(p.kind === "station" ? "subway" : p.kind === "home" ? "home" : "pin", 22)}</span><span class="res-t"><b>${hl(p.name, q)}</b><span class="muted">${esc(p.cat)}</span><span class="muted small">${esc(p.addr)}</span></span><span class="res-st">${esc(p.st)}역<br>${p.walk}분</span></button>`).join("");
 }
 function srchBody(q){
@@ -2207,7 +2283,8 @@ function openSearch(which){
   SR = {which};
   sheet(which === "from" ? "출발지 검색" : "도착지 검색", `
     <div class="searchbox">${ic("search", 22)}<input id="srchQ" placeholder="장소, 역, 회사 이름" data-input="srch" autocomplete="off" aria-label="장소 검색"></div>
-    <div id="srchRes">${srchBody("")}</div>`);
+    <div id="srchRes">${srchBody("")}</div><div id="kRes"></div>`);
+  kakaoLoad();
   setTimeout(() => { const i = $("#srchQ"); if (i) i.focus(); }, 60);
 }
 
@@ -3502,6 +3579,7 @@ const A = {
   mode: t => { S.commute.mode = t.dataset.m; save(); refreshCm(); },
   swap: () => { const a = S.commute.fromId; S.commute.fromId = S.commute.toId; S.commute.toId = a; save(); refreshCm(); },
   search: t => openSearch(t.dataset.which),
+  pickK: t => pickK(+t.dataset.i),
   pickPlace: t => { if (!SR) return; S.commute[SR.which === "from" ? "fromId" : "toId"] = t.dataset.id; SR = null; save(); if (CMOPEN) renderCommute(); else closeSheet(); },
   quest: t => { const k = t.dataset.k; if (k === "commute") openCommute(); else if (k === "reflect") openReflect(); else { const ev = focusEvent(); startPlayer([{type:"practice", label:"표현 카드", min:5, forceF:"cards", forceName:"표현 카드 5장", why:""}], ev && ev.id, "오늘의 퀘스트"); } },
   obNext: () => obNext(),
@@ -3654,7 +3732,7 @@ document.addEventListener("change", e => {
 });
 document.addEventListener("input", e => {
   const di = e.target.dataset.input;
-  if (di === "srch") { const r = $("#srchRes"); if (r) r.innerHTML = srchBody(e.target.value); }
+  if (di === "srch") { const r = $("#srchRes"); if (r) r.innerHTML = srchBody(e.target.value); kSearch(e.target.value); }
   if (di === "emSubj" && EM) { EM.subj = e.target.value; S.draftSubj = S.draftSubj || {}; S.draftSubj[EM.scen] = e.target.value; save(); }
   if (di === "obName" && OB) { OB.name = e.target.value; OB.nickAuto = false; fitName(); const b = $("#obStart"); if (b) b.disabled = !OB.name.trim(); }
   if (di === "obq" && OB) { OB.q = e.target.value; const r = $("#obRes"); if (r) r.innerHTML = resRows(searchPlaces(OB.q, OB.q.trim() ? null : e.target.dataset.for), "obPick", OB.q.trim()); }
