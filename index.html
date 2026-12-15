@@ -2052,7 +2052,7 @@ function vToday(){
   <div class="sec-title"><h2>오늘의 추천</h2><span class="muted small">내 일정에 맞춰 골랐어요</span></div>
   <div class="stack" style="gap:10px">${recs.map(recBtn).join("")}</div>
   <div class="card">
-    <div class="row between"><div class="row" style="gap:10px">${mascot(48)}<div class="stack" style="gap:0"><h2>오늘의 퀘스트</h2><span class="muted">${qn}/3 완료</span></div></div><span class="xp-chip">+50 XP</span></div>
+    <div class="row between"><div class="row" style="gap:10px">${mascot(48)}<div class="stack" style="gap:0"><h2>오늘의 퀘스트</h2><span class="muted">${qn}/3 완료</span></div></div><span class="xp-chip">+30 XP</span></div>
     <div class="list">${qs.map(x => `<button class="quest" data-act="quest" data-k="${x.k}">${tile(x.tile, x.icon, 52)}<span class="stack" style="gap:6px;text-align:left"><b>${x.title}</b><span class="qbar"><span style="width:${x.prog * 100}%"></span></span></span><span class="qdone ${x.prog >= 1 ? "on" : ""}">${x.prog >= 1 ? "✓" : ic("chev", 20)}</span></button>`).join("")}</div>
     ${qs.every(x => x.prog >= 1) && !qd.claimed ? `<button class="btn primary block" data-act="claimQuest">보상 받기 +30 XP</button>` : ""}
   </div>
