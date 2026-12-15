@@ -63,7 +63,7 @@ header .brand svg{flex:none}
 .icon-btn{width:38px;height:38px;border-radius:12px;border:0;background:transparent;display:grid;place-items:center;color:var(--ink)}
 main > *{flex-shrink:0}
 main{flex:1;overflow-y:auto;padding:4px 16px 110px;display:flex;flex-direction:column;gap:14px}
-nav.tabs{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface);border-top:1px solid var(--line);border-radius:20px 20px 0 0;padding:6px 4px max(18px, calc(6px + env(safe-area-inset-bottom)))}
+nav.tabs{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr 84px 1fr 1fr;align-items:end;background:var(--surface);border-top:1px solid var(--line);border-radius:20px 20px 0 0;padding:6px 4px max(18px, calc(6px + env(safe-area-inset-bottom)))}
 nav.tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px;color:var(--muted);padding:6px 0;border-radius:10px}
 nav.tabs button[aria-current="page"]{color:var(--ink);font-weight:700}
 h1,h2,h3{margin:0;text-wrap:balance;letter-spacing:-.01em}
@@ -821,6 +821,42 @@ nav.tabs button{font-size:12.5px}
 .exitem{border-left:3px solid var(--cc);padding-left:12px!important;margin-left:-4px}
 .rvchip{font-size:13px;font-weight:700;color:#B45309;background:rgba(255,184,0,.18);border-radius:8px;padding:5px 9px}
 .usedchip{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;color:var(--ok);background:var(--ok-soft);border-radius:8px;padding:5px 9px}
+.cm-tab{position:relative;color:var(--ink)!important;font-weight:700}
+.cm-tab .cm-dot{width:58px;height:58px;margin-top:-30px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;box-shadow:0 6px 16px rgba(49,130,246,.38);border:4px solid var(--surface)}
+.cm-tab:active .cm-dot{transform:scale(.95)}
+.cm-tab.live .cm-dot{animation:cmPulse 2.4s ease-out infinite}
+@keyframes cmPulse{0%{box-shadow:0 6px 16px rgba(49,130,246,.38),0 0 0 0 rgba(49,130,246,.45)}70%{box-shadow:0 6px 16px rgba(49,130,246,.38),0 0 0 12px rgba(49,130,246,0)}100%{box-shadow:0 6px 16px rgba(49,130,246,.38),0 0 0 0 rgba(49,130,246,0)}}
+.cm-tab.off .cm-dot{background:var(--line);color:var(--muted);box-shadow:0 4px 12px rgba(0,0,0,.08)}
+.cm-tab.off{color:var(--muted)!important}
+@media (prefers-reduced-motion:reduce){.cm-tab.live .cm-dot{animation:none}}
+.today-line{display:flex;align-items:baseline;gap:8px}
+.nowclock{font-size:15px;font-weight:700;color:var(--brand-text);font-variant-numeric:tabular-nums}
+.lvl-tap{border:0;background:none;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer;align-items:center}
+.lvl-tap > svg:last-child{color:var(--muted)}
+.lvm-intro{display:flex;flex-direction:column;gap:4px;padding:2px 2px 6px}
+.lvm-tier{border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;background:var(--surface)}
+.lvm-tier.now{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand) inset}
+.lvm-tier.next{opacity:.72}
+.lvm-head{display:flex;align-items:center;gap:10px}
+.lvm-head b{display:inline-flex;align-items:center;gap:4px}
+.lvm-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.lvm-lv,.lvm-test{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--bg)}
+.lvm-lv b{flex:1;font-size:15px}
+.lvm-n{font-size:13px;font-weight:800;color:var(--muted);min-width:40px}
+.lvm-lv.cur{background:var(--brand-soft)}
+.lvm-lv.cur .lvm-n{color:var(--brand-text)}
+.lvm-here{font-style:normal;font-size:12px;font-weight:700;color:#fff;background:var(--brand);border-radius:999px;padding:3px 8px}
+.lvm-ok{color:var(--ok);display:inline-flex}
+.lvm-test{background:none;border:1px dashed var(--line);font-size:14px;color:var(--muted)}
+.lvm-test span:nth-child(2){flex:1;font-weight:600}
+.lvm-test.past{color:var(--ok);border-color:var(--ok-soft)}
+.cmrow{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.cmrow-h{display:inline-flex;align-items:center;gap:6px}
+.dowpick{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.dowpick button{height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-weight:700;color:var(--muted)}
+.dowpick button[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+.offchip{display:inline-flex;align-items:center;gap:4px}
+.offchip button{border:0;background:none;padding:0;display:inline-flex;color:inherit}
 </style>
 </head>
 <body>
@@ -831,12 +867,11 @@ nav.tabs button{font-size:12.5px}
       SituWay
     </div>
     <div class="top-right">
-      <button class="lv-pill" id="lvPill" data-act="tab" data-tab="goals" aria-label="레벨과 목표 보기"></button>
+      <button class="lv-pill" id="lvPill" data-act="lvMap" aria-label="레벨 구성 보기"></button>
       <button class="icon-btn" data-act="settings" aria-label="설정"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
   </header>
   <main id="main" tabindex="-1"></main>
-  <button class="fab" id="fab" data-act="commute"></button>
   <nav class="tabs" id="tabs" aria-label="주요 메뉴"></nav>
 </div>
 <div id="layer"></div>
@@ -851,6 +886,17 @@ const pad = n => String(n).padStart(2,"0");
 const sod = d => { const x = new Date(d); x.setHours(0,0,0,0); return x; };
 const ddays = d => Math.round((sod(d) - sod(new Date())) / 864e5);
 const fmtTime = d => { d = new Date(d); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+const hm = v => { const [a, b] = String(v || "0:0").split(":").map(Number); return a * 60 + (b || 0); };
+const ymd = d => { d = new Date(d); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
+/* commute direction follows the user's own commute hours; days off (weekends, annual leave) are marked */
+function cmDir(now = new Date()){
+  const C = (typeof S !== "undefined" && S && S.cm) || {inS:"06:30", inE:"10:00", outS:"17:30", outE:"21:00", days:[1,2,3,4,5], off:[]};
+  const m = now.getHours() * 60 + now.getMinutes(), mid = (hm(C.inE) + hm(C.outS)) / 2;
+  const leave = (C.off || []).includes(ymd(now)), off = leave || !(C.days || []).includes(now.getDay());
+  const dir = m < mid ? "in" : "out", win = dir === "in" ? m >= hm(C.inS) && m <= hm(C.inE) : m >= hm(C.outS) && m <= hm(C.outE);
+  return {dir, am:dir === "in", off, leave, win};
+}
+const isAm = () => cmDir().am;
 const fmtDay = d => { d = new Date(d); return (d.getMonth()+1) + "월 " + d.getDate() + "일 (" + DOW[d.getDay()] + ")"; };
 const relDay = d => { const n = ddays(d); return n === 0 ? "오늘" : n === 1 ? "내일" : n === -1 ? "어제" : n > 0 ? n + "일 뒤" : (-n) + "일 전"; };
 const dLabel = d => { const n = ddays(d); return n === 0 ? "D-day" : n > 0 ? "D-" + n : "D+" + (-n); };
@@ -859,6 +905,9 @@ const at = (offset, h, m) => { const d = new Date(); d.setDate(d.getDate() + off
 const uid = () => Math.random().toString(36).slice(2, 9);
 
 const I = {
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   sprout:`<path d="M12 20v-8"/><path d="M12 12c0-4 3-6 7-6 0 4-3 6-7 6z"/><path d="M12 14c0-3-2.5-5-6-5 0 3 2.5 5 6 5z"/>`,
   users:`<circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.2c2.6.2 4.4 1.9 5 4.8"/>`,
   present:`<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20l4-4 4 4"/><path d="M7 12l3-3 2 2 4-4"/>`,
@@ -1130,6 +1179,7 @@ function seed(){
     weekly:{target:3, done:2, minimal:false, reviewDay:"일"},
     phone:{days:["화","목"], time:"08:10", len:5},
     rules:{avoidMeetings:true, buffer:15, workHours:true, workStart:"09:00", workEnd:"18:00", pauseTrips:true, tripContent:true},
+    cm:{inS:"06:30", inE:"10:00", outS:"17:30", outE:"21:00", days:[1,2,3,4,5], off:[]},
     travelPlans:{},
     done:{},
     exprs:[
@@ -1149,6 +1199,7 @@ let S;
 try { S = JSON.parse(localStorage.getItem(KEY)) || seed(); } catch(e){ S = seed(); }
 { const d = seed(); Object.keys(d).forEach(k => { if (S[k] === undefined) S[k] = d[k]; }); S.resume = null;
   S.rules = Object.assign({}, d.rules, S.rules);
+  S.cm = Object.assign({}, d.cm, S.cm);
   if (S.events.some(e => e.demo)) { const byId = Object.fromEntries(d.events.map(e => [e.id, e])); S.events = S.events.map(e => e.demo && byId[e.id] ? {...e, start:byId[e.id].start, end:byId[e.id].end, allDay:byId[e.id].allDay} : e); if (!S.events.some(e => e.id === "e0")) S.events.unshift(d.events[0]); } }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
 
@@ -1807,16 +1858,17 @@ function liveStop(quiet){
   if (!quiet) { LN = {step:"setup", results:[], paths:[], fromResults:[], ...keep}; renderLive(); }
 }
 
-const TABS = [["today","오늘","home"],["calendar","일정","cal"],["tasks","학습","task"],["exprs","내 표현","book"],["goals","목표","target"]];
+const TABS = [["today","오늘","home"],["calendar","일정","cal"],["tasks","학습","task"],["exprs","내 표현","book"]];
 function render(){
   const tabs = $("#tabs");
-  tabs.innerHTML = TABS.map(([k, l, i]) => `<button data-act="tab" data-tab="${k}" ${S.tab === k ? 'aria-current="page"' : ""}>${ic(i, 22)}<span>${l}</span></button>`).join("");
+  const tb = ([k, l, i]) => `<button data-act="tab" data-tab="${k}" ${S.tab === k ? 'aria-current="page"' : ""}>${ic(i, 22)}<span>${l}</span></button>`;
+  tabs.innerHTML = TABS.slice(0, 2).map(tb).join("") + cmTabBtn() + TABS.slice(2).map(tb).join("");
   const m = $("#main");
   m.innerHTML = ({today:vToday, calendar:vCalendar, tasks:vTasks, exprs:vExprs, goals:vGoals}[S.tab] || vToday)();
-  const fab = $("#fab"); if (fab) { const mo = new Date().getHours() < 14; fab.hidden = true; fab.innerHTML = `${ic(S.commute.mode === "car" ? "car" : "bus", 26)}<span>${mo ? "출근하기" : "퇴근하기"}</span>`; }
   const L = lvNow(), lp = $("#lvPill"); if (lp) lp.innerHTML = `<span>Lv.${L.lv}</span><i><b style="width:${(L.ready ? 1 : L.lvPct) * 100}%"></b></i>`;
   aiPill();
 }
+setInterval(() => { const c = $("#nowClock"), now = new Date(); if (c) c.textContent = nowClk(now); const b = document.querySelector(".cm-tab"); if (b && b.outerHTML.replace(/\s/g,'') !== cmTabBtn().replace(/\s/g,'')) render(); }, 15000);
 function setTab(t){ S.tab = t; save(); render(); $("#main").scrollTop = 0; try { history.replaceState(null, "", "#" + t); } catch(e){} }
 
 const addMin = (d, m) => { const x = new Date(d); x.setMinutes(x.getMinutes() + m); return x; };
@@ -1933,14 +1985,14 @@ async function liveReal(){
 }
 
 function commuteCard(){
-  const mo = new Date().getHours() < 14, car = S.commute.mode === "car";
+  const mo = isAm(), car = S.commute.mode === "car";
   const f = placeById(S.commute.fromId), t = placeById(S.commute.toId), r = curRoute();
   const a = mo ? f : t, b = mo ? t : f;
   const sub = a && b && r ? `${esc(a.name)} → ${esc(b.name)} · ${r.total}분${car ? "" : ` · 학습 ${learnMin(r)}분`}` : "출발지와 도착지를 정하면 이동 시간에 맞춰 학습을 나눠요";
   return `<button class="rec commutecard" data-act="commute">${thumb("bus", mo ? "출근" : "퇴근")}<span class="stack" style="gap:2px;flex:1;text-align:left"><b class="evtitle">${mo ? "출근하기" : "퇴근하기"}</b><span class="muted">${sub}</span></span><span class="btn sm brand" aria-hidden="true">${ic(car ? "car" : "bus", 18)} 시작</span></button>`;
 }
 function commuteBody(){
-  const now = new Date(), h = now.getHours(), morning = h < 14;
+  const now = new Date(), morning = isAm();
   const ev = focusEvent(), pack = packOf(ev);
   const R = getRoutes(), rk = routeKey(), r = R ? R[rk] : null;
   const f = placeById(S.commute.fromId), t = placeById(S.commute.toId);
@@ -1990,18 +2042,18 @@ function commuteBody(){
 }
 let CMOPEN = false;
 function openCommute(){
-  const today = sod(new Date()).toISOString(), half = new Date().getHours() < 14 ? "am" : "pm";
+  const today = sod(new Date()).toISOString(), half = isAm() ? "am" : "pm";
   if (!CMOPEN && S.commute.day !== today + half) { S.commute.day = today + half; S.commute.fromId = null; S.commute.toId = null; save(); }
   CMOPEN = true; renderCommute();
 }
 function recentChips(){
-  const morning = new Date().getHours() < 14, list = S.recentRoutes || [];
+  const morning = isAm(), list = S.recentRoutes || [];
   if (!list.length) return `<p class="muted" style="text-align:center;padding:8px 0">위에서 오늘 출발지와 도착지를 검색해 주세요.</p>`;
   return `<div class="stack" style="gap:8px"><b class="small muted">최근 경로</b>${list.map((r, i) => { const a = placeById(morning ? r.from : r.to), b = placeById(morning ? r.to : r.from); return a && b ? `<button class="res" data-act="useRecent" data-i="${i}"><span class="res-ic">${ic("bus", 20)}</span><span class="res-t"><b>${esc(a.name)} → ${esc(b.name)}</b><span class="muted small">${morning ? "출근" : "퇴근"} 경로로 바로 쓰기</span></span>${ic("chev", 20)}</button>` : ""; }).join("")}</div>`;
 }
 function renderCommute(){
   const sb = $("#sb"), st = sb && CMOPEN ? sb.scrollTop : 0;
-  const morning = new Date().getHours() < 14, r = curRoute();
+  const morning = isAm(), r = curRoute();
   sheetNoStop = true;
   sheet(morning ? "출근 경로" : "퇴근 경로", commuteBody(), `<button class="btn primary block xl" data-act="depart" ${r ? "" : "disabled"}>${icFill("play", 22)} 이 경로로 출발 · 알림 시작</button>`);
   sheetNoStop = false; CMOPEN = true;
@@ -2019,8 +2071,48 @@ function dailyGreet(now){
   const list = after ? GREET_NIGHT : GREET_DAY, day = Math.floor((now - new Date(now.getFullYear(), 0, 1)) / 864e5);
   return list[(day + (after ? 3 : 0)) % list.length];
 }
+const nowClk = d => { const h = d.getHours(), m = d.getMinutes(); return (h < 12 ? "오전 " : "오후 ") + ((h % 12) || 12) + ":" + pad(m); };
+function cmTabBtn(){
+  const D = cmDir(), car = S.commute.mode === "car";
+  const lbl = D.off ? (D.leave ? "연차" : "휴무") : D.am ? "출근하기" : "퇴근하기";
+  return `<button class="cm-tab ${D.off ? "off" : D.win ? "live" : ""}" data-act="cmTab" aria-label="${lbl}"><span class="cm-dot">${ic(D.off ? "sun" : car ? "car" : "bus", 26)}</span><span>${lbl}</span></button>`;
+}
+function cmTabTap(){
+  const D = cmDir();
+  if (!D.off) return A.commute();
+  sheet(D.leave ? "오늘은 연차예요" : "오늘은 쉬는 날이에요", `<div class="mascot-say">${D.leave ? "연차 잘 보내세요! 오늘은 출퇴근 알림과 전화 연습을 쉬어요." : "오늘은 출퇴근 알림을 쉬어요. 푹 쉬어요!"}</div>
+    <p class="small muted">그래도 이동한다면 아래에서 경로를 열 수 있어요.</p>`,
+    `<button class="btn" data-act="cmSet">출퇴근 설정</button><button class="btn brand" data-act="commute">${D.am ? "출근" : "퇴근"} 경로 열기</button>`);
+}
+const DOW_K = ["일", "월", "화", "수", "목", "금", "토"];
+function cmSetBody(){
+  const C = S.cm, today = ymd(new Date()), up = (C.off || []).filter(x => x >= today).sort();
+  const tr = (k1, k2, l, i) => `<div class="cmrow"><span class="cmrow-h">${ic(i, 20)} <b>${l}</b></span><span class="row" style="gap:6px"><input class="input sm mono" type="time" value="${C[k1]}" data-change="cmT" data-k="${k1}" aria-label="${l} 시작"><span class="muted">–</span><input class="input sm mono" type="time" value="${C[k2]}" data-change="cmT" data-k="${k2}" aria-label="${l} 끝"></span></div>`;
+  return `<p class="small muted" style="margin:0">이 시간에 맞춰 가운데 버튼이 출근하기·퇴근하기로 바뀌어요.</p>
+    <div class="card stack" style="gap:12px">${tr("inS", "inE", "출근 시간", "sun")}${tr("outS", "outE", "퇴근 시간", "moon")}</div>
+    <div class="card stack" style="gap:10px"><b>출근하는 요일</b>
+      <div class="dowpick" role="group" aria-label="출근하는 요일">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button data-act="cmDay" data-d="${d}" aria-pressed="${C.days.includes(d)}">${DOW_K[d]}</button>`).join("")}</div>
+      <span class="xs muted">선택하지 않은 요일은 휴무로 보고 알림을 쉬어요.</span></div>
+    <div class="card stack" style="gap:10px"><div class="row between"><b>연차·휴가</b><button class="btn sm ${C.off.includes(today) ? "" : "brand"}" data-act="cmToday">${C.off.includes(today) ? "오늘 연차 취소" : "오늘 연차 쓰기"}</button></div>
+      <div class="row" style="gap:8px"><input class="input sm" type="date" id="cmOffIn" min="${today}" aria-label="연차 날짜"><button class="btn sm" data-act="cmOffAdd">추가</button></div>
+      ${up.length ? `<div class="row wrap" style="gap:6px">${up.map(x => { const d = new Date(x + "T00:00"); return `<span class="chip offchip">${d.getMonth() + 1}/${d.getDate()} (${DOW_K[d.getDay()]})<button data-act="cmOffDel" data-v="${x}" aria-label="${x} 연차 삭제">${ic("close", 14)}</button></span>`; }).join("")}</div>` : `<span class="xs muted">등록한 연차가 없어요.</span>`}</div>`;
+}
+function openCmSet(){ const sb = $("#sb"), st = sb ? sb.scrollTop : 0; sheet("출퇴근 설정", cmSetBody(), `<button class="btn primary block" data-act="close">완료</button>`); const s2 = $("#sb"); if (s2) s2.scrollTop = st; }
+function openLvMap(){
+  const L = lvNow();
+  const tiers = LVS.map((code, ti) => {
+    const state = ti < L.idx ? "done" : ti === L.idx ? "now" : "next";
+    const lvs = [0, 1].map(k => { const n = ti * 2 + k + 1, cur = n === L.lv, past = n < L.lv;
+      return `<li class="lvm-lv ${cur ? "cur" : past ? "past" : ""}"><span class="lvm-n">Lv.${n}</span><b>${LVN[n - 1]}</b>${cur ? `<em class="lvm-here">지금 여기</em>` : past ? `<span class="lvm-ok">${ic("check", 16)}</span>` : `<span class="xs muted">${LV_NEED[code] / 2} XP</span>`}</li>`; }).join("");
+    const test = ti < LVS.length - 1 ? `<li class="lvm-test ${ti < L.idx ? "past" : ""}">${ic("target", 16)}<span>${LV_TXT[LVS[ti + 1]]} 승급 테스트</span><span class="xs muted">${ti < L.idx ? "통과" : "5문제 중 4문제"}</span></li>` : "";
+    return `<section class="lvm-tier ${state}"><div class="lvm-head"><span class="lvm-mas">${mascot(46, "happy", code)}</span><span class="stack" style="gap:1px;flex:1"><b>${ic(LV_IC[code], 15)} ${LV_TXT[code]}</b><span class="xs muted">${LV_EX[code]}</span></span></div><ol class="lvm-list">${lvs}${test}</ol></section>`;
+  }).join("");
+  sheet("레벨 구성", `<div class="lvm-intro"><b>5단계 · 10레벨</b><span class="small muted">학습하고 실전에서 써 보며 XP를 모아요. 한 단계에 레벨이 2개 있고, 단계 끝에서 승급 테스트를 통과하면 다음 단계로 올라가요. 단계가 오르면 캐릭터 소품도 바뀌어요.</span></div>${tiers}`,
+    `<button class="btn" data-act="lvGoals">목표·배지 보기</button><button class="btn primary" data-act="close">닫기</button>`);
+  const cur = document.querySelector(".lvm-tier.now"); if (cur) cur.scrollIntoView({block:"center"});
+}
 function vToday(){
-  const now = new Date(), h = now.getHours(), morning = h < 14;
+  const now = new Date();
   const greet = dailyGreet(now);
   const ev = focusEvent(), pack = packOf(ev), L = lvNow();
   const tgt = S.weekly.minimal ? 1 : S.weekly.target, used = S.exprs.reduce((a, x) => a + (x.used || 0), 0);
@@ -2037,9 +2129,9 @@ function vToday(){
   if (plan) recs.push({act:"runTask", k:plan.k, th:"trip", tile:"plan", icon:"plane", title:plan.title, meta:"여행 준비", why:plan.why});
   const recBtn = r => `<button class="rec" data-act="${r.act}" ${r.f ? `data-f="${r.f}"` : ""} ${r.ev !== undefined ? `data-ev="${r.ev}"` : ""} ${r.k ? `data-k="${r.k}"` : ""} ${r.u ? `data-u="${r.u}"` : ""}>${r.th ? thumb(r.th, r.badge) : tile(r.tile, r.icon, 56)}<span class="stack" style="gap:2px;flex:1;text-align:left;min-width:0"><b class="evtitle">${esc(r.title)}</b><span class="muted">${esc(r.meta)}</span><span class="rec-why">${esc(r.why)}</span></span>${ic("chev", 22)}</button>`;
   return `
-  <div class="stack" style="gap:2px"><span class="muted">${fmtDay(now)}</span><h1 class="greet">${greet}<br><span class="gname">${esc(S.profile.name)}님</span></h1></div>
+  <div class="stack" style="gap:2px"><span class="today-line"><span class="muted">${fmtDay(now)}</span><b class="nowclock" id="nowClock">${nowClk(now)}</b></span><h1 class="greet">${greet}<br><span class="gname">${esc(S.profile.name)}님</span></h1></div>
   <div class="card dash">
-    <div class="lvl">${mascot(64)}<div class="stack" style="flex:1;gap:6px"><div class="row" style="gap:6px;flex-wrap:wrap">${lvTitle(L)}</div><div class="xpbar"><span style="width:${(L.ready ? 1 : L.lvPct) * 100}%"></span></div>${lvNextLine(L, "muted small")}</div></div>
+    <div class="lvl"><button class="lvl-tap" data-act="lvMap" aria-label="레벨 구성 보기">${mascot(64)}</button><div class="stack" style="flex:1;gap:6px"><button class="lvl-tap row" data-act="lvMap" style="gap:6px;flex-wrap:wrap" aria-label="레벨 구성 보기">${lvTitle(L)}</button><div class="xpbar"><span style="width:${(L.ready ? 1 : L.lvPct) * 100}%"></span></div>${lvNextLine(L, "muted small")}</div></div>
     <div class="stats">
       <div><span class="stat-v">${S.weekly.done}<small>/${tgt}회</small></span><span class="stat-k">이번 주 학습</span></div>
       <div><span class="stat-v">${S.weekLog.minutes}<small>분</small></span><span class="stat-k">학습 시간</span></div>
@@ -2047,7 +2139,6 @@ function vToday(){
     </div>
   </div>
   ${S.resume ? `<button class="rec" data-act="resume">${thumb("video", "이어서")}<span class="stack" style="gap:2px;flex:1;text-align:left"><span class="muted">이어서 하기</span><b class="evtitle">${esc(S.resume.label)}</b></span>${ic("chev", 22)}</button>` : ""}
-  ${commuteCard()}
 
   <div class="sec-title"><h2>오늘의 추천</h2><span class="muted small">내 일정에 맞춰 골랐어요</span></div>
   <div class="stack" style="gap:10px">${recs.map(recBtn).join("")}</div>
@@ -2778,6 +2869,7 @@ function openSettings(){
     <div class="row"><div class="field" style="flex:1"><label for="stJob">직무</label><input class="input" id="stJob" value="${esc(S.profile.job)}"></div>
     <div class="field" style="flex:1"><label for="stFocus">중점 영역</label><select class="input" id="stFocus">${["듣기","말하기","쓰기"].map(x => `<option ${S.profile.focus === x ? "selected" : ""}>${x}</option>`).join("")}</select></div></div>
 
+    <button class="res" data-act="cmSet"><span class="res-ic">${ic("bus", 20)}</span><span class="res-t"><b>출퇴근 시간·휴무</b><span class="muted small">출근 ${S.cm.inS}–${S.cm.inE} · 퇴근 ${S.cm.outS}–${S.cm.outE}</span></span>${ic("chev", 20)}</button>
     <div class="card"><h3>연동</h3>
       <div class="row between small"><span>${ic("cal", 20)} Google 캘린더</span><span class="chip ${/ready/.test(GC.state) ? "ok" : ""}">${/ready/.test(GC.state) ? "연결됨" : "연결 안 됨"}</span></div>
       <div class="row between small"><span>${ic("bus", 20)} 지도·경로</span><span class="chip">시연 데이터</span></div>
@@ -3368,6 +3460,14 @@ function unitThumb(id){
 const A = {
   tab: t => setTab(t.dataset.tab),
   settings: () => openSettings(),
+  cmTab: () => cmTabTap(),
+  cmSet: () => openCmSet(),
+  cmDay: t => { const d = +t.dataset.d, a = S.cm.days; S.cm.days = a.includes(d) ? a.filter(x => x !== d) : [...a, d]; save(); render(); openCmSet(); },
+  cmToday: () => { const t = ymd(new Date()), o = S.cm.off; S.cm.off = o.includes(t) ? o.filter(x => x !== t) : [...o, t]; save(); render(); openCmSet(); },
+  cmOffAdd: () => { const v = $("#cmOffIn").value; if (!v) return toast("날짜를 골라 주세요"); if (!S.cm.off.includes(v)) S.cm.off.push(v); save(); render(); openCmSet(); },
+  cmOffDel: t => { S.cm.off = S.cm.off.filter(x => x !== t.dataset.v); save(); render(); openCmSet(); },
+  lvMap: () => openLvMap(),
+  lvGoals: () => { closeSheet(); setTab("goals"); },
   close: () => { if (SR && CMOPEN) { SR = null; renderCommute(); return; } closeSheet(); },
   commute: () => openCommute(),
   route: t => { const k = t.dataset.r; if (k === "C") S.commute.mode = "car"; else { S.commute.mode = "transit"; S.commute.route = k; } save(); refreshCm(); },
@@ -3401,13 +3501,13 @@ const A = {
   alertOk: () => { const done = P && P.done; if (!P) return; P.alert = null; if (!P.playing) stopSpeak(); if (done) finishPlayer(); else renderPlayerKeep(); },
   segPick: t => { S.commute.picks = S.commute.picks || {}; const pos = S.commute.mode === "car" ? "car" : S.commute.posture; S.commute.picks[segKey(+t.dataset.i, pos)] = t.dataset.f; save(); refreshCm(); },
   posture: t => { const p = t.dataset.p; if (p === "car") S.commute.mode = "car"; else { S.commute.mode = "transit"; S.commute.posture = p; } save(); refreshCm(); },
-  useRecent: t => { const morning = new Date().getHours() < 14, r = S.recentRoutes[+t.dataset.i]; S.commute.fromId = morning ? r.from : r.to; S.commute.toId = morning ? r.to : r.from; save(); renderCommute(); },
+  useRecent: t => { const morning = isAm(), r = S.recentRoutes[+t.dataset.i]; S.commute.fromId = morning ? r.from : r.to; S.commute.toId = morning ? r.to : r.from; save(); renderCommute(); },
   depart: () => { const r = curRoute(); if (!r) { openCommute(); return; } CMOPEN = false;
     try { if ("speechSynthesis" in window) { speechSynthesis.resume(); loadVoices(); } } catch(e){}
     const useGps = S.alerts !== false && S.alertGps && S.commute.mode !== "car" && !liveLockReason(); let tokP = null;
     if (useGps) tokP = idToken().catch(e => { toast(e.message); return null; });
     setTimeout(() => { if (P && useGps && tokP) liveRealBg(tokP); else if (P) autoListen(); }, 0);
-    { const f = S.commute.fromId, t = S.commute.toId, m = new Date().getHours() < 14; const pair = m ? {from:f, to:t} : {from:t, to:f}; S.recentRoutes = [pair, ...(S.recentRoutes || []).filter(x => !(x.from === pair.from && x.to === pair.to))].slice(0, 3); save(); } const ev = focusEvent(); const pos = S.commute.mode === "car" ? "car" : S.commute.posture; startPlayer(r.segs.map((s, i) => { const fm = fmtFor(s, pos, i); return {...s, forceF:fm.f, forceName:fm.name}; }), ev && ev.id, (new Date().getHours() < 14 ? "출근길" : "퇴근길") + " 학습"); },
+    { const f = S.commute.fromId, t = S.commute.toId, m = isAm(); const pair = m ? {from:f, to:t} : {from:t, to:f}; S.recentRoutes = [pair, ...(S.recentRoutes || []).filter(x => !(x.from === pair.from && x.to === pair.to))].slice(0, 3); save(); } const ev = focusEvent(); const pos = S.commute.mode === "car" ? "car" : S.commute.posture; startPlayer(r.segs.map((s, i) => { const fm = fmtFor(s, pos, i); return {...s, forceF:fm.f, forceName:fm.name}; }), ev && ev.id, (isAm() ? "출근길" : "퇴근길") + " 학습"); },
   resume: () => { const R = S.resume; startPlayer(R.segs, R.ev, R.label.split(" · ")[0]); P.i = Math.min(R.i, R.segs.length - 1); renderPlayer(); },
   pack: t => openPack(t.dataset.ev),
   practice: t => { const f = t.dataset.f; const names = {podcast:"대화 듣기", cards:"표현 카드", quiz:"듣기 퀴즈"}; startPlayer([{type:"practice", label:"집중 연습", min:5, forceF:f, forceName:names[f], why:"원하는 방식으로 연습"}], t.dataset.ev, "상황 팩 연습"); },
@@ -3519,6 +3619,7 @@ document.addEventListener("change", e => {
   if (k === "phLen") { S.phone.len = +e.target.value; save(); }
   if (k === "phTime" || k === "phLen") render();
   if (k === "rBuf") { S.rules.buffer = +e.target.value; save(); render(); }
+  if (k === "cmT") { const v = e.target.value; if (v) { S.cm[e.target.dataset.k] = v; save(); render(); } }
   if (k === "rWs" || k === "rWe") { const v = e.target.value; if (v) { S.rules[k === "rWs" ? "workStart" : "workEnd"] = v; save(); render(); } }
   if (k === "ics") importIcs(e.target.files && e.target.files[0]);
   if (k === "uShare" && U) { U.shared = e.target.checked; saveUnitProg(); if (U.shared) toast("같은 유닛 학습자에게 공개돼요."); }
