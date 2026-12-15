@@ -1311,8 +1311,13 @@ const MASCOT_ACC = {
   B2:{dot:true, face:`<g fill="none" stroke="#191F28" stroke-width="3"><circle cx="36" cy="46" r="10"/><circle cx="64" cy="46" r="10"/><path d="M46 45q4-3 8 0"/></g>`},
   C1:{top:`<path d="M34 20l-3-14 10 7 9-11 9 11 10-7-3 14z" fill="#FFC233" stroke="#E09A00" stroke-width="2" stroke-linejoin="round"/><circle cx="50" cy="9" r="2.6" fill="#F25C54"/>`}
 };
-function mascot(size = 72, mood = "happy", tier = curTier()){
-  const acc = MASCOT_ACC[tier] || {dot:true};
+const THEME_ACC = {
+  "회의":{body:'<path d="M36 72h11l-3 8z M64 72H53l3 8z" fill="#fff"/><path d="M45.5 75h9l-2 5.5h-5z" fill="#B4232A"/><path d="M47.5 80.5h5l4.5 11-7 5.5-7-5.5z" fill="#E5484D"/><path d="M48 86l4 3" stroke="#B4232A" stroke-width="2" stroke-linecap="round"/>'},
+  "여행":{face:'<g><rect x="23" y="36" width="26" height="20" rx="8" fill="#191F28"/><rect x="51" y="36" width="26" height="20" rx="8" fill="#191F28"/><path d="M48 44q2-3 4 0" stroke="#191F28" stroke-width="3" fill="none"/><path d="M29 43l6-2M57 43l6-2" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".7"/></g>',
+    top:'<g><ellipse cx="50" cy="20" rx="46" ry="8" fill="#F2CF7E"/><path d="M28 20c0-12 9-18 22-18s22 6 22 18z" fill="#F7DC97"/><path d="M28.6 15h42.8l.6 5H28z" fill="#E07A5F"/><ellipse cx="50" cy="20" rx="46" ry="8" fill="none" stroke="#E2B65A" stroke-width="2"/></g>'}
+};
+function mascot(size = 72, mood = "happy", tier = curTier(), theme){
+  const acc = (theme && THEME_ACC[theme]) || MASCOT_ACC[tier] || {dot:true};
   const eyes = mood === "cheer"
     ? `<path d="M29 47q7-8 14 0M57 47q7-8 14 0" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round"/>`
     : `<circle cx="36" cy="46" r="7.5" fill="#fff"/><circle cx="64" cy="46" r="7.5" fill="#fff"/><circle cx="37.5" cy="47.5" r="3.8" fill="#191F28"/><circle cx="65.5" cy="47.5" r="3.8" fill="#191F28"/>`;
@@ -3854,7 +3859,7 @@ function renderUnit(){
   } else if (step === 1) {
     body = `<div class="yt-wrap" id="ytWrap">${playerHTML()}</div>
       <div class="yt-info"><h2 class="yt-title">${esc(u.title)}</h2>
-        <div class="yt-meta"><span class="yt-av">${mascot(36)}</span><div class="stack" style="gap:0"><b>SituWay ${esc(u.area)}</b><span class="muted small">${u.level} · ${u.chapters.length}개 구간 · ${fmtClock(unitTotal(u))}</span></div></div>
+        <div class="yt-meta"><span class="yt-av">${mascot(36, "happy", undefined, u.area)}</span><div class="stack" style="gap:0"><b>SituWay ${esc(u.area)}</b><span class="muted small">${u.level} · ${u.chapters.length}개 구간 · ${fmtClock(unitTotal(u))}</span></div></div>
         <div class="yt-pills"><button class="yt-pill" data-act="ytCC">${ic("cc", 20)} 자막 ${({en:"영어", ko:"한국어", both:"영·한", off:"끄기"})[U.cc]}</button><button class="yt-pill" data-act="ytSpeed">${ic("gauge", 20)} ${U.speed}x</button><button class="yt-pill" data-act="ytSave">${ic("plus", 20)} 표현 저장</button><button class="yt-pill" data-act="ytReplay">${ic("prev", 20)} 처음부터</button></div>
         <div class="yt-chaps">${u.chapters.map((c, i) => `<button class="yt-chapcard ${lines[U.li].ci === i ? "on" : ""}" data-act="ytChap" data-i="${i}"><span class="mono small">${fmtClock(u.chapters.slice(0, i).flatMap(x => x.lines).reduce((a, l) => a + lineDur(l), 0))}</span><b>${i + 1}. ${esc(c.title)}</b></button>`).join("")}</div>
         <div class="yt-tabs" role="tablist"><button role="tab" data-act="ytTab" data-t="script" aria-selected="${U.tab === "script"}">스크립트</button><button role="tab" data-act="ytTab" data-t="targets" aria-selected="${U.tab === "targets"}">핵심 표현</button></div>
@@ -3977,7 +3982,7 @@ function renderUnitKeep(){ const sb = $("#sb"), st = sb ? sb.scrollTop : 0; rend
 function unitThumb(id){
   const u = UNITS[id], pr = unitProg(id);
   return `<button class="yt-card" data-act="unit" data-u="${id}"><span class="yt-thumb">${sceneSVG(u, 1)}<span class="yt-dur mono">${fmtClock(unitTotal(u))}</span>${pr.step > 0 || pr.done ? `<span class="yt-watch" style="width:${pr.done ? 100 : pr.step / 6 * 100}%"></span>` : ""}</span>
-    <span class="yt-cmeta"><span class="yt-av">${mascot(36)}</span><span class="stack" style="gap:2px;text-align:left;min-width:0"><b class="evtitle">${esc(u.title)}</b><span class="muted small">SituWay ${u.area} · ${u.level} · 6단계 약 ${u.mins}분 ${pr.done ? "· 완료" : pr.step ? "· " + (pr.step + 1) + "단계부터" : ""}</span></span></span></button>`;
+    <span class="yt-cmeta"><span class="yt-av">${mascot(36, "happy", undefined, u.area)}</span><span class="stack" style="gap:2px;text-align:left;min-width:0"><b class="evtitle">${esc(u.title)}</b><span class="muted small">SituWay ${u.area} · ${u.level} · 6단계 약 ${u.mins}분 ${pr.done ? "· 완료" : pr.step ? "· " + (pr.step + 1) + "단계부터" : ""}</span></span></span></button>`;
 }
 
 /* ---------- actions ---------- */
