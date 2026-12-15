@@ -2160,7 +2160,7 @@ function liveStop(quiet){
   if (!quiet) { LN = {step:"setup", results:[], paths:[], fromResults:[], ...keep}; renderLive(); }
 }
 
-const TABS = [["today","오늘","home"],["calendar","일정","cal"],["tasks","학습","task"],["exprs","내 표현","book"]];
+const TABS = [["calendar","일정","cal"],["today","홈","home"],["tasks","학습","task"],["exprs","My 표현","book"]];
 function render(){
   const tabs = $("#tabs");
   const tb = ([k, l, i]) => `<button data-act="tab" data-tab="${k}" ${S.tab === k ? 'aria-current="page"' : ""}>${ic(i, 22)}<span>${l}</span></button>`;
