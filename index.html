@@ -3566,6 +3566,8 @@ sheet = function(title, body, foot, cls){
 const h0 = (location.hash || "").slice(1); if (TABS.some(t => t[0] === h0)) S.tab = h0;
 window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (TABS.some(t => t[0] === h) && h !== S.tab) { S.tab = h; render(); } });
 render();
+/* ?demo in the address skips the setup steps with sample answers (for reviewing screens) */
+if (!S.onboarded && /[?&](demo|skip)\b/.test(location.search)) { S.profile.name = randNick(); S.profile.level = "B1"; S.onboarded = true; S.lvCode = "B1"; S.lvBase = S.xp; save(); render(); }
 if (!S.onboarded) startOnb();
 </script>
 <script>if ("serviceWorker" in navigator && location.protocol.startsWith("http")) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
