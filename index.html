@@ -63,7 +63,7 @@ header .brand svg{flex:none}
 .icon-btn{width:38px;height:38px;border-radius:12px;border:0;background:transparent;display:grid;place-items:center;color:var(--ink)}
 main > *{flex-shrink:0}
 main{flex:1;overflow-y:auto;padding:4px 16px 110px;display:flex;flex-direction:column;gap:14px}
-nav.tabs{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr 84px 1fr 1fr;align-items:end;background:var(--surface);border-top:1px solid var(--line);border-radius:20px 20px 0 0;padding:6px 4px max(18px, calc(6px + env(safe-area-inset-bottom)))}
+nav.tabs{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr 96px 1fr 1fr;align-items:end;background:var(--surface);border-top:1px solid var(--line);border-radius:20px 20px 0 0;padding:6px 4px max(18px, calc(6px + env(safe-area-inset-bottom)))}
 nav.tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px;color:var(--muted);padding:6px 0;border-radius:10px}
 nav.tabs button[aria-current="page"]{color:var(--ink);font-weight:700}
 h1,h2,h3{margin:0;text-wrap:balance;letter-spacing:-.01em}
@@ -987,6 +987,15 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:42px;backgrou
 .ex-say{width:44px!important;height:44px!important;border-radius:50%!important;align-self:flex-start;flex:none}
 .sheet .row > .field{min-width:0}
 .sheet .row > .field .input{min-width:0}
+.yt-thumb .sc-tag{display:none}
+.yt-lv{position:absolute;left:8px;top:8px;z-index:2;font-size:12.5px;font-weight:800;letter-spacing:.02em;padding:3px 8px;border-radius:6px;background:rgba(255,255,255,.92);color:#191F28;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.taskc-ex{display:flex;gap:8px;align-items:flex-start;background:var(--bg);border-radius:12px;padding:9px 10px;margin:2px 0;font-size:14.5px;line-height:1.4;font-weight:600;color:var(--ink)}
+.taskc-ex em{font-style:normal;font-size:11.5px;font-weight:800;color:var(--brand-text);margin-right:4px}
+.taskc-ex small{display:block;font-size:13px;font-weight:400;color:var(--muted);margin-top:2px}
+.taskc-say{flex:none;width:30px;height:30px;border-radius:50%;border:0;background:var(--surface);color:var(--brand-text);display:grid;place-items:center}
+.cm-tab .cm-dot{width:76px;height:76px;margin-top:-40px;gap:1px;align-content:center;grid-auto-rows:min-content}
+.cm-tab .cm-dot b{font-size:13.5px;font-weight:800;line-height:1;color:inherit}
+.cm-tab{padding-bottom:4px}
 </style>
 </head>
 <body>
@@ -2529,8 +2538,8 @@ function dailyGreet(now){
 const nowClk = d => { const h = d.getHours(), m = d.getMinutes(); return (h < 12 ? "오전 " : "오후 ") + ((h % 12) || 12) + ":" + pad(m); };
 function cmTabBtn(){
   const D = cmDir(), car = S.commute.mode === "car";
-  const lbl = D.off ? (D.leave ? "연차" : "휴무") : D.am ? "출근하기" : "퇴근하기";
-  return `<button class="cm-tab ${D.off ? "off" : D.win ? "live" : ""}" data-act="cmTab" aria-label="${lbl}"><span class="cm-dot">${ic(D.off ? "sun" : car ? "car" : "bus", 26)}</span><span>${lbl}</span></button>`;
+  const lbl = D.off ? (D.leave ? "연차" : "휴무") : D.am ? "출근" : "퇴근";
+  return `<button class="cm-tab ${D.off ? "off" : D.win ? "live" : ""}" data-act="cmTab" aria-label="${D.off ? lbl : lbl + " 경로 열기"}"><span class="cm-dot">${ic(D.off ? "sun" : car ? "car" : "bus", 26)}<b>${lbl}</b></span></button>`;
 }
 function cmTabTap(){
   const D = cmDir();
@@ -2783,6 +2792,18 @@ function rulesCard(){
     </div></div>`;
 }
 const TASK_DESC = {sync:"AI 동료가 먼저 전화해요. 회의 안건과 진행 상황을 짧게 맞춰 봐요.", followup:"회의에서 정한 내용을 정리해 보내고, AI 답장으로 피드백을 받아요.", reschedule:"거래처가 일정 변경을 요청해요. 가능한 새 시간을 제안해 봐요.", hotel:"예약 내용을 확인하고 필요한 요청을 메일로 보내요.", restaurant:"전화로 식당 자리를 예약해 봐요.", order:"메뉴를 묻고 주문하는 대화를 연습해요.", room:"객실 문제를 프런트에 알리고 해결을 요청해요."};
+const TASK_EX = {
+  sync:["Let me give you a quick update on the campaign.", "캠페인 진행 상황을 간단히 공유할게요."],
+  followup:["Thanks for today's meeting. I'll send the files by Friday.", "오늘 회의 감사해요. 파일은 금요일까지 보낼게요."],
+  reschedule:["Would Thursday at 3 p.m. work for you?", "목요일 오후 3시 괜찮으세요?"],
+  hotel:["I'd like to request a late check-out at 2 p.m.", "오후 2시에 늦은 체크아웃을 요청하고 싶어요."],
+  restaurant:["I'd like to book a table for two at 7 p.m.", "저녁 7시에 2명 자리를 예약하고 싶어요."],
+  order:["I'll have the ramen, please.", "라멘으로 주세요."],
+  room:["The air conditioning in my room isn't working.", "방 에어컨이 작동하지 않아요."],
+  pack:["I'm here for a meeting with Ms. Lim.", "임 매니저님과 미팅이 있어서 왔어요."],
+  local:["Excuse me, where is the station?", "실례지만 역이 어디예요?"],
+  cards:["Shall we get started?", "시작할까요?"]
+};
 function taskCard(r){
   const done = S.done[r.k], ev = r.ev;
   const cta = {email:"메일 쓰기", call:"전화 받기", chat:"역할극", cards:"카드", pack:"상황 팩", plan:"과제 받기", review:"회고하기", local:"보기"}[r.type];
@@ -2794,6 +2815,7 @@ function taskCard(r){
   return `<div class="taskc ${done ? "done" : ""}">${thumb(th, null, 60)}
     <div class="taskc-b">${evName ? `<span class="taskc-ev">${esc(evName)}</span>` : ""}<b class="taskc-t">${esc(r.title)}${done ? ` <span class="pill-status s2">완료</span>` : ""}</b>
       <span class="taskc-d">${esc(desc)}</span>
+      ${(() => { const x = TASK_EX[r.scen] || TASK_EX[r.type]; return x ? `<span class="taskc-ex"><button class="taskc-say" data-act="say" data-text="${esc(x[0])}" aria-label="예시 듣기">${ic("spk", 16)}</button><span><em>예시</em> ${esc(x[0])}<small>${esc(x[1])}</small></span></span>` : ""; })()}
       <span class="taskc-m">${when ? `<span>${ic("cal", 14)} ${esc(when)}</span>` : ""}${r.min ? `<span>${ic("clock", 14)} ${r.min}분</span>` : ""}</span>
       <span class="taskc-a">${xpv ? `<span class="xp-chip">+${xpv} XP</span>` : ""}<button class="btn sm ${r.type === "plan" ? "primary" : "brand"}" data-act="runTask" data-k="${r.k}">${cta}</button></span></div></div>`;
 }
@@ -4121,8 +4143,8 @@ function sendComment(id){ const i = $("#cmt-" + id), v = (i && i.value || "").tr
 function renderUnitKeep(){ const sb = $("#sb"), st = sb ? sb.scrollTop : 0; renderUnit(); const sb2 = $("#sb"); if (sb2) sb2.scrollTop = st; }
 function unitThumb(id){
   const u = UNITS[id], pr = unitProg(id);
-  return `<button class="yt-card" data-act="unit" data-u="${id}"><span class="yt-thumb">${sceneSVG(u, 1)}<span class="yt-dur mono">${fmtClock(unitTotal(u))}</span>${pr.step > 0 || pr.done ? `<span class="yt-watch" style="width:${pr.done ? 100 : pr.step / 6 * 100}%"></span>` : ""}</span>
-    <span class="yt-cmeta"><span class="yt-av">${mascot(40, "happy", undefined, u.area)}</span><span class="stack" style="gap:2px;text-align:left;min-width:0"><b class="evtitle">${esc(u.title)}</b><span class="muted small">SituWay ${u.area} · ${u.level} · 6단계 약 ${u.mins}분 ${pr.done ? "· 완료" : pr.step ? "· " + (pr.step + 1) + "단계부터" : ""}</span></span></span></button>`;
+  return `<button class="yt-card" data-act="unit" data-u="${id}"><span class="yt-thumb">${sceneSVG(u, 1)}<span class="yt-lv">${u.level}</span><span class="yt-dur mono">${fmtClock(unitTotal(u))}</span>${pr.step > 0 || pr.done ? `<span class="yt-watch" style="width:${pr.done ? 100 : pr.step / 6 * 100}%"></span>` : ""}</span>
+    <span class="yt-cmeta"><span class="yt-av">${mascot(40, "happy", undefined, u.area)}</span><span class="stack" style="gap:2px;text-align:left;min-width:0"><b class="evtitle">${esc(u.title)}</b><span class="muted small">준비부터 복습까지의 6단계 학습 · 약 ${u.mins}분${pr.done ? " · 완료" : pr.step ? " · " + (pr.step + 1) + "단계부터" : ""}</span></span></span></button>`;
 }
 
 /* ---------- actions ---------- */
