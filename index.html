@@ -905,6 +905,12 @@ nav.tabs button{font-size:12.5px}
 .prow:first-of-type{margin-top:8px}
 .prow b{font-size:15.5px;text-align:right}
 .sheet-body > .res{border-radius:18px;background:var(--surface);border:0}
+.hereDot{position:relative;display:block;width:18px;height:18px;border-radius:50%;background:#3182F6;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.hereDot i{position:absolute;inset:-12px;border-radius:50%;background:rgba(49,130,246,.25);animation:herePulse 2s ease-out infinite}
+@keyframes herePulse{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.4);opacity:0}}
+.mapchip.here{left:auto;right:10px;top:10px}
+.res-ic.here{background:var(--brand-soft);color:var(--brand-text)}
+.here-row{margin-bottom:10px;border-radius:16px;background:var(--surface)}
 </style>
 </head>
 <body>
@@ -1648,8 +1654,12 @@ const REALRT = {}, KCAR = {};
 const SUBC = {1:"#0052A4",2:"#00A84D",3:"#EF7C1C",4:"#00A5DE",5:"#996CAC",6:"#CD7C2F",7:"#747F00",8:"#E6186C",9:"#BDB092",100:"#F5A200",101:"#0090D2",104:"#77C4A3",108:"#0C8E72",109:"#D4003B",113:"#B0CE18",116:"#F5A200",21:"#7CA8D5",22:"#ED8B00"};
 const BUSC = {11:"#3D5BAB",12:"#5BB025",13:"#F2B70A",14:"#E60012",15:"#E60012",4:"#E60012",6:"#E60012",10:"#3D5BAB"};
 function geoBox(points){ const ys = points.map(p => p[0]), xs = points.map(p => p[1]); const y0 = Math.min(...ys), y1 = Math.max(...ys), x0 = Math.min(...xs), x1 = Math.max(...xs); const sc = Math.min(300 / ((x1 - x0) || 1e-4), 160 / ((y1 - y0) || 1e-4)); return p => [20 + (p[1] - x0) * sc, 180 - (p[0] - y0) * sc]; }
-async function realRoutesFetch(f, t, key){
+async function realRoutesFetch(f, t, key, tries = 0){
   if (!realOn() || REALRT[key] !== undefined) return;
+  await realRoutesFetch0(f, t, key);
+  if (REALRT[key] === null) { if (tries < 1) { delete REALRT[key]; setTimeout(() => realRoutesFetch(f, t, key, tries + 1), 1500); } else { REALRT[key] = false; RCACHE.k = ""; refreshCm(); } }
+}
+async function realRoutesFetch0(f, t, key){
   const saved = rtStore("t:" + key); if (saved && Date.now() - saved.t < 3 * 864e5) { REALRT[key] = saved.v; RCACHE.k = ""; refreshCm(); return; }
   REALRT[key] = null;
   try {
@@ -1714,7 +1724,7 @@ function farRoutes(f, t, key){
   if (real && real.A) { A = real.A; B = real.B || real.A; }
   else if (real === undefined) realRoutesFetch(f, t, key);
   if (car === undefined) carFetch(f, t, key);
-  RCACHE = {k:key, v:{A, B, C, real:!!(real && real.A), src:real && real.src, est:!(real && real.A)}};
+  RCACHE = {k:key, v:{A, B, C, real:!!(real && real.A), src:real && real.src, est:!(real && real.A), fail:real === false}};
   return RCACHE.v;
 }
 function getRoutes(){
@@ -2335,7 +2345,7 @@ function commuteBody(){
     <div class="sheetlike">
       ${r ? `<div class="stack" style="gap:10px">${S.commute.mode === "car" ? optRow("C") : optRow("A") + (R.B !== R.A ? optRow("B") : "")}</div>
       ${S.commute.mode !== "car" && R.C.real ? `<button class="carline" data-act="mode" data-m="car">${ic("car", 18)}<span>자동차로 가면 <b>약 ${R.C.total}분</b> · ${R.C.km}km</span><span class="xs muted">지금 교통 기준</span></button>` : ""}
-      <p class="xs muted rsrc">${R.real ? (R.src === "kakao" ? "실제 대중교통 경로 · 카카오맵" : "실제 대중교통 경로 · ODsay") : R.est ? (realOn() ? "실제 경로를 불러오는 중이에요… 지금은 거리로 계산한 예상 시간이에요" : "거리로 계산한 예상 시간이에요 · 실제 경로는 배포된 사이트에서 보여요") : realOn() ? "실제 경로를 불러오는 중이에요…" : "시연용 경로예요 · 실제 경로는 배포된 사이트에서 보여요"}${R.C.real ? " · 자동차 카카오모빌리티" : ""}</p>
+      <p class="xs muted rsrc">${R.real ? (R.src === "kakao" ? "실제 대중교통 경로 · 카카오맵" : "실제 대중교통 경로 · ODsay") : R.est ? (R.fail ? "실제 경로를 불러오지 못했어요 · 거리로 계산한 예상 시간이에요" : realOn() ? "실제 경로를 불러오는 중이에요… 지금은 거리로 계산한 예상 시간이에요" : "거리로 계산한 예상 시간이에요 · 실제 경로는 배포된 사이트에서 보여요") : realOn() ? "실제 경로를 불러오는 중이에요…" : "시연용 경로예요 · 실제 경로는 배포된 사이트에서 보여요"}${R.C.real ? " · 자동차 카카오모빌리티" : ""}</p>
       ${rk !== "C" ? `<div class="seg-picker two" role="group" aria-label="지금 상태">${[["stand", "서서 가요"], ["sit", "앉아서 가요"]].map(([k, l]) => `<button data-act="posture" data-p="${k}" aria-pressed="${posture === k}">${l}</button>`).join("")}</div>` : ""}
       <div class="rdetail-h"><b>구간별 학습</b><span class="small muted">구간마다 학습 방식을 바꿀 수 있어요</span></div><div class="rsteps">${steps2}</div>
       ${ev ? `<div class="studyfor"><span class="sf-v"><span class="sf-k">이동하며 배울 것</span><b>${esc(pack.title)}</b><span class="muted">${relDay(ev.start)} ${fmtTime(ev.start)} ${esc(ev.title)}에서 쓸 표현</span></span></div>` : ""}
@@ -2347,12 +2357,50 @@ function commuteBody(){
 let CMOPEN = false;
 function openCommute(){
   const today = sod(new Date()).toISOString(), half = isAm() ? "am" : "pm";
-  if (!CMOPEN && S.commute.day !== today + half) {
-    /* prefill: last route used → saved home/work → demo route (신림 → 서울대) */
-    const r0 = (S.recentRoutes || [])[0], pair = r0 ? r0 : S.places.home && S.places.work ? {from:S.places.home, to:S.places.work} : {from:"p_sillim", to:"p_snu"};
-    S.commute.day = today + half; S.commute.fromId = half === "am" ? pair.from : pair.to; S.commute.toId = half === "am" ? pair.to : pair.from; save();
-  }
+  if (!CMOPEN) { S.commute.day = today + half; S.commute.fromId = null; S.commute.toId = null; save(); }
   CMOPEN = true; renderCommute();
+}
+/* live "내 위치" map shown before a route is chosen */
+let HERE = null, HEREWATCH = null, HEREMAP = null, HEREMK = null;
+function hereStop(){ if (HEREWATCH != null) { try { navigator.geolocation.clearWatch(HEREWATCH); } catch(e){} HEREWATCH = null; } HEREMAP = null; HEREMK = null; }
+async function hereMap(){
+  const box = document.querySelector(".maptop"); if (!box) return;
+  if (!("geolocation" in navigator)) return;
+  const ok = await kakaoLoad();
+  const draw = pos => {
+    HERE = {lat:pos.coords.latitude, lng:pos.coords.longitude, acc:pos.coords.accuracy, t:Date.now()};
+    const cur = document.querySelector(".maptop"); if (!cur || !ok) return;
+    const ll = new kakao.maps.LatLng(HERE.lat, HERE.lng);
+    if (!HEREMAP || !cur.contains(HEREMAP.__el)) {
+      cur.querySelectorAll(".kmap").forEach(x => x.remove());
+      const el = document.createElement("div"); el.className = "kmap"; cur.prepend(el);
+      const svg = cur.querySelector("svg"); if (svg) svg.style.visibility = "hidden";
+      HEREMAP = new kakao.maps.Map(el, {center:ll, level:4}); HEREMAP.__el = el;
+      HEREMK = new kakao.maps.CustomOverlay({map:HEREMAP, position:ll, yAnchor:.5, content:`<span class="hereDot"><i></i></span>`});
+    } else { HEREMK.setPosition(ll); HEREMAP.panTo(ll); }
+    const chip = cur.querySelector(".mapchip.here") || Object.assign(document.createElement("span"), {className:"mapchip here"}); chip.textContent = "내 위치 · 실시간"; cur.appendChild(chip);
+  };
+  const fail = () => { const cur = document.querySelector(".maptop"); if (cur && !cur.querySelector(".mapchip.here")) { const c = document.createElement("span"); c.className = "mapchip here"; c.textContent = "위치 권한을 허용하면 내 위치가 보여요"; cur.appendChild(c); } };
+  if (HERE && Date.now() - HERE.t < 60e3) draw({coords:{latitude:HERE.lat, longitude:HERE.lng, accuracy:HERE.acc}});
+  if (HEREWATCH == null) { try { HEREWATCH = navigator.geolocation.watchPosition(draw, fail, {enableHighAccuracy:true, maximumAge:10e3, timeout:15e3}); } catch(e){ fail(); } }
+}
+function pickHere(){
+  if (!SR) return;
+  const which = SR.which;
+  const use = async pos => {
+    const lat = pos.coords.latitude, lng = pos.coords.longitude; HERE = {lat, lng, acc:pos.coords.accuracy, t:Date.now()};
+    let addr = "";
+    try { if (await kakaoLoad()) addr = await new Promise(res => new kakao.maps.services.Geocoder().coord2Address(lng, lat, (d, st) => res(st === kakao.maps.services.Status.OK && d[0] ? ((d[0].road_address && d[0].road_address.address_name) || d[0].address.address_name) : ""))); } catch(e){}
+    const near = Object.entries(ST_GEO).map(([n, g]) => [n, Math.hypot((g[0] - lat) * 111, (g[1] - lng) * 88)]).sort((a, b) => a[1] - b[1])[0];
+    const pl = {id:"here", name:"현재 위치", cat:"내 위치", addr, st:near && near[1] < 1.2 ? near[0] : null, walk:5, kind:"kakao", lat, lng};
+    S.kplaces = [pl, ...(S.kplaces || []).filter(x => x.id !== "here")];
+    Object.keys(REALRT).forEach(k => { if (/^here>|>here$/.test(k)) delete REALRT[k]; }); Object.keys(KCAR).forEach(k => { if (/^here>|>here$/.test(k)) delete KCAR[k]; });
+    try { const c = JSON.parse(localStorage.getItem("situway-rt") || "{}"); Object.keys(c).forEach(k => { if (/here/.test(k)) delete c[k]; }); localStorage.setItem("situway-rt", JSON.stringify(c)); } catch(e){}
+    RCACHE.k = ""; S.commute[which === "from" ? "fromId" : "toId"] = "here"; SR = null; save(); if (CMOPEN) renderCommute(); else closeSheet();
+  };
+  if (HERE && Date.now() - HERE.t < 60e3) return use({coords:{latitude:HERE.lat, longitude:HERE.lng, accuracy:HERE.acc}});
+  toast("현재 위치를 확인하는 중이에요");
+  navigator.geolocation.getCurrentPosition(use, () => toast("위치 권한을 허용해야 현재 위치를 쓸 수 있어요."), {enableHighAccuracy:true, timeout:15e3, maximumAge:30e3});
 }
 function recentChips(){
   const morning = isAm(), list = S.recentRoutes || [];
@@ -2365,7 +2413,7 @@ function renderCommute(){
   sheetNoStop = true;
   sheet(morning ? "출근 경로" : "퇴근 경로", commuteBody(), `<button class="btn primary block xl" data-act="depart" ${r ? "" : "disabled"}>${icFill("play", 22)} 이 경로로 출발 · 알림 시작</button>`);
   sheetNoStop = false; CMOPEN = true;
-  if (r) kakaoMapInto(r);
+  if (r) { hereStop(); kakaoMapInto(r); } else hereMap();
   const sb2 = $("#sb"); if (sb2) sb2.scrollTop = st;
   if (liveReady() && (!LIVE_STATUS || Date.now() - LIVE_STATUS.t > 60000)) liveStatus().then(() => { if (CMOPEN) renderCommute(); });
 }
@@ -2512,6 +2560,7 @@ function openSearch(which){
   SR = {which};
   sheet(which === "from" ? "출발지 검색" : "도착지 검색", `
     <div class="searchbox">${ic("search", 22)}<input id="srchQ" placeholder="장소, 역, 회사 이름" data-input="srch" autocomplete="off" aria-label="장소 검색"></div>
+    ${"geolocation" in navigator ? `<button class="res here-row" data-act="pickHere"><span class="res-ic here">${ic("pin", 22)}</span><span class="res-t"><b>현재 위치</b><span class="muted small">지금 있는 곳을 ${which === "from" ? "출발지" : "도착지"}로</span></span></button>` : ""}
     <div id="srchRes">${srchBody("")}</div><div id="kRes"></div>`);
   kakaoLoad();
   setTimeout(() => { const i = $("#srchQ"); if (i) i.focus(); }, 60);
@@ -2766,6 +2815,7 @@ function renderLt(){
     ans == null ? "" : `<button class="btn primary block xl" data-act="lvNextQ">${LT.i === LT.qs.length - 1 ? "결과 보기" : "다음 문제"}</button>`);
 }
 function closeSheet(){
+  hereStop();
   if (LN && !(LN.bg && P)) liveStop(true);
   if (U && U.await) { stopSpeak(); CV = null; const k = U.await; U.await = null; if ((k === "email" && S.done["unit-" + U.id]) || (k === "convo" && LASTCV === U.u.convo)) U.tasks[k] = true; saveUnitProg(); renderUnit(); return; }
   if (U) { U.playing = false; clearInterval(ytTimer); U = null; }
@@ -3927,6 +3977,7 @@ const A = {
   swap: () => { const a = S.commute.fromId; S.commute.fromId = S.commute.toId; S.commute.toId = a; save(); refreshCm(); },
   search: t => openSearch(t.dataset.which),
   pickK: t => pickK(+t.dataset.i),
+  pickHere: () => pickHere(),
   pickPlace: t => { if (!SR) return; S.commute[SR.which === "from" ? "fromId" : "toId"] = t.dataset.id; SR = null; save(); if (CMOPEN) renderCommute(); else closeSheet(); },
   quest: t => { const k = t.dataset.k; if (k === "commute") openCommute(); else if (k === "reflect") openReflect(); else { const ev = focusEvent(); startPlayer([{type:"practice", label:"표현 카드", min:5, forceF:"cards", forceName:"표현 카드 5장", why:""}], ev && ev.id, "오늘의 퀘스트"); } },
   obNext: () => obNext(),
