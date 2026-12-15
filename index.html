@@ -883,6 +883,16 @@ nav.tabs button{font-size:12.5px}
 .rec-meta{display:inline-flex;align-items:center;gap:4px;font-size:14px;color:var(--muted)}
 .rec.ranked .rec-why{font-size:14px;font-weight:500;color:var(--ink);background:var(--brand-soft);border-radius:10px;padding:7px 9px;margin-top:4px;line-height:1.45}
 .rec.ranked .rec-why b{color:var(--brand-text);font-weight:700;margin-right:4px}
+.taskc{display:flex;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.taskc:first-child{border-top:0}
+.taskc.done{opacity:.6}
+.taskc-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.taskc-ev{font-size:12.5px;font-weight:700;color:var(--brand-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.taskc-t{font-size:16.5px;line-height:1.35}
+.taskc-d{font-size:14.5px;color:var(--ink);opacity:.82;line-height:1.45;word-break:keep-all}
+.taskc-m{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13.5px;color:var(--muted)}
+.taskc-m span{display:inline-flex;align-items:center;gap:4px}
+.taskc-a{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:6px}
 </style>
 </head>
 <body>
@@ -2542,14 +2552,20 @@ function rulesCard(){
       ${row("tripContent", "출장지 콘텐츠 추천", "일정 제목의 나라·도시를 보고 현지 표현과 팁을 추천해요")}
     </div></div>`;
 }
+const TASK_DESC = {sync:"AI 동료가 먼저 전화해요. 회의 안건과 진행 상황을 짧게 맞춰 봐요.", followup:"회의에서 정한 내용을 정리해 보내고, AI 답장으로 피드백을 받아요.", reschedule:"거래처가 일정 변경을 요청해요. 가능한 새 시간을 제안해 봐요.", hotel:"예약 내용을 확인하고 필요한 요청을 메일로 보내요.", restaurant:"전화로 식당 자리를 예약해 봐요.", order:"메뉴를 묻고 주문하는 대화를 연습해요.", room:"객실 문제를 프런트에 알리고 해결을 요청해요."};
 function taskCard(r){
-  const icon = {email:"mail", call:"phone", chat:"chat", cards:"card", pack:"book", plan:"plane", review:"book", local:"plane"}[r.type] || "task";
-  const done = S.done[r.k];
+  const done = S.done[r.k], ev = r.ev;
   const cta = {email:"메일 쓰기", call:"전화 받기", chat:"역할극", cards:"카드", pack:"상황 팩", plan:"과제 받기", review:"회고하기", local:"보기"}[r.type];
   const xpv = {email:40, call:40, chat:40, cards:10, pack:20, plan:0, review:15, local:10}[r.type] || 0;
-  return `<div class="exitem"><div class="expr">${tile(r.type, icon, 52)}
-    <div class="t"><div class="fmt">${esc(r.title)} ${done ? `<span class="pill-status s2">완료</span>` : ""}</div><div class="reason">${esc(r.why)}${r.min ? ` · ${r.min}분` : ""}</div></div></div>
-    <div class="exact">${xpv ? `<span class="xp-chip">+${xpv} XP</span>` : ""}<button class="btn sm ${r.type === "plan" ? "primary" : "brand"}" data-act="runTask" data-k="${r.k}">${cta}</button></div></div>`;
+  const th = {local:"trip", plan:"trip", pack:"pack"}[r.type] || thumbOf(r.type);
+  const desc = TASK_DESC[r.scen] || {pack:"첫 인사, 자기소개, 일정 확인까지 출장 첫 미팅을 한 번에 익혀요.", local:"현지에서 바로 쓰는 표현과 알아 두면 좋은 문화 팁을 봐요.", plan:"여행 일정에 맞춰 할 일을 날짜별로 나눠 드려요."}[r.type] || r.why;
+  const when = r.due ? dLabel(r.due) : !ev ? "" : r.scen === "followup" ? `${relDay(ev.start)} 회의 직후` : ev.allDay ? `${dLabel(ev.start)}` : `${relDay(ev.start)} ${fmtTime(ev.start)}`;
+  const evName = ev ? ev.title.replace(/^연차\s*·\s*/, "") : "";
+  return `<div class="taskc ${done ? "done" : ""}">${thumb(th, null, 60)}
+    <div class="taskc-b">${evName ? `<span class="taskc-ev">${esc(evName)}</span>` : ""}<b class="taskc-t">${esc(r.title)}${done ? ` <span class="pill-status s2">완료</span>` : ""}</b>
+      <span class="taskc-d">${esc(desc)}</span>
+      <span class="taskc-m">${when ? `<span>${ic("cal", 14)} ${esc(when)}</span>` : ""}${r.min ? `<span>${ic("clock", 14)} ${r.min}분</span>` : ""}</span>
+      <span class="taskc-a">${xpv ? `<span class="xp-chip">+${xpv} XP</span>` : ""}<button class="btn sm ${r.type === "plan" ? "primary" : "brand"}" data-act="runTask" data-k="${r.k}">${cta}</button></span></div></div>`;
 }
 function vTasks(){
   const recs = recommendations();
