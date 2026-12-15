@@ -226,6 +226,11 @@ textarea.input{resize:vertical;min-height:120px;line-height:1.55}
 .badge{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:12px 6px;border-radius:18px;background:var(--surface-2);font-size:13.5px;font-weight:600}
 .badge .medal{width:56px;height:56px;border-radius:50%;display:grid;place-items:center}
 .badge.locked{opacity:.45;filter:grayscale(1)}
+button.badge{border:0;color:inherit;font-family:inherit;cursor:pointer}
+button.badge:active{transform:scale(.96)}
+.bdg-hero{display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 0 4px;text-align:center}
+.bdg-hero .medal{border-radius:50%}
+.bdg-hero.locked .medal{opacity:.45;filter:grayscale(1)}
 .xpfloat{position:fixed;left:50%;top:38%;transform:translate(-50%,0);z-index:70;font-weight:800;font-size:30px;color:var(--xp-ink);background:var(--xp-soft);padding:10px 22px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.15);animation:xpup 1.3s ease-out forwards;pointer-events:none}
 @keyframes xpup{0%{opacity:0;transform:translate(-50%,20px) scale(.8)}20%{opacity:1;transform:translate(-50%,0) scale(1.05)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-40px) scale(1)}}
 .levelup{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(10,20,40,.55)}
@@ -1260,12 +1265,12 @@ function questList(){ const q = Q(); return [
   {k:"cards", tile:"cards", icon:"card", title:"표현 카드 5장 넘기기", prog:Math.min(1, q.cards / 5), label:Math.min(5, q.cards) + "/5", xp:10},
   {k:"reflect", tile:"chat", icon:"chat", title:"오늘 막힌 말 1개 기록하기", prog:Math.min(1, q.reflect), label:q.reflect ? "완료" : "0/1", xp:15}]; }
 const BADGES = [
-  {k:"firstCommute", name:"첫 출근길", tile:"bus", icon:"bus", test:s => s.stats.commute >= 1},
-  {k:"mail", name:"첫 답장 받기", tile:"mail", icon:"mail", test:s => s.stats.email >= 1},
-  {k:"call", name:"첫 AI 통화", tile:"phone", icon:"phone", test:s => s.stats.call >= 1},
-  {k:"used3", name:"실전 사용 3회", tile:"target", icon:"target", test:s => s.stats.used >= 3},
-  {k:"reflect3", name:"막힌 말 수집가", tile:"chat", icon:"chat", test:s => s.stats.reflect >= 3},
-  {k:"travel", name:"여행 준비 시작", tile:"plan", icon:"plane", test:s => Object.keys(s.travelPlans || {}).length >= 1}
+  {k:"firstCommute", name:"첫 출근길", tile:"bus", icon:"bus", test:s => s.stats.commute >= 1, n:s => s.stats.commute, goal:1, how:"출퇴근길 학습을 한 번 끝까지 해 보세요.", go:"출퇴근 경로 열기"},
+  {k:"mail", name:"첫 답장 받기", tile:"mail", icon:"mail", test:s => s.stats.email >= 1, n:s => s.stats.email, goal:1, how:"영어 메일을 써서 AI 상대에게 답장을 받아 보세요.", go:"메일 쓰러 가기"},
+  {k:"call", name:"첫 AI 통화", tile:"phone", icon:"phone", test:s => s.stats.call >= 1, n:s => s.stats.call, goal:1, how:"AI와 영어 전화 연습을 한 번 해 보세요.", go:"전화 연습하러 가기"},
+  {k:"used3", name:"실전 사용 3회", tile:"target", icon:"target", test:s => s.stats.used >= 3, n:s => s.stats.used, goal:3, how:"배운 표현을 실제 업무·여행에서 쓰고 ‘실제로 씀’으로 표시해 보세요.", go:"내 표현 보러 가기"},
+  {k:"reflect3", name:"막힌 말 수집가", tile:"chat", icon:"chat", test:s => s.stats.reflect >= 3, n:s => s.stats.reflect, goal:3, how:"하고 싶었는데 못 한 말을 세 번 기록해 보세요.", go:"막힌 말 기록하기"},
+  {k:"travel", name:"여행 준비 시작", tile:"plan", icon:"plane", test:s => Object.keys(s.travelPlans || {}).length >= 1, n:s => Object.keys(s.travelPlans || {}).length, goal:1, how:"캘린더의 여행·출장 일정으로 여행 준비를 시작해 보세요.", go:"여행 준비하러 가기"}
 ];
 function checkBadges(){ BADGES.forEach(b => { if (!S.badges[b.k] && b.test(S)) { S.badges[b.k] = Date.now(); setTimeout(() => toast("새 배지를 받았어요: " + b.name), 1500); } }); save(); }
 function gain(n, label){
@@ -2111,6 +2116,23 @@ function openLvMap(){
     `<button class="btn" data-act="lvGoals">목표·배지 보기</button><button class="btn primary" data-act="close">닫기</button>`);
   const cur = document.querySelector(".lvm-tier.now"); if (cur) cur.scrollIntoView({block:"center"});
 }
+function openBadge(k){
+  const b = BADGES.find(x => x.k === k); if (!b) return;
+  const got = S.badges[b.k], n = Math.min(b.goal, b.n(S) || 0);
+  sheet(b.name, `<div class="bdg-hero ${got ? "" : "locked"}">${tile(b.tile, b.icon, 84, 38).replace('class="qicon"', 'class="qicon medal"')}<b>${got ? "받은 배지예요" : "아직 받지 못했어요"}</b>${got && typeof got === "number" && got > 1e9 ? `<span class="xs muted">${new Date(got).getMonth() + 1}월 ${new Date(got).getDate()}일에 받았어요</span>` : ""}</div>
+    <div class="card stack" style="gap:8px"><span class="small muted">받는 방법</span><b>${b.how}</b>${b.goal > 1 || !got ? `<div class="row" style="gap:10px"><span class="qbar" style="flex:1"><span style="width:${n / b.goal * 100}%"></span></span><span class="small mono">${n}/${b.goal}</span></div>` : ""}</div>`,
+    `<button class="btn primary block" data-act="badgeGo" data-k="${b.k}">${got ? "한 번 더 하기" : b.go}</button>`);
+}
+function badgeGo(k){
+  const recs = () => recommendations(), byType = t => recs().find(x => x.type === t && !S.done[x.k]) || recs().find(x => x.type === t);
+  closeSheet();
+  if (k === "firstCommute") return openCommute();
+  if (k === "reflect3") return openReflect();
+  if (k === "used3") return setTab("exprs");
+  const r = byType({mail:"email", call:"call", travel:"plan"}[k]);
+  if (r) return A.runTask({dataset:{k:r.k}});
+  setTab(k === "travel" ? "calendar" : "tasks");
+}
 function vToday(){
   const now = new Date();
   const greet = dailyGreet(now);
@@ -2367,7 +2389,7 @@ function vGoals(){
   <div class="row between"><h1>목표</h1><button class="btn sm brand" data-act="newGoal">${ic("plus", 20)} 새 목표</button></div>
   <div class="card"><div class="lvl">${mascot(60)}<div class="stack" style="flex:1;gap:6px"><div class="row" style="gap:6px;flex-wrap:wrap">${lvTitle(L)}</div><div class="xpbar"><span style="width:${(L.ready ? 1 : L.lvPct) * 100}%"></span></div>${lvNextLine(L, "xs muted")}<span class="xs muted">실제로 써 본 표현은 +20 XP</span></div></div></div>
   <div class="card"><div class="row between"><h2>배지</h2><span class="small muted">${Object.keys(S.badges).length}/${BADGES.length}</span></div>
-    <div class="badges">${BADGES.map(b => `<div class="badge ${S.badges[b.k] ? "" : "locked"}">${tile(b.tile, b.icon, 56, 26).replace('class="qicon"', 'class="qicon medal"')}<span>${b.name}</span></div>`).join("")}</div></div>
+    <div class="badges">${BADGES.map(b => `<button class="badge ${S.badges[b.k] ? "" : "locked"}" data-act="badge" data-k="${b.k}">${tile(b.tile, b.icon, 56, 26).replace('class="qicon"', 'class="qicon medal"')}<span>${b.name}</span></button>`).join("")}</div></div>
   <div class="card">
     <div class="row" style="gap:16px">
       <svg class="ring-svg" width="76" height="76" viewBox="0 0 76 76" aria-label="이번 주 ${w.done}/${tgt}회"><circle cx="38" cy="38" r="30" fill="none" stroke="var(--bg)" stroke-width="8"/><circle cx="38" cy="38" r="30" fill="none" stroke="var(--brand)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}" transform="rotate(-90 38 38)"/><text x="38" y="43" text-anchor="middle" font-family="Noto Sans KR, sans-serif" font-size="16" font-weight="700" fill="var(--ink)">${w.done}/${tgt}</text></svg>
@@ -3467,6 +3489,8 @@ const A = {
   cmOffAdd: () => { const v = $("#cmOffIn").value; if (!v) return toast("날짜를 골라 주세요"); if (!S.cm.off.includes(v)) S.cm.off.push(v); save(); render(); openCmSet(); },
   cmOffDel: t => { S.cm.off = S.cm.off.filter(x => x !== t.dataset.v); save(); render(); openCmSet(); },
   lvMap: () => openLvMap(),
+  badge: t => openBadge(t.dataset.k),
+  badgeGo: t => badgeGo(t.dataset.k),
   lvGoals: () => { closeSheet(); setTab("goals"); },
   close: () => { if (SR && CMOPEN) { SR = null; renderCommute(); return; } closeSheet(); },
   commute: () => openCommute(),
