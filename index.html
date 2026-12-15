@@ -2547,6 +2547,17 @@ function vCalendar(){
   `;
 }
 
+function phoneCard(){
+  return `<div class="card">
+    <div class="row between"><h2>AI 전화영어</h2><span class="chip">${S.phone.days.join("·")} ${S.phone.time}</span></div>
+    <p class="small muted">정한 시간에 전화가 와요. 캘린더 일정과 겹치면 규칙에 따라 시간을 옮겨요.</p>
+    ${(() => { const n = callPlan(8)[0]; return n ? `<div class="callnext">${ic("phone", 18)}<div class="stack" style="gap:2px;flex:1"><b class="small">다음 전화 ${relDay(n.base)} ${n.skip ? "쉼" : fmtTime(n.time)}</b>${n.moved || n.skip ? `<span class="xs muted">${n.moved ? `${fmtTime(n.base)} → ${fmtTime(n.time)} · ` : ""}${esc(n.reason)}</span>` : `<span class="xs muted">겹치는 일정 없음</span>`}</div><button class="btn sm ghost" data-act="calRules">규칙</button></div>` : ""; })()}
+    <div class="field"><label>요일</label><div class="row wrap" style="gap:6px">${["월","화","수","목","금"].map(d => `<button class="toggle" data-act="phoneDay" data-d="${d}" aria-pressed="${S.phone.days.includes(d)}">${d}</button>`).join("")}</div></div>
+    <div class="row"><div class="field" style="flex:1"><label for="phTime">시각</label><input class="input mono" type="time" id="phTime" value="${S.phone.time}" data-change="phTime"></div>
+      <div class="field" style="flex:1"><label for="phLen">길이</label><select class="input" id="phLen" data-change="phLen">${[3,5,10].map(n => `<option value="${n}" ${S.phone.len === n ? "selected" : ""}>${n}분</option>`).join("")}</select></div></div>
+    <button class="btn brand" data-act="ringNow">${ic("phone", 20)} 지금 전화 받아보기 (시연)</button>
+  </div>`;
+}
 function rulesCard(){
   const R = S.rules;
   const row = (k, t, sub, extra) => `<div class="rule"><div class="stack" style="gap:2px;flex:1;min-width:0"><b class="small">${t}</b><span class="xs muted">${sub}</span>${R[k] && extra ? extra : ""}</div><button class="switch" role="switch" aria-checked="${!!R[k]}" aria-label="${t}" data-act="rule" data-r="${k}"><i></i></button></div>`;
@@ -2586,15 +2597,6 @@ function vTasks(){
   <p class="small muted">다가오는 일정을 보고 골랐어요. 메일·전화 상대 역할은 AI가 맡아요.</p>
   <div class="card"><div class="row between"><h2>업무</h2><span class="chip brand">${work.length}개</span></div><div class="list">${work.map(taskCard).join("") || `<p class="small muted">학습 대상 업무 일정이 없어요.</p>`}</div></div>
   <div class="card"><div class="row between"><h2>연차·여행</h2><span class="chip accent">${travel.length}개</span></div><div class="list">${travel.map(taskCard).join("") || `<p class="small muted">캘린더에 연차나 여행 일정을 넣으면 숙박 예약·식당 주문 같은 과제를 추천해요.</p>`}</div></div>
-  <div class="card">
-    <div class="row between"><h2>AI 전화영어</h2><span class="chip">${S.phone.days.join("·")} ${S.phone.time}</span></div>
-    <p class="small muted">정한 시간에 전화가 와요. 캘린더 일정과 겹치면 규칙에 따라 시간을 옮겨요.</p>
-    ${(() => { const n = callPlan(8)[0]; return n ? `<div class="callnext">${ic("phone", 18)}<div class="stack" style="gap:2px;flex:1"><b class="small">다음 전화 ${relDay(n.base)} ${n.skip ? "쉼" : fmtTime(n.time)}</b>${n.moved || n.skip ? `<span class="xs muted">${n.moved ? `${fmtTime(n.base)} → ${fmtTime(n.time)} · ` : ""}${esc(n.reason)}</span>` : `<span class="xs muted">겹치는 일정 없음</span>`}</div><button class="btn sm ghost" data-act="calRules">규칙</button></div>` : ""; })()}
-    <div class="field"><label>요일</label><div class="row wrap" style="gap:6px">${["월","화","수","목","금"].map(d => `<button class="toggle" data-act="phoneDay" data-d="${d}" aria-pressed="${S.phone.days.includes(d)}">${d}</button>`).join("")}</div></div>
-    <div class="row"><div class="field" style="flex:1"><label for="phTime">시각</label><input class="input mono" type="time" id="phTime" value="${S.phone.time}" data-change="phTime"></div>
-      <div class="field" style="flex:1"><label for="phLen">길이</label><select class="input" id="phLen" data-change="phLen">${[3,5,10].map(n => `<option value="${n}" ${S.phone.len === n ? "selected" : ""}>${n}분</option>`).join("")}</select></div></div>
-    <button class="btn brand" data-act="ringNow">${ic("phone", 20)} 지금 전화 받아보기 (시연)</button>
-  </div>
   <div class="card">
     <div class="row between"><h2>AI 프리토킹</h2><span class="chip">자동차 · 퇴근 후</span></div>
     <p class="small muted">운전 중엔 화면 없이 음성으로만 대화해요.</p>
@@ -3184,6 +3186,7 @@ function openSettings(){
 
     <button class="res" data-act="cmSet"><span class="res-ic">${ic("bus", 20)}</span><span class="res-t"><b>출퇴근 시간·휴무</b><span class="muted small">출근 ${S.cm.inS}–${S.cm.inE} · 퇴근 ${S.cm.outS}–${S.cm.outE}</span></span>${ic("chev", 20)}</button>
     <div id="gcalSet">${gcalCard()}</div>
+    <div id="phoneSet">${phoneCard()}</div>
     <div id="calRules">${rulesCard()}</div>
     <div class="card"><h3>연동</h3>
       <div class="row between small"><span>${ic("cal", 20)} Google 캘린더</span><span class="chip ${/ready/.test(GC.state) ? "ok" : ""}">${/ready/.test(GC.state) ? "연결됨" : "연결 안 됨"}</span></div>
@@ -3908,7 +3911,7 @@ const A = {
   cvSend: () => cvSend(),
   cvEnd: () => cvEnd(),
   saveCvfb: () => { CVFB.forEach(x => addExpr(x.en, x.ko, "AI 대화 피드백", true)); toast("표현을 저장했어요."); closeSheet(); },
-  phoneDay: t => { const d = t.dataset.d; S.phone.days = S.phone.days.includes(d) ? S.phone.days.filter(x => x !== d) : [...S.phone.days, d].sort((a, b) => DOW.indexOf(a) - DOW.indexOf(b)); save(); render(); },
+  phoneDay: t => { const d = t.dataset.d; S.phone.days = S.phone.days.includes(d) ? S.phone.days.filter(x => x !== d) : [...S.phone.days, d].sort((a, b) => DOW.indexOf(a) - DOW.indexOf(b)); save(); render(); refreshSet(); },
   toggleTarget: t => { const e = evById(t.dataset.id); e.target = !e.target; save(); render(); },
   confirmKind: t => { const e = evById(t.dataset.id); if (t.dataset.v === "1") { e.confirmed = true; e.target = true; if (e.kind === "travel") { save(); openTravelPlan(e.id); return; } } else { e.kind = "work"; e.target = false; e.confirmed = true; } save(); render(); },
   goalFromEvent: t => openNewGoal(t.dataset.id),
@@ -3955,7 +3958,7 @@ document.addEventListener("change", e => {
   const k = e.target.dataset.change; if (!k) return;
   if (k === "phTime") { S.phone.time = e.target.value; save(); }
   if (k === "phLen") { S.phone.len = +e.target.value; save(); }
-  if (k === "phTime" || k === "phLen") render();
+  if (k === "phTime" || k === "phLen") { render(); refreshSet(); }
   if (k === "rBuf") { S.rules.buffer = +e.target.value; save(); render(); refreshSet(); }
   if (k === "cmT") { const v = e.target.value; if (v) { S.cm[e.target.dataset.k] = v; save(); render(); } }
   if (k === "rWs" || k === "rWe") { const v = e.target.value; if (v) { S.rules[k === "rWs" ? "workStart" : "workEnd"] = v; save(); render(); refreshSet(); } }
