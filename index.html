@@ -942,7 +942,9 @@ h1.greet{font-size:25px;line-height:1.3}
 .quest{grid-template-columns:44px 1fr auto;font-size:15.5px;padding:10px 0}
 .rankb{font-size:11.5px;padding:3px 7px;position:absolute;top:12px;right:12px}
 .rec{position:relative}
-.rec:has(.rankb) .evtitle{padding-right:78px;display:block}
+.rthumb{position:relative;flex:none;align-self:flex-start}
+.rankdot{position:absolute;left:-6px;bottom:-6px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:800;background:#fff;color:var(--ink);border:2px solid var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.rankdot.first{background:var(--brand);color:#fff;border-color:#fff}
 </style>
 </head>
 <body>
@@ -2547,7 +2549,7 @@ function vToday(){
   const plan = recommendations().find(x => x.type === "plan");
   if (plan) recs.push({p:50, act:"runTask", k:plan.k, th:"trip", title:plan.title, min:plan.min || 10, style:"여행 준비", tw:`${dLabel(plan.ev.start)} ${plan.ev.title.replace(/^연차\s*·\s*/, "")}`, why:"여행에서 쓸 과제를 날짜별로 나눠 받아요"});
   recs.sort((x, y) => x.p - y.p);
-  const recBtn = (r, i) => `<button class="rec ranked" data-act="${r.act}" ${r.f ? `data-f="${r.f}"` : ""} ${r.ev !== undefined ? `data-ev="${r.ev}"` : ""} ${r.k ? `data-k="${r.k}"` : ""} ${r.u ? `data-u="${r.u}"` : ""}>${thumb(r.th)}<span class="stack" style="gap:3px;flex:1;text-align:left;min-width:0"><b class="evtitle">${esc(r.title)}</b><span class="rec-meta">${ic("clock", 14)} ${r.min}분 · ${esc(r.style)}</span>${r.tw ? `<span class="rec-when">${ic(r.twi || "cal", 14)}<span>${esc(r.tw)}</span></span>` : ""}<span class="rec-sub">${esc(r.why)}</span></span><em class="rankb ${i === 0 ? "first" : ""}">${i === 0 ? "추천 1순위" : i + 1 + "순위"}</em></button>`;
+  const recBtn = (r, i) => `<button class="rec ranked" data-act="${r.act}" ${r.f ? `data-f="${r.f}"` : ""} ${r.ev !== undefined ? `data-ev="${r.ev}"` : ""} ${r.k ? `data-k="${r.k}"` : ""} ${r.u ? `data-u="${r.u}"` : ""}><span class="rthumb">${thumb(r.th)}<i class="rankdot ${i === 0 ? "first" : ""}" aria-label="추천 ${i + 1}순위">${i + 1}</i></span><span class="stack" style="gap:3px;flex:1;text-align:left;min-width:0"><b class="evtitle">${esc(r.title)}</b><span class="rec-meta">${ic("clock", 14)} ${r.min}분 · ${esc(r.style)}</span>${r.tw ? `<span class="rec-when">${ic(r.twi || "cal", 14)}<span>${esc(r.tw)}</span></span>` : ""}<span class="rec-sub">${esc(r.why)}</span></span></button>`;
   return `
   <div class="stack" style="gap:2px"><span class="today-line"><span class="muted">${fmtDay(now)}</span><b class="nowclock" id="nowClock">${nowClk(now)}</b></span><h1 class="greet">${greet}<br><span class="gname">${esc(S.profile.name)}님</span></h1></div>
   <div class="card dash">
