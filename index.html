@@ -1526,11 +1526,11 @@ function kakaoTransitToRoutes(d, f, t, fp, tp){
     const proj = geoBox(all);
     steps.forEach((st, i) => {
       const min = Math.max(1, Math.round((st.sec || 0) / 60)), path = (st.path && st.path.length > 1) ? st.path : null;
-      const gm = String(st.guidance || "").match(/\(([^>]+?)\s*>\s*([^)]+?)\)/);
-      const from0 = gm ? gm[1].trim() : (st.stops && st.stops[0]) || "", to0 = gm ? gm[2].trim() : (st.stops && st.stops[st.stops.length - 1]) || "";
+      const gs = String(st.guidance || ""), gi = gs.indexOf("("), gp = gi >= 0 ? gs.slice(gi + 1).replace(/\)\s*$/, "").split(" > ") : [];
+      const from0 = (gp[0] || (st.stops && st.stops[0]) || "").trim(), to0 = (gp[1] || (st.stops && st.stops[st.stops.length - 1]) || "").trim();
       if (st.type === "WALKING") { if (!st.sec) return;
         const prev = segs[segs.length - 1], next = steps[i + 1];
-        const nm = next && (String(next.guidance || "").match(/\(([^>]+?)\s*>/) || [])[1];
+        const ng = next ? String(next.guidance || "") : "", nm = ng.indexOf("(") >= 0 ? ng.slice(ng.indexOf("(") + 1).split(" > ")[0] : "";
         const geo = path || [i === 0 ? fp : (prev && prev.geo ? prev.geo[prev.geo.length - 1] : fp), i === steps.length - 1 ? tp : fp];
         segs.push({type:"walk", line:"walk", label:"걷기", min, from:i === 0 ? f.name : (prev ? prev.to : f.name), to:i === steps.length - 1 ? t.name : (nm ? nm.trim() : "환승"), geo, pts:geo.map(proj)}); return; }
       const v = (st.vehicles || [])[0] || {}, geo = path || [fp, tp];
@@ -1539,6 +1539,10 @@ function kakaoTransitToRoutes(d, f, t, fp, tp){
       else { const k = "kb" + (v.type || "bus"); if (!LINE[k]) LINE[k] = {c:KBUS(v.type), n:(v.type || "") + "버스"};
         segs.push({type:"bus", line:k, label:(v.name || "버스") + "번 버스", min, from:from0, to:to0, dir:to0 + " 방면", stops:(st.stops || []).slice(1), geo, pts:geo.map(proj)}); }
     });
+    const hav = (a, b) => { const R = 6371e3, r1 = a[0] * Math.PI / 180, r2 = b[0] * Math.PI / 180, dl = (b[1] - a[1]) * Math.PI / 180, dp = r2 - r1; return 2 * R * Math.asin(Math.sqrt(Math.sin(dp / 2) ** 2 + Math.cos(r1) * Math.cos(r2) * Math.sin(dl / 2) ** 2)); };
+    const ride = segs.filter(x => x.type !== "walk");
+    if (ride.length && segs[0].type !== "walk") { const a = fp, b = ride[0].geo[0], m = Math.max(1, Math.round(hav(a, b) * 1.3 / 70)); segs.unshift({type:"walk", line:"walk", label:"걷기", min:m, from:f.name, to:ride[0].from + (ride[0].type === "subway" ? "역" : " 정류장"), geo:[a, b], pts:[proj(a), proj(b)]}); }
+    if (ride.length && segs[segs.length - 1].type !== "walk") { const lr = ride[ride.length - 1], a = lr.geo[lr.geo.length - 1], b = tp, m = Math.max(1, Math.round(hav(a, b) * 1.3 / 70)); segs.push({type:"walk", line:"walk", label:"걷기", min:m, from:lr.to + (lr.type === "subway" ? "역" : " 정류장"), to:t.name, geo:[a, b], pts:[proj(a), proj(b)]}); }
     return {segs, transfers:r.transfers || 0, total:Math.round((r.sec || 0) / 60), tag:r.type === "SUBWAY" ? "지하철" : r.type === "BUS" ? "버스" : "지하철+버스", fare:r.fare && r.fare.value, src:"kakao"};
   };
   const A0 = rs[0], B0 = rs.find(x => x.type !== A0.type) || rs[1];
