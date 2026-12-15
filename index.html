@@ -996,6 +996,15 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:42px;backgrou
 .cm-tab .cm-dot{width:76px;height:76px;margin-top:-40px;gap:1px;align-content:center;grid-auto-rows:min-content}
 .cm-tab .cm-dot b{font-size:13.5px;font-weight:800;line-height:1;color:inherit}
 .cm-tab{padding-bottom:4px}
+.cm-dot{position:relative;overflow:hidden}
+.cm-dot.sky-day{background:linear-gradient(180deg,#3FA4FF 0%,#8ED0FF 100%)}
+.cm-dot.sky-noon{background:linear-gradient(180deg,#2F7CF6 0%,#5AA9FF 100%)}
+.cm-dot.sky-dusk{background:linear-gradient(180deg,#FF8A3D 0%,#FFB65C 100%);box-shadow:0 6px 16px rgba(255,138,61,.4)!important}
+.cm-dot.sky-night{background:linear-gradient(180deg,#141B45 0%,#2E3A86 100%);box-shadow:0 6px 16px rgba(30,40,110,.45)!important}
+.cm-dot.sky-day::before{content:"";position:absolute;left:10px;top:12px;width:16px;height:6px;border-radius:6px;background:#fff;opacity:.7;box-shadow:34px 6px 0 -1px rgba(255,255,255,.6)}
+.cm-dot.sky-dusk::before{content:"";position:absolute;right:9px;top:10px;width:13px;height:13px;border-radius:50%;background:#FFE58A;opacity:.9}
+.sky-stars{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 22% 24%,#fff 0 1px,transparent 1.6px),radial-gradient(circle at 74% 18%,#fff 0 1.2px,transparent 1.8px),radial-gradient(circle at 84% 46%,#fff 0 .8px,transparent 1.4px),radial-gradient(circle at 14% 52%,#fff 0 .8px,transparent 1.4px);opacity:.85}
+.cm-dot svg,.cm-dot b{position:relative;z-index:1}
 </style>
 </head>
 <body>
@@ -2536,10 +2545,16 @@ function dailyGreet(now){
   return list[(day + (after ? 3 : 0)) % list.length];
 }
 const nowClk = d => { const h = d.getHours(), m = d.getMinutes(); return (h < 12 ? "오전 " : "오후 ") + ((h % 12) || 12) + ":" + pad(m); };
+/* commute button sky: morning sky, late-afternoon sunset, night with headlights on */
+function skyPhase(d = new Date()){ const h = d.getHours() + d.getMinutes() / 60; return h >= 5 && h < 11 ? "day" : h >= 11 && h < 15 ? "noon" : h >= 15 && h < 18.5 ? "dusk" : "night"; }
+function skyBus(ph){
+  const night = ph === "night";
+  return `<svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="4" width="20" height="20" rx="5" fill="#fff"/><rect x="9" y="7.5" width="14" height="7" rx="1.8" fill="${night ? "#FFD54A" : ph === "dusk" ? "#FFE3C2" : "#BFE3FF"}"/><path d="M16 7.5v7" stroke="#fff" stroke-width="1.4"/>${night ? `<circle cx="11" cy="19" r="4.2" fill="#FFE27A" opacity=".35"/><circle cx="21" cy="19" r="4.2" fill="#FFE27A" opacity=".35"/>` : ""}<circle cx="11" cy="19" r="1.9" fill="${night ? "#FFE27A" : "#C9D3DF"}"/><circle cx="21" cy="19" r="1.9" fill="${night ? "#FFE27A" : "#C9D3DF"}"/><path d="M9.5 24v2.5M22.5 24v2.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+}
 function cmTabBtn(){
   const D = cmDir(), car = S.commute.mode === "car";
   const lbl = D.off ? (D.leave ? "연차" : "휴무") : D.am ? "출근" : "퇴근";
-  return `<button class="cm-tab ${D.off ? "off" : D.win ? "live" : ""}" data-act="cmTab" aria-label="${D.off ? lbl : lbl + " 경로 열기"}"><span class="cm-dot">${ic(D.off ? "sun" : car ? "car" : "bus", 26)}<b>${lbl}</b></span></button>`;
+  return `<button class="cm-tab ${D.off ? "off" : D.win ? "live" : ""}" data-act="cmTab" aria-label="${D.off ? lbl : lbl + " 경로 열기"}">${(() => { const ph = skyPhase(); return `<span class="cm-dot sky-${D.off ? "off" : ph}">${D.off ? ic("sun", 26) : car ? ic("car", 26) : skyBus(ph)}${ph === "night" && !D.off ? `<i class="sky-stars"></i>` : ""}<b>${lbl}</b></span>`; })()}</button>`;
 }
 function cmTabTap(){
   const D = cmDir();
