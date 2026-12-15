@@ -2353,7 +2353,32 @@ function liveLockReason(){
   if (st && st.ok && st.left === 0) return `전체 ${LIVE_LIMIT}회가 모두 사용됐어요`;
   return "";
 }
+/* real Kakao route → live drop-off path: stops placed along the route line, so GPS can tell how many stops are left */
+const routeIsReal = r => !!(r && r.segs && r.segs.some(x => x.type !== "walk" && x.geo && x.geo.length > 2));
+function segsToLivePath(r){
+  const ll = g => ({x:g[1], y:g[0]});
+  const along = (geo, n) => {
+    const pts = geo.map(ll), cum = [0];
+    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + geoDist(pts[i - 1], pts[i]));
+    const L = cum[cum.length - 1] || 1;
+    return Array.from({length:n}, (_, k) => { const d = L * k / Math.max(1, n - 1); let j = 1; while (j < cum.length - 1 && cum[j] < d) j++; const a = pts[j - 1], b = pts[j], seg = (cum[j] - cum[j - 1]) || 1, f = Math.min(1, Math.max(0, (d - cum[j - 1]) / seg)); return {x:a.x + (b.x - a.x) * f, y:a.y + (b.y - a.y) * f}; });
+  };
+  const sub = r.segs.map(s => {
+    const g = s.geo && s.geo.length ? s.geo : null, a = g ? ll(g[0]) : null, b = g ? ll(g[g.length - 1]) : null;
+    if (s.type === "walk") return {trafficType:3, sectionTime:s.min, distance:g ? Math.round(geoDist(a, b) * 1.2) : 0, startX:a && a.x, startY:a && a.y, endX:b && b.x, endY:b && b.y};
+    const names = [s.from, ...(s.stops || [])]; if (names[names.length - 1] !== s.to) names.push(s.to);
+    const pos = along(g || [], names.length);
+    return {trafficType:s.type === "subway" ? 1 : 2, sectionTime:s.min, stationCount:names.length - 1, lane:[s.type === "subway" ? {name:s.label} : {busNo:String(s.label).replace(/번 버스$/, "")}], startName:s.from, endName:s.to, way:s.dir || "", passStopList:{stations:names.map((n, i) => ({stationName:n, ...pos[i]}))}};
+  });
+  return {kakao:true, info:{totalTime:r.min}, subPath:sub.filter(x => x.trafficType !== 3 || x.startX != null)};
+}
 function alertModeRow(){
+  if (routeIsReal(curRoute())) { const gps = S.alertGps !== false;
+    return `<div class="alertmode">
+    <span class="small muted">하차 알림</span>
+    <div class="seg-picker two" role="group" aria-label="알림 기준"><button data-act="alertMode" data-m="time" aria-pressed="${!gps}">예상 시간</button><button data-act="alertMode" data-m="gps" aria-pressed="${gps}">실시간 위치</button></div>
+    <span class="xs muted">${gps ? "고른 경로를 따라 GPS로 위치를 확인해 두 정거장 전, 다음 정거장, 지금 내릴 때 소리·진동·알림으로 알려 줘요." : "출발 시각부터 걸리는 시간으로 내릴 때를 알려 줘요."}</span>
+  </div>`; }
   const lock = liveLockReason(), st = LIVE_STATUS, gps = S.alertGps && !lock;
   return `<div class="alertmode">
     <span class="small muted">알림 기준</span>
@@ -4253,9 +4278,13 @@ const A = {
   useRecent: t => { const morning = isAm(), r = S.recentRoutes[+t.dataset.i]; S.commute.fromId = morning ? r.from : r.to; S.commute.toId = morning ? r.to : r.from; save(); renderCommute(); },
   depart: () => { const r = curRoute(); if (!r) { openCommute(); return; } CMOPEN = false;
     try { if ("speechSynthesis" in window) { speechSynthesis.resume(); loadVoices(); } } catch(e){}
-    const useGps = S.alerts !== false && S.alertGps && S.commute.mode !== "car" && !liveLockReason(); let tokP = null;
+    const realGps = S.alerts !== false && S.alertGps !== false && S.commute.mode !== "car" && routeIsReal(r) && "geolocation" in navigator;
+    const useGps = !realGps && S.alerts !== false && S.alertGps && S.commute.mode !== "car" && !liveLockReason(); let tokP = null;
     if (useGps) tokP = idToken().catch(e => { toast(e.message); return null; });
-    setTimeout(() => { if (P && useGps && tokP) liveRealBg(tokP); else if (P) autoListen(); }, 0);
+    if (realGps && "Notification" in window && Notification.permission === "default") { try { Notification.requestPermission().catch(() => {}); } catch(e){} }
+    setTimeout(() => {
+      if (P && realGps) { P.auto = false; P.gps = true; if (LN && LN.watch != null) liveStop(true); LN = {step:"setup", results:[], paths:[], fromResults:[], bg:true, to:{name:(r.segs[r.segs.length - 1] || {}).to || "도착지"}, fromName:"출발지"}; liveBegin(segsToLivePath(r)); toast("실시간 위치로 하차를 알려 드릴게요."); autoListen(); }
+      else if (P && useGps && tokP) liveRealBg(tokP); else if (P) autoListen(); }, 0);
     { const f = S.commute.fromId, t = S.commute.toId, m = isAm(); const pair = m ? {from:f, to:t} : {from:t, to:f}; S.recentRoutes = [pair, ...(S.recentRoutes || []).filter(x => !(x.from === pair.from && x.to === pair.to))].slice(0, 3); save(); } const ev = focusEvent(); const pos = S.commute.mode === "car" ? "car" : S.commute.posture; startPlayer(r.segs.map((s, i) => { const fm = fmtFor(s, pos, i); return {...s, forceF:fm.f, forceName:fm.name}; }), ev && ev.id, (isAm() ? "출근길" : "퇴근길") + " 학습"); },
   resume: () => { const R = S.resume; startPlayer(R.segs, R.ev, R.label.split(" · ")[0]); P.i = Math.min(R.i, R.segs.length - 1); renderPlayer(); },
   pack: t => openPack(t.dataset.ev),
