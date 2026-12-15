@@ -881,8 +881,10 @@ nav.tabs button{font-size:12.5px}
 .rank{font-style:normal;flex:0 0 auto;min-width:22px;height:22px;border-radius:7px;background:var(--bg);color:var(--muted);font-size:13px;font-weight:800;display:grid;place-items:center;margin-top:1px}
 .rank.first{background:var(--brand);color:#fff}
 .rec-meta{display:inline-flex;align-items:center;gap:4px;font-size:14px;color:var(--muted)}
-.rec.ranked .rec-why{font-size:14px;font-weight:500;color:var(--ink);background:var(--brand-soft);border-radius:10px;padding:7px 9px;margin-top:4px;line-height:1.45}
-.rec.ranked .rec-why b{color:var(--brand-text);font-weight:700;margin-right:4px}
+.rec-when{align-self:flex-start;max-width:100%;display:inline-flex;align-items:center;gap:5px;font-size:13.5px;font-weight:700;color:var(--brand-text);background:var(--brand-soft);border-radius:8px;padding:5px 8px;margin-top:4px}
+.rec-when span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rec-when svg{flex:0 0 auto}
+.rec-sub{font-size:14px;color:var(--muted);line-height:1.45}
 .taskc{display:flex;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
 .taskc:first-child{border-top:0}
 .taskc.done{opacity:.6}
@@ -2365,6 +2367,7 @@ function badgeGo(k){
   if (r) return A.runTask({dataset:{k:r.k}});
   setTab(k === "travel" ? "calendar" : "tasks");
 }
+const evShort = t => { t = String(t || "").replace(/^연차\s*·\s*/, ""); const a = t.split(/\s+with\s+|\s+-\s+|\s*\(/i)[0].trim(); return a.length > 16 ? a.slice(0, 15) + "…" : a; };
 function vToday(){
   const now = new Date();
   const greet = dailyGreet(now);
@@ -2373,20 +2376,21 @@ function vToday(){
   const qs = questList(), qn = qs.filter(x => x.prog >= 1).length, qd = Q();
   /* ranked recommendations: 1) title 2) time + style 3) why — ordered by how soon it pays off */
   const recs = [];
-  const evQ = ev ? `‘${ev.title}’` : "", when = ev ? `${relDay(ev.start)}${ev.allDay ? "" : " " + fmtTime(ev.start)}` : "";
+  const evQ = ev ? `‘${ev.title}’` : "", evN = ev ? evShort(ev.title) : "", when = ev ? `${relDay(ev.start)}${ev.allDay ? "" : " " + fmtTime(ev.start)}` : "";
   const hard = S.exprs.filter(x => x.review).length;
-  if (ev) recs.push({p:10, act:"practice", f:"podcast", ev:ev.id, th:"audio", badge:"7분", title:pack.title + " 대화 듣기", min:7, style:"이어폰으로 듣기", why:`${when} ${evQ} 준비 · 화면 없이 서서 가도 들을 수 있어요`});
+  if (ev) recs.push({p:10, act:"practice", f:"podcast", ev:ev.id, th:"audio", badge:"7분", title:pack.title + " 대화 듣기", min:7, style:"이어폰으로 듣기", tw:`${when} ${evN} 전`, why:"회의에서 바로 쓸 대화를 귀로 먼저 익혀요"});
   const task = recommendations().find(x => !S.done[x.k] && x.type !== "plan");
   const tStyle = {call:"AI와 통화 연습", email:"AI 상대에게 메일 쓰기", chat:"AI와 대화 연습", cards:"표현 카드", pack:"표현 묶음", review:"복습"};
   if (task) recs.push({p:task.ev || ev ? 20 : 45, act:"runTask", k:task.k, th:thumbOf(task.type), badge:(task.min || 5) + "분", title:task.title, min:task.min || 5, style:tStyle[task.type] || "실전 과제",
-    why:task.type === "call" ? (ev ? `${when} ${evQ} 전에 첫마디를 직접 말해 봐요` : "들은 표현을 직접 말해 보는 단계예요") : task.type === "email" ? `${ev ? evQ + " 관련 메일을 " : "업무 메일을 "}써 보고 답장으로 피드백 받아요` : task.why});
+    tw:task.ev ? (task.scen === "followup" ? `${relDay(task.ev.start)} 회의 직후` : `${task.ev.allDay ? dLabel(task.ev.start) : relDay(task.ev.start) + " " + fmtTime(task.ev.start)} ${evShort(task.ev.title)} 전`) : "",
+    why:task.type === "call" ? "첫마디를 직접 말해 보며 입에 붙여요" : task.type === "email" ? "회의에서 정한 내용을 메일로 정리해요" : task.why});
   const uid0 = ev && ev.kind === "travel" ? "hotel" : "meeting", uu = UNITS[uid0], upr = unitProg(uid0);
-  if (!upr.done) recs.push({p:30, act:"unit", u:uid0, th:"video", badge:uu.mins + "분", title:"영상 유닛 · " + uu.title, min:uu.mins, style:`영상 6단계${upr.step ? " · " + (upr.step + 1) + "단계부터" : ""}`, why:ev ? `${evQ} 장면을 미리 보고 따라 말해요 · 앉아서 갈 때 좋아요` : "실제 업무 장면을 보고 따라 말해요"});
-  recs.push({p:hard >= 3 ? 15 : 40, act:"practice", f:"cards", ev:ev ? ev.id : "", th:"cards", badge:"2분", title:"표현 카드 5장", min:2, style:"카드 넘기기", why:hard ? `헷갈린 표현 ${hard}개 복습 · 두 정거장이면 끝나요` : "오늘 표현 미리 보기 · 짧은 구간에 딱"});
+  if (!upr.done) recs.push({p:30, act:"unit", u:uid0, th:"video", badge:uu.mins + "분", title:"영상 유닛 · " + uu.title, min:uu.mins, style:`영상 6단계${upr.step ? " · " + (upr.step + 1) + "단계부터" : ""}`, tw:ev ? `${when} ${evN} 전` : "", why:"실제 회의 장면을 보고 따라 말해요"});
+  recs.push({p:hard >= 3 ? 15 : 40, act:"practice", f:"cards", ev:ev ? ev.id : "", th:"cards", badge:"2분", title:"표현 카드 5장", min:2, style:"카드 넘기기", tw:"환승 사이 2분이면 끝나요", twi:"clock", why:hard ? `헷갈렸던 표현 ${hard}개를 다시 봐요` : "오늘 배울 표현을 미리 훑어봐요"});
   const plan = recommendations().find(x => x.type === "plan");
-  if (plan) recs.push({p:50, act:"runTask", k:plan.k, th:"trip", title:plan.title, min:plan.min || 10, style:"여행 준비", why:plan.why});
+  if (plan) recs.push({p:50, act:"runTask", k:plan.k, th:"trip", title:plan.title, min:plan.min || 10, style:"여행 준비", tw:`${dLabel(plan.ev.start)} ${plan.ev.title.replace(/^연차\s*·\s*/, "")}`, why:"여행에서 쓸 과제를 날짜별로 나눠 받아요"});
   recs.sort((x, y) => x.p - y.p);
-  const recBtn = (r, i) => `<button class="rec ranked" data-act="${r.act}" ${r.f ? `data-f="${r.f}"` : ""} ${r.ev !== undefined ? `data-ev="${r.ev}"` : ""} ${r.k ? `data-k="${r.k}"` : ""} ${r.u ? `data-u="${r.u}"` : ""}>${thumb(r.th)}<span class="stack" style="gap:3px;flex:1;text-align:left;min-width:0"><span class="rec-top"><em class="rank ${i === 0 ? "first" : ""}">${i + 1}</em><b class="evtitle">${esc(r.title)}</b></span><span class="rec-meta">${ic("clock", 14)} ${r.min}분 · ${esc(r.style)}</span><span class="rec-why"><b>추천 이유</b> ${esc(r.why)}</span></span>${ic("chev", 22)}</button>`;
+  const recBtn = (r, i) => `<button class="rec ranked" data-act="${r.act}" ${r.f ? `data-f="${r.f}"` : ""} ${r.ev !== undefined ? `data-ev="${r.ev}"` : ""} ${r.k ? `data-k="${r.k}"` : ""} ${r.u ? `data-u="${r.u}"` : ""}>${thumb(r.th)}<span class="stack" style="gap:3px;flex:1;text-align:left;min-width:0"><span class="rec-top"><em class="rank ${i === 0 ? "first" : ""}">${i + 1}</em><b class="evtitle">${esc(r.title)}</b></span><span class="rec-meta">${ic("clock", 14)} ${r.min}분 · ${esc(r.style)}</span>${r.tw ? `<span class="rec-when">${ic(r.twi || "cal", 14)}<span>${esc(r.tw)}</span></span>` : ""}<span class="rec-sub">${esc(r.why)}</span></span>${ic("chev", 22)}</button>`;
   return `
   <div class="stack" style="gap:2px"><span class="today-line"><span class="muted">${fmtDay(now)}</span><b class="nowclock" id="nowClock">${nowClk(now)}</b></span><h1 class="greet">${greet}<br><span class="gname">${esc(S.profile.name)}님</span></h1></div>
   <div class="card dash">
