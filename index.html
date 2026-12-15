@@ -952,6 +952,9 @@ h1.greet{font-size:25px;line-height:1.3}
 .tc-say{display:inline-flex;align-items:center;gap:4px;background:var(--surface);border:1px solid var(--line);color:var(--ink)}
 .tcard .t .en{font-size:16px;line-height:1.35}
 .tc-know.on{background:#E8F7EE;color:#0A8A4A;border:1px solid #BFE8CF}
+.ustep2{flex:none;margin:2px 0 4px}
+.ustep2 button{border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px;font:inherit;cursor:pointer;position:relative;z-index:1}
+.ustep2 .stl{font-size:12.5px}
 </style>
 </head>
 <body>
@@ -3877,7 +3880,7 @@ function playerHTML(){
 function renderUnit(){
   if (!U) return;
   const u = U.u, step = U.step, lines = unitLines(u);
-  const head = `<div class="ustep">${USTEPS.map((s, i) => `<button data-act="uGo" data-i="${i}" class="${i < step ? "done" : i === step ? "on" : ""}" aria-label="${i + 1}단계 ${s}"><span>${i < step ? "✓" : i + 1}</span>${s}</button>`).join("")}</div>`;
+  const head = `<ol class="obline ustep2" aria-label="유닛 ${step + 1}단계 / 전체 ${USTEPS.length}단계">${USTEPS.map((s, i) => `<li class="${i < step ? "done" : i === step ? "now" : ""}"${i === step ? ' aria-current="step"' : ""}><button data-act="uGo" data-i="${i}" aria-label="${i + 1}단계 ${s}"><span class="stn">${i < step ? "✓" : i + 1}</span><span class="stl">${s}</span></button></li>`).join("")}</ol>`;
   let body = "", foot = "";
   const nextBtn = (label, extra = "") => `<button class="btn primary block xl" data-act="uNext" ${extra}>${label}</button>`;
   if (step === 0) {
