@@ -1432,11 +1432,11 @@ function kGeo(q){
   return new Promise(res => { try { KK.ps.keywordSearch(q, (d, st) => { if (st === kakao.maps.services.Status.OK && d[0]) { KGEO[q] = [+d[0].y, +d[0].x]; try { localStorage.setItem("situway-kgeo", JSON.stringify(KGEO)); } catch(e){} res(KGEO[q]); } else res(null); }, {size:1}); } catch(e){ res(null); } });
 }
 const stQ = n => String(n || "").replace(/\s*정류장$/, "").replace(/\s*\d+번 출구$/, "").replace(/역$/, "") + "역";
-function placeGeo(p){ if (!p) return Promise.resolve(null); if (p.lat) return Promise.resolve([p.lat, p.lng]); return kGeo(p.kind === "home" ? p.addr : p.name).then(v => v || kGeo(p.addr)); }
+function kPlaceGeo(p){ if (!p) return Promise.resolve(null); if (p.lat) return Promise.resolve([p.lat, p.lng]); { const g = typeof PLACE_GEO !== "undefined" && (PLACE_GEO[p.id] || (p.kind === "station" && ST_GEO[p.st])); if (g) return Promise.resolve([g[0], g[1]]); } return kGeo(p.kind === "home" ? p.addr : p.name).then(v => v || kGeo(p.addr)); }
 async function kakaoMapInto(r){
   const box = document.querySelector(".maptop"); if (!box || !r || !(await kakaoLoad())) return;
   const f = placeById(S.commute.fromId), t = placeById(S.commute.toId); if (!f || !t) return;
-  const [fp, tp] = await Promise.all([placeGeo(f), placeGeo(t)]); if (!fp || !tp) return;
+  const [fp, tp] = await Promise.all([kPlaceGeo(f), kPlaceGeo(t)]); if (!fp || !tp) return;
   const segPts = await Promise.all(r.segs.map(async (sg, i) => {
     if (sg.type === "walk" || sg.type === "car") { const a = i === 0 ? fp : await kGeo(stQ(sg.from)), b = i === r.segs.length - 1 ? tp : await kGeo(stQ(sg.to)); return [a, b].filter(Boolean); }
     const names = sg.type === "subway" ? [sg.from, ...(sg.stops || []), sg.to] : [sg.from, sg.to];
