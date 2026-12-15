@@ -955,6 +955,38 @@ h1.greet{font-size:25px;line-height:1.3}
 .ustep2{flex:none;margin:2px 0 4px}
 .ustep2 button{border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px;font:inherit;cursor:pointer;position:relative;z-index:1}
 .ustep2 .stl{font-size:12.5px}
+.yt-ib.sm{width:40px;height:40px}
+.yt-bottom{padding-right:6px}
+.yt-menu{position:absolute;right:8px;top:8px;bottom:8px;overflow:auto;justify-content:center;z-index:5;min-width:230px;background:rgba(28,28,30,.96);border-radius:14px;padding:6px;display:flex;flex-direction:column;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.yt-menu button{display:flex;align-items:center;gap:12px;border:0;background:none;color:#fff;font:inherit;font-size:14.5px;padding:8px 12px;border-radius:10px;text-align:left}
+.yt-menu button:active{background:rgba(255,255,255,.1)}
+.yt-menu span{flex:1}.yt-menu b{font-weight:500;opacity:.7;font-size:14px}
+.yt-wrap.yt-fs{position:fixed;inset:0;z-index:200;margin:0;display:flex;align-items:center;justify-content:center;background:#000}
+.yt-wrap.yt-fs .yt-video{width:min(100vw, calc(100vh * 16 / 9));height:auto;aspect-ratio:16/9}
+.yt-wrap.yt-rot .yt-video{position:fixed;top:0;left:0;width:100vh!important;height:100vw!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;transform:rotate(90deg) translateY(-100%);transform-origin:top left}
+.unit .sheet-head h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.unit .sheet-head{min-height:0;padding-top:6px;padding-bottom:0}
+.call .sheet-in,.call .sheet-body{background:#101013;color:#F2F2F3}
+.call .drive-line{color:#F2F2F3}
+.drive-mic.mic,.call .drive-mic.mic{width:132px;height:132px;border-radius:50%;background:#3182F6;border:0;color:#fff;display:grid;place-items:center;padding:0;margin:0 auto}
+.drive-mic.mic svg{display:block}
+.call .sheet-foot .btn:not(.primary){background:#202027;border-color:#33333D;color:#F2F2F3}
+.cv-done{text-align:center;font-size:15px;opacity:.85;margin:0}
+/* inputs read as inputs: white field, visible border, focus ring */
+.input,textarea.input,select.input{background:var(--surface);border:1.5px solid var(--line-strong, #D5DAE1)}
+.input::placeholder{color:#A3ABB6}
+.input:hover{border-color:#B8C0CC}
+.input:focus,.input:focus-visible{outline:none;border-color:var(--brand);background:var(--surface);box-shadow:0 0 0 4px rgba(49,130,246,.16)}
+.input:disabled{background:var(--bg);color:var(--muted)}
+select.input{appearance:none;-webkit-appearance:none;padding-right:42px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%238B95A1' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
+.sheet .toggle{background:var(--surface);border:1.5px solid var(--line);color:var(--ink)}
+.sheet .toggle[aria-pressed="true"]{border-color:var(--brand);color:var(--brand-text);background:var(--brand-soft)}
+.field label{font-weight:600;color:var(--ink)}
+.call .input{background:#202027;border-color:#3A3A45;color:#F2F2F3}
+.call .input:focus{border-color:#3182F6;box-shadow:0 0 0 4px rgba(49,130,246,.25)}
+.ex-say{width:44px!important;height:44px!important;border-radius:50%!important;align-self:flex-start;flex:none}
+.sheet .row > .field{min-width:0}
+.sheet .row > .field .input{min-width:0}
 </style>
 </head>
 <body>
@@ -1049,6 +1081,10 @@ const I = {
   search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   mute:'<path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/>',
   pause2:'<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  fs:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  fsx:'<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
+  rot:'<rect x="6" y="3" width="12" height="18" rx="2" transform="rotate(-45 12 12)"/><path d="M3 8a9 9 0 0 1 5-5M21 16a9 9 0 0 1-5 5"/><path d="M8 1v2.5H5.5M16 23v-2.5h2.5"/>',
   cc:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 10.5a2 2 0 1 0 0 3M17 10.5a2 2 0 1 0 0 3"/>',
   gauge:'<path d="M4 17a8 8 0 1 1 16 0M12 13l4-4"/>',
   heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
@@ -1101,7 +1137,7 @@ const PACKS = {
       {en:"Sorry, could you say that again?", ko:"죄송한데 다시 말씀해 주시겠어요?"}
     ],
     dialogue: [
-      {who:"Mark", v:"rounded", en:"Hi Sujin, this is Mark from Lumina Pharma. Is now a good time to talk?", ko:"수진 님, 루미나 파마의 마크예요. 지금 통화 괜찮으세요?"},
+      {who:"Mark", v:"rounded", en:"Hi, this is Mark from Lumina Pharma. Is now a good time to talk?", ko:"안녕하세요, 루미나 파마의 마크예요. 지금 통화 괜찮으세요?"},
       {who:"Sujin", v:"buttery", en:"Hi Mark. Yes, go ahead.", ko:"안녕하세요, 마크. 네, 말씀하세요."},
       {who:"Mark", v:"rounded", en:"I'm calling about our meeting on Thursday. Would it be possible to move it to Friday?", ko:"목요일 회의 건으로 전화드렸어요. 금요일로 옮길 수 있을까요?"},
       {who:"Sujin", v:"buttery", en:"Sure. Does 3 p.m. work for you?", ko:"그럼요. 오후 3시 괜찮으세요?"},
@@ -1125,7 +1161,7 @@ const PACKS = {
     dialogue: [
       {who:"Reception", v:"glassy", en:"Good morning. How can I help you?", ko:"안녕하세요. 무엇을 도와드릴까요?"},
       {who:"Sujin", v:"buttery", en:"Hi, I'm here for a ten o'clock meeting with Ms. Lim.", ko:"안녕하세요, 임 님과 10시 미팅이 있어서 왔어요."},
-      {who:"Ms. Lim", v:"airy", en:"Sujin! It's nice to finally meet you in person.", ko:"수진 님! 드디어 직접 뵙네요."},
+      {who:"Ms. Lim", v:"airy", en:"Hi! It's nice to finally meet you in person.", ko:"안녕하세요! 드디어 직접 뵙네요."},
       {who:"Sujin", v:"buttery", en:"You too. Thank you for having us today.", ko:"저도요. 오늘 초대해 주셔서 감사해요."}
     ],
     quiz: [
@@ -1186,12 +1222,12 @@ const EMAILS = {
       {label:"가능한지 확인 요청", re:/let me know|does .* work|would .* work|confirm|is that (ok|okay|alright)|works for you/i}
     ],
     hints:["Thank you for today's meeting.","Could you send me the campaign files by Friday?","Would it be possible to move our next meeting to Thursday at 3 p.m.?","Please let me know if that works for you."],
-    goodReply:"Hi Sujin,\n\nThanks for the clear update today. I'll send the campaign files by Friday.\nThursday at 3 p.m. works for me. I'll update the invite.\n\nBest,\nAlex",
+    goodReply:"Hi,\n\nThanks for the clear update today. I'll send the campaign files by Friday.\nThursday at 3 p.m. works for me. I'll update the invite.\n\nBest,\nAlex",
     missingReply:{
-      1:"Hi Sujin,\n\nThanks for the email. Sure, I can send the files. When do you need them by?\n\nBest,\nAlex",
-      2:"Hi Sujin,\n\nThanks! I'll send the files by Friday. By the way, are we still meeting at the usual time next week?\n\nBest,\nAlex",
-      3:"Hi Sujin,\n\nGot it. Just to be sure, do you want me to confirm the new time, or will you send a new invite?\n\nBest,\nAlex",
-      0:"Hi Sujin,\n\nThanks for your email. Could you tell me a little more about what you need?\n\nBest,\nAlex"
+      1:"Hi,\n\nThanks for the email. Sure, I can send the files. When do you need them by?\n\nBest,\nAlex",
+      2:"Hi,\n\nThanks! I'll send the files by Friday. By the way, are we still meeting at the usual time next week?\n\nBest,\nAlex",
+      3:"Hi,\n\nGot it. Just to be sure, do you want me to confirm the new time, or will you send a new invite?\n\nBest,\nAlex",
+      0:"Hi,\n\nThanks for your email. Could you tell me a little more about what you need?\n\nBest,\nAlex"
     }
   },
   hotel: {
@@ -1223,30 +1259,30 @@ const WORD_FIXES = [
 ];
 const CONVOS = {
   reschedule: {mode:"call", name:"Mark", org:"Lumina Pharma · 거래처 (AI)", voice:"rounded",
-    role:"Mark, a polite account manager at Lumina Pharma (US). You are calling Sujin.",
-    situation:"You need to move Thursday's meeting with Sujin to another day because something came up. Agree on a new day and time, then confirm it.",
+    role:"Mark, a polite account manager at Lumina Pharma (US). You are calling a Korean client.",
+    situation:"You need to move Thursday's meeting with the learner to another day because something came up. Agree on a new day and time, then confirm it.",
     goal:"새 회의 날짜와 시간을 정하고 확인하기",
-    script:["Hi Sujin, this is Mark from Lumina Pharma. Is now a good time to talk?","Thanks. I'm calling about our meeting on Thursday. Something came up. Would it be possible to move it?","That could work. What time would be good for you?","Perfect. Let me confirm the new time. I'll send an updated invite.","Thanks, Sujin. Talk to you then. Bye!"]},
+    script:["Hi, this is Mark from Lumina Pharma. Is now a good time to talk?","Thanks. I'm calling about our meeting on Thursday. Something came up. Would it be possible to move it?","That could work. What time would be good for you?","Perfect. Let me confirm the new time. I'll send an updated invite.","Thanks. Talk to you then. Bye!"]},
   sync: {mode:"call", name:"Alex", org:"싱가포르 지사 · 동료 (AI)", voice:"rounded",
-    role:"Alex Tan, a friendly colleague at the Singapore office. You are calling Sujin before tomorrow's weekly sync.",
-    situation:"Before tomorrow's Weekly sync, you ask Sujin for a quick update on the March campaign and what she will present.",
+    role:"Alex Tan, a friendly colleague at the Singapore office. You are calling a Korean teammate before tomorrow's weekly sync.",
+    situation:"Before tomorrow's Weekly sync, you ask the learner for a quick update on the March campaign and what she will present.",
     goal:"캠페인 진행 상황을 짧게 공유하기",
-    script:["Hi Sujin, it's Alex. Do you have a minute before tomorrow's sync?","Great. Could you give me a quick update on the campaign?","Nice. What will you present first tomorrow?","Sounds good. Is there anything you need from our team?","Thanks, Sujin. See you at the meeting!"]},
+    script:["Hi, it's Alex. Do you have a minute before tomorrow's sync?","Great. Could you give me a quick update on the campaign?","Nice. What will you present first tomorrow?","Sounds good. Is there anything you need from our team?","Thanks. See you at the meeting!"]},
   restaurant: {mode:"call", name:"Kitchen Hana", org:"오사카 식당 (AI)", voice:"glassy",
-    role:"a staff member at Kitchen Hana, a small restaurant in Osaka. Sujin is calling to make a reservation.",
-    situation:"Sujin wants to book a table. Ask for the number of people, the date and time, her name, and any allergies.",
+    role:"a staff member at Kitchen Hana, a small restaurant in Osaka. the learner is calling to make a reservation.",
+    situation:"the learner wants to book a table. Ask for the number of people, the date and time, her name, and any allergies.",
     goal:"인원·날짜·시간·이름을 말하고 예약 확정하기",
     script:["Hello, Kitchen Hana. How can I help you?","Sure. For how many people, and what time?","Let me check. Yes, we have a table. May I have your name?","Thank you. Do you have any allergies we should know about?","Got it. We'll see you then. Thank you for calling!"]},
   order: {mode:"chat", name:"Server", org:"오사카 식당 · 직원 (AI)", voice:"glassy",
-    role:"a friendly server at a restaurant in Osaka. Sujin is a customer.",
-    situation:"Sujin is ordering dinner. Take her order, offer a drink, and ask if she needs anything else.",
+    role:"a friendly server at a restaurant in Osaka. the learner is a customer.",
+    situation:"the learner is ordering dinner. Take her order, offer a drink, and ask if she needs anything else.",
     goal:"음식과 음료를 주문하고 필요한 것 요청하기",
     script:["Hi, welcome! Here's the menu. Are you ready to order?","Great choice. Would you like something to drink?","Sure. Anything else for you?","Okay. I'll be right back with your order."]},
   free: {mode:"drive", name:"Sam", org:"프리토킹 파트너 (AI)", voice:"buttery",
-    role:"Sam, a warm and curious conversation partner. Sujin is driving, so keep it light.",
-    situation:"A free conversation. Start from Sujin's day at work and follow her interests.",
+    role:"Sam, a warm and curious conversation partner. The learner is driving, so keep it light.",
+    situation:"A free conversation. Start from the learner's day at work and follow their interests.",
     goal:"편하게 3번 이상 주고받기",
-    script:["Hey Sujin! How was your day at work?","That sounds interesting. What was the hardest part?","I see. What are you going to do this weekend?","Nice! Tell me a little more about it.","It was great talking with you. Drive safe!"]}
+    script:["Hey there! How was your day at work?","That sounds interesting. What was the hardest part?","I see. What are you going to do this weekend?","Nice! Tell me a little more about it.","It was great talking with you. Drive safe!"]}
 };
 const REFLECT_DICT = [
   {re:/다시|못 알아|못알아/, en:"Sorry, could you say that again?", note:"못 알아들었을 때 정중하게 다시 요청하는 말이에요."},
@@ -2242,7 +2278,8 @@ function render(){
   aiPill();
 }
 setInterval(() => { const c = $("#nowClock"), now = new Date(); if (c) c.textContent = nowClk(now); const b = document.querySelector(".cm-tab"); if (b && b.outerHTML.replace(/\s/g,'') !== cmTabBtn().replace(/\s/g,'')) render(); }, 15000);
-function setTab(t){ S.tab = t; save(); render(); $("#main").scrollTop = 0; try { history.replaceState(null, "", "#" + t); } catch(e){} }
+function setTab(t, fromPop){ const prev = S.tab; S.tab = t; save(); render(); $("#main").scrollTop = 0; try { if (!fromPop && prev !== t) history.pushState({tab:t}, "", location.pathname + location.search + "#" + t); else history.replaceState({tab:t}, "", location.pathname + location.search + "#" + t); } catch(e){} }
+try { history.replaceState({tab:(JSON.parse(localStorage.getItem("situway-proto-v1") || "{}").tab) || "today"}, "", location.pathname + location.search + location.hash); } catch(e){}
 
 const addMin = (d, m) => { const x = new Date(d); x.setMinutes(x.getMinutes() + m); return x; };
 function placeLabel(p){ if (!p) return ""; if (p.id === S.places.home) return "집 · " + p.name; if (p.id === S.places.work) return (S.places.hasJob === false ? "자주 가는 곳 · " : "회사 · ") + p.name; return p.name; }
@@ -2524,7 +2561,7 @@ function openLvMap(){
     return `<section class="lvm-tier ${state}"><div class="lvm-head"><span class="lvm-mas">${mascot(46, "happy", code)}</span><span class="stack" style="gap:1px;flex:1"><b>${ic(LV_IC[code], 15)} ${LV_TXT[code]}</b><span class="xs muted">${LV_EX[code]}</span></span></div><ol class="lvm-list">${lvs}${test}</ol></section>`;
   }).join("");
   sheet("레벨 구성", `<div class="lvm-intro"><b>5단계 · 10레벨</b><span class="small muted">학습하고 실전에서 써 보며 XP를 모아요. 한 단계에 레벨이 2개 있고, 단계 끝에서 승급 테스트를 통과하면 다음 단계로 올라가요. 단계가 오르면 캐릭터 소품도 바뀌어요.</span></div>${tiers}`,
-    `<button class="btn" data-act="lvGoals">목표·배지 보기</button>`);
+    "");
   const cur = document.querySelector(".lvm-tier.now"); if (cur) cur.scrollIntoView({block:"center"});
 }
 function openBadge(k){
@@ -2804,8 +2841,8 @@ function vExprs(){
   <div class="seg-picker" role="group" aria-label="표현 필터">${[["all","전체"],["review","복습할 표현"],["used","실제로 쓴 표현"]].map(([k, l]) => `<button data-act="exprFilter" data-f="${k}" aria-pressed="${f === k}">${l}</button>`).join("")}</div>
   <div class="catrow" role="group" aria-label="상황별">${[["all", "전체", null], ...Object.entries(CAT).map(([k, v]) => [k, v.label, v])].map(([k, l, v]) => `<button class="catchip" data-act="exprCat" data-c="${k}" aria-pressed="${cf === k}" style="${v ? `--cc:${v.c};--cb:${v.bg}` : ""}">${v ? `<i></i>` : ""}${l}${k !== "all" ? ` <span>${counts[k]}</span>` : ""}</button>`).join("")}</div>
   <div class="card"><div class="list">${shown.map(x => { const c = CAT[exprCat(x)]; return `
-    <div class="exitem" style="--cc:${c.c};--cb:${c.bg}"><div class="expr"><button class="play catplay" data-act="say" data-text="${esc(x.en)}" aria-label="듣기">${icFill("play", 22)}</button>
-      <div class="t"><span class="catlabel">${c.label}</span><div class="en">${esc(x.en)}</div><div class="muted">${esc(x.ko)}</div><div class="muted small">${esc(x.src.replace(/^[^·]*·\s*/, ""))}${x.used ? ` · 실제로 ${x.used}번 씀` : ""}</div></div></div>
+    <div class="exitem" style="--cc:${c.c};--cb:${c.bg}"><div class="expr">
+      <div class="t" style="flex:1;min-width:0"><span class="catlabel">${c.label}</span><div class="en">${esc(x.en)}</div><div class="muted">${esc(x.ko)}</div><div class="muted small">${esc(x.src.replace(/^[^·]*·\s*/, ""))}${x.used ? ` · 실제로 ${x.used}번 씀` : ""}</div></div><button class="play catplay ex-say" data-act="say" data-text="${esc(x.en)}" aria-label="듣기">${ic("spk", 22)}</button></div>
       <div class="exact">${x.review ? `<span class="rvchip">복습할 표현</span>` : ""}${x.used ? `<span class="usedchip">${ic("check2", 16)} 써 봤어요</span>` : ""}<button class="btn sm brand" data-act="used" data-id="${x.id}">실제로 썼어요 +20</button></div>
     </div>`; }).join("") || `<p class="muted">이 조건에 맞는 표현이 없어요.</p>`}</div></div>`;
 }
@@ -2837,8 +2874,32 @@ function vGoals(){
 }
 
 /* ---------- sheets ---------- */
+/* back button: every named page (sheet, unit step, fullscreen) is a history entry */
+let NAVD = 0, NAVIGN = 0, NAVPOP = 0, NAVSTACK = [], CURSHEET = null;
+const navUrl = n => location.pathname + location.search + "#" + encodeURIComponent(n);
+function navPush(name, entry){ if (NAVPOP) return; NAVD++; if (entry) NAVSTACK.push(entry); try { history.pushState({page:name}, "", navUrl(name)); } catch(e){} document.title = "SituWay · " + name; }
+function navDrop(){ if (NAVPOP || NAVD <= 0) return; NAVD--; NAVSTACK.pop(); NAVIGN++; try { history.back(); } catch(e){ NAVIGN--; } }
+window.addEventListener("popstate", e => {
+  if (NAVIGN) { NAVIGN--; return; }
+  if (NAVD > 0) {
+    NAVD--; const top = NAVSTACK.pop(); NAVPOP = 1;
+    try {
+      if (!top) closeSheet();
+      else if (top.fs) ytFullscreen(false);
+      else if (top.unitStep != null && U) { U.step = top.unitStep; U._ls = top.unitStep; renderUnit(); }
+      else if (top.html != null) { $("#layer").innerHTML = top.html; CURSHEET = top.t; document.title = "SituWay · " + top.t; }
+      else closeSheet();
+    } finally { NAVPOP = 0; }
+    return;
+  }
+  const t = e.state && e.state.tab; if (t && t !== S.tab) setTab(t, true);
+});
 function sheet(title, body, foot = "", cls = ""){
   stopSpeak();
+  { const open = !!$("#layer .sheet");
+    if (!open) { NAVSTACK = []; NAVD = 0; navPush(title); }
+    else if (CURSHEET !== title) navPush(title, {t:CURSHEET, html:$("#layer").innerHTML});
+    CURSHEET = title; }
   $("#layer").innerHTML = `<div class="sheet ${cls}" data-cls="${cls}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sheet-in"><div class="sheet-head"><button class="icon-btn" data-act="close" aria-label="닫기">${ic("close")}</button><h2>${title}</h2></div><div class="sheet-body" id="sb">${body}</div>${foot ? `<div class="sheet-foot">${foot}</div>` : ""}</div></div>`;
   const b = $("#layer .sheet-head .icon-btn"); if (b) b.focus();
 }
@@ -2879,8 +2940,10 @@ function renderLt(){
 function closeSheet(){
   hereStop();
   if (LN && !(LN.bg && P)) liveStop(true);
-  if (U && U.await) { stopSpeak(); CV = null; const k = U.await; U.await = null; if ((k === "email" && S.done["unit-" + U.id]) || (k === "convo" && LASTCV === U.u.convo)) U.tasks[k] = true; saveUnitProg(); renderUnit(); return; }
-  if (U) { U.playing = false; clearInterval(ytTimer); U = null; }
+  if (U && U.await) { navDrop(); stopSpeak(); CV = null; const k = U.await; U.await = null; if ((k === "email" && S.done["unit-" + U.id]) || (k === "convo" && LASTCV === U.u.convo)) U.tasks[k] = true; saveUnitProg(); renderUnit(); return; }
+  if (U) { U.playing = false; clearInterval(ytTimer); if (U.fs) { U.fs = false; try { (document.exitFullscreen || document.webkitExitFullscreen || (() => {})).call(document); } catch(e){} } U = null; }
+  if (!NAVPOP && NAVD > 0) { NAVIGN++; try { history.go(-NAVD); } catch(e){ NAVIGN--; } }
+  NAVD = 0; NAVSTACK = []; CURSHEET = null; document.title = "SituWay";
   CMOPEN = false; SR = null; if (P && P.timer) clearInterval(P.timer); stopSpeak(); if (micOn && DICT) DICT.stop().catch(()=>{}); P = null; CV = null; $("#layer").innerHTML = ""; render(); }
 function toast(msg){ const t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2800); }
 
@@ -3187,8 +3250,8 @@ function convoPrompt(c){
   return `[역할 지시 · 학습자에게 보이지 않음]
 너는 영어 말하기 연습 앱 SituWay의 대화 상대 AI다. 역할: ${c.role}
 상황: ${c.situation}
-학습자: 한국 직장인. 아래 [학습자 맥락]의 이름으로 불러.
-규칙: 영어로만, 한 번에 1~2문장, 쉬운 어휘, 질문은 한 번에 하나. 학습자 문장에 오류가 있으면 대화를 끊지 말고 너의 대답 속에서 맞는 표현으로 자연스럽게 다시 말해 줘. 목표(${c.goal})가 달성되면 자연스럽게 마무리 인사를 해. 대사만 출력해. 이모지는 쓰지 말고, "Great question", "Absolutely" 같은 상투적인 맞장구 대신 실제 동료처럼 짧게 반응해.
+학습자: 한국 직장인. 학습자의 이름은 절대 부르지 마(Hi, Hey처럼 이름 없이 말해).
+규칙: 영어로만, 한 번에 1~2문장, 쉬운 어휘, 질문은 한 번에 하나. 학습자 문장에 오류가 있으면 대화를 끊지 말고 너의 대답 속에서 맞는 표현으로 자연스럽게 다시 말해 줘. 목표(${c.goal})가 달성되거나 학습자가 5번 넘게 말했으면 자연스럽게 마무리 인사를 하고 끝내. 같은 질문을 반복하지 마. 대사만 출력해. 이모지는 쓰지 말고, "Great question", "Absolutely" 같은 상투적인 맞장구 대신 실제 동료처럼 짧게 반응해.
 지금 첫 대사를 말해.`;
 }
 async function openConvo(scen){
@@ -3210,9 +3273,9 @@ function renderConvo(){
       ${DICT ? `<button class="drive-mic mic" data-act="mic" data-target="cvIn" aria-label="말하기">${ic("mic", 56)}</button>` : ""}
       <p class="small" id="micHint" style="text-align:center;opacity:.8" aria-live="polite"></p>
     </div>
-    <div class="input-row"><input class="input" id="cvIn" placeholder="${DICT ? "말한 내용이 여기 들어가요" : "음성 입력이 없는 환경: 영어로 입력"}" autocomplete="off"><button class="btn primary" data-act="cvSend">보내기</button></div>`
+    ${CV.done ? `<p class="cv-done">대화가 끝났어요. 아래 버튼으로 피드백을 받아요.</p>` : `<div class="input-row"><input class="input" id="cvIn" placeholder="${DICT ? "말한 내용이 여기 들어가요" : "음성 입력이 없는 환경: 영어로 입력"}" autocomplete="off"><button class="btn primary" data-act="cvSend">보내기</button></div>`}`
   : `<div class="bubbles">${bubbles}${CV.busy ? `<div class="bub ai">…</div>` : ""}</div>`;
-  const foot = drive ? `<button class="btn" data-act="cvEnd">대화 끝내기 · 주차 후 피드백</button>` : `
+  const foot = drive ? `<button class="btn ${CV.done ? "primary" : ""}" data-act="cvEnd">${CV.done ? "피드백 받기" : "대화 끝내기 · 주차 후 피드백"}</button>` : CV.done ? `<div class="stack" style="width:100%;gap:6px"><p class="cv-done">대화가 끝났어요. 피드백을 받아 보세요.</p><button class="btn primary" data-act="cvEnd">피드백 받기</button></div>` : `
     <div class="stack" style="width:100%;gap:6px"><div class="input-row"><input class="input" id="cvIn" placeholder="영어로 답해 보세요" autocomplete="off">${micBtn("cvIn")}<button class="btn primary" data-act="cvSend">보내기</button></div>
     <p class="xs" id="micHint" style="opacity:.75" aria-live="polite"></p>
     <button class="btn ${call ? "" : "ghost"}" style="${call ? "background:#F04452;border-color:#F04452;color:#fff" : ""}" data-act="cvEnd">${call ? ic("hang", 18) + " 통화 종료" : "역할극 끝내기"}</button></div>`;
@@ -3224,13 +3287,16 @@ function renderConvo(){
   const sb = $("#sb"); if (sb && !drive) sb.scrollTop = sb.scrollHeight;
 }
 async function cvSend(){
-  if (!CV || CV.busy) return; const inp = $("#cvIn"); const text = (inp && inp.value || "").trim(); if (!text) { toast("영어로 한 문장 말하거나 입력해 주세요."); return; }
+  if (!CV || CV.busy || CV.done) return; const inp = $("#cvIn"); const text = (inp && inp.value || "").trim(); if (!text) { toast("영어로 한 문장 말하거나 입력해 주세요."); return; }
   if (micOn && DICT) DICT.stop().catch(()=>{});
   CV.msgs.push({role:"user", content:text}); CV.busy = true; inp.value = ""; renderConvo();
   const msgs = [{role:"user", content:convoPrompt(CV.c)}, ...CV.msgs];
   const c = CV.c;
   const ai = await askText(msgs, () => c.script[Math.min(CV.si, c.script.length - 1)]);
-  if (!CV) return; CV.si++; CV.msgs.push({role:"assistant", content:ai}); CV.busy = false; renderConvo(); speakOne(ai, c.voice);
+  if (!CV) return; CV.si++; CV.msgs.push({role:"assistant", content:ai}); CV.busy = false;
+  const turns = CV.msgs.filter(m => m.role === "user").length;
+  if (CV.si >= c.script.length || turns >= 8 || /\b(bye|goodbye|drive safe|see you|talk to you (soon|then|later)|have a (great|good|nice) (day|evening|night))\b/i.test(ai)) CV.done = true;
+  renderConvo(); speakOne(ai, c.voice);
 }
 async function cvEnd(){
   if (!CV) return; stopSpeak(); const c = CV.c; const mine = CV.msgs.filter(m => m.role === "user").map(m => m.content);
@@ -3331,12 +3397,15 @@ let TP = null;
 
 /* add event */
 let AEK = "event";
+let AECAT = "auto";
 function openAddEvent(kind){
   AEK = kind || AEK || "event";
   const d = new Date(); d.setDate(d.getDate() + (AEK === "leave" ? 0 : 30));
   const dv = x => `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`;
   const gRow = `<label class="checkrow"><input type="checkbox" id="aeG" ${gcConnected() || /ready/.test(GC.state) ? "checked" : ""} ${calWritable() ? "" : "disabled"}> <span>Google 캘린더에도 추가하기${calWritable() ? "" : " (Google 계정 연결 시 사용 가능)"}</span></label>`;
-  const tabs = `<div class="seg-picker" role="group" aria-label="일정 종류">${[["event", "일정"], ["leave", "연차·휴가"]].map(([k, l]) => `<button data-act="aeKind" data-k="${k}" aria-pressed="${AEK === k}">${l}</button>`).join("")}</div>`;
+  const cats = [["auto", "자동 분류 (제목으로)"], ["en-meeting", "영어 회의"], ["en-call", "영어 통화"], ["trip", "해외 출장"], ["leave", "연차·휴가"], ["work", "국내 업무"]];
+  const cur = AEK === "leave" ? "leave" : (AECAT || "auto");
+  const tabs = `<div class="field"><label for="aeCat">카테고리</label><select class="input" id="aeCat" data-change="aeCat">${cats.map(([k, l]) => `<option value="${k}" ${cur === k ? "selected" : ""}>${l}</option>`).join("")}</select></div>`;
   const body = AEK === "leave" ? `${tabs}
     <p class="muted small" style="margin:0">연차 기간에는 출퇴근 알림과 AI 전화가 자동으로 쉬어요.</p>
     <div class="row wrap" style="gap:6px">${[["오늘 하루", 0, 0], ["내일 하루", 1, 1], ["오늘 오후 반차", 0, 0, "반차"]].map(([l, a, b, t]) => `<button class="toggle" data-act="aeLeaveQuick" data-a="${a}" data-b="${b}" data-t="${t || "연차"}">${l}</button>`).join("")}</div>
@@ -3345,7 +3414,7 @@ function openAddEvent(kind){
     <div class="field" style="flex:1"><label for="aeTo">끝</label><input class="input" type="date" id="aeTo" value="${dv(d)}"></div></div>
     <div class="field"><label for="aeMemo">메모 (선택)</label><input class="input" id="aeMemo" placeholder="예: 오사카 여행 · 가족 행사"></div>
     ${gRow}` : `${tabs}
-    <p class="muted small" style="margin:0">일정 제목으로 영어 회의·출장·연차를 구분해요. 틀리면 일정 탭에서 고칠 수 있어요.</p>
+    ${cur === "auto" ? `<p class="muted small" style="margin:-4px 0 0">제목을 보고 영어 회의·통화·출장을 알아서 구분해요.</p>` : ""}
     <div class="field"><label for="aeTitle">일정 제목</label><input class="input" id="aeTitle" placeholder="예: Q1 review with US team / 도쿄 출장"></div>
     <div class="row wrap" style="gap:6px">${["Q1 review with US team", "Call with vendor (UK)", "도쿄 출장", "팀 점심"].map(x => `<button class="toggle" data-act="aeEx" data-v="${esc(x)}">${esc(x)}</button>`).join("")}</div>
     <div class="row"><div class="field" style="flex:1"><label for="aeDate">날짜</label><input class="input" type="date" id="aeDate" value="${dv(d)}"></div>
@@ -3877,16 +3946,23 @@ function playerHTML(){
       <div class="yt-scene" id="ytScene">${sceneSVG(u, U.li)}</div>
       ${sub}
       <div class="yt-ctl ${U.showCtl || !U.playing ? "show" : ""}">
-        <div class="yt-top"><span class="yt-badge">시연 영상</span><button class="yt-ib" data-act="ytSound" aria-label="${U.sound ? "음소거" : "소리 켜기"}">${ic(U.sound ? "spk" : "mute", 24)}</button></div>
+        <div class="yt-top"><span class="yt-badge">시연 영상</span><span class="row" style="gap:0"><button class="yt-ib" data-act="ytSound" aria-label="${U.sound ? "음소거" : "소리 켜기"}">${ic(U.sound ? "spk" : "mute", 24)}</button><button class="yt-ib" data-act="ytMenu" aria-label="설정" aria-expanded="${!!U.menu}">${ic("gear", 23)}</button></span></div>
         <div class="yt-mid"><button class="yt-ib" data-act="ytSeek" data-d="-1" aria-label="이전 문장">${ic("prev", 30)}</button><button class="yt-play" data-act="ytPlay" aria-label="${U.playing ? "일시정지" : "재생"}">${U.playing ? icFill("pause2", 40) : icFill("play", 40)}</button><button class="yt-ib" data-act="ytSeek" data-d="1" aria-label="다음 문장">${ic("next", 30)}</button></div>
-        <div class="yt-bottom"><span class="yt-time mono">${fmtClock(cur)} / ${fmtClock(total)}</span><span class="yt-chap">· ${esc(u.chapters[L.ci].title)} ›</span></div>
+        <div class="yt-bottom"><span class="yt-time mono">${fmtClock(cur)} / ${fmtClock(total)}</span><span class="yt-chap">· ${esc(u.chapters[L.ci].title)} ›</span><span style="flex:1"></span>${U.fs ? `<button class="yt-ib sm" data-act="ytRot" aria-label="화면 돌리기">${ic("rot", 22)}</button>` : ""}<button class="yt-ib sm" data-act="ytFs" aria-label="${U.fs ? "전체화면 나가기" : "전체화면"}">${ic(U.fs ? "fsx" : "fs", 24)}</button></div>
       </div>
+      ${U.menu ? `<div class="yt-menu" role="menu">
+        <button role="menuitem" data-act="ytCC">${ic("cc", 20)}<span>자막</span><b>${({en:"영어", ko:"한국어", both:"영·한", off:"끄기"})[U.cc]} ›</b></button>
+        <button role="menuitem" data-act="ytSpeed">${ic("gauge", 20)}<span>재생 속도</span><b>${U.speed === 1 ? "보통" : U.speed + "x"} ›</b></button>
+        <button role="menuitem" data-act="ytReplay">${ic("prev", 20)}<span>처음부터 다시 보기</span></button>
+        <button role="menuitem" data-act="ytSave">${ic("plus", 20)}<span>핵심 표현 저장</span></button>
+      </div>` : ""}
       <div class="yt-bar" aria-hidden="true"><span class="yt-fill" style="width:${cur / total * 100}%"></span>${ticks.map(t => `<i style="left:${t}%"></i>`).join("")}<b style="left:${cur / total * 100}%"></b></div>
     </div>`;
 }
 function renderUnit(){
   if (!U) return;
   const u = U.u, step = U.step, lines = unitLines(u);
+  if (U._ls != null && U._ls !== step && !NAVPOP) navPush(USTEPS[step], {unitStep:U._ls}); U._ls = step;
   const head = `<ol class="obline ustep2" aria-label="유닛 ${step + 1}단계 / 전체 ${USTEPS.length}단계">${USTEPS.map((s, i) => `<li class="${i < step ? "done" : i === step ? "now" : ""}"${i === step ? ' aria-current="step"' : ""}><button data-act="uGo" data-i="${i}" aria-label="${i + 1}단계 ${s}"><span class="stn">${i < step ? "✓" : i + 1}</span><span class="stl">${s}</span></button></li>`).join("")}</ol>`;
   let body = "", foot = "";
   const nextBtn = (label, extra = "") => `<button class="btn primary block xl" data-act="uNext" ${extra}>${label}</button>`;
@@ -3900,7 +3976,6 @@ function renderUnit(){
     body = `<div class="yt-wrap" id="ytWrap">${playerHTML()}</div>
       <div class="yt-info"><h2 class="yt-title">${esc(u.title)}</h2>
         <div class="yt-meta"><span class="yt-av">${mascot(40, "happy", undefined, u.area)}</span><div class="stack" style="gap:0"><b>SituWay ${esc(u.area)}</b><span class="muted small">${u.level} · ${u.chapters.length}개 구간 · ${fmtClock(unitTotal(u))}</span></div></div>
-        <div class="yt-pills"><button class="yt-pill" data-act="ytCC">${ic("cc", 20)} 자막 ${({en:"영어", ko:"한국어", both:"영·한", off:"끄기"})[U.cc]}</button><button class="yt-pill" data-act="ytSpeed">${ic("gauge", 20)} ${U.speed}x</button><button class="yt-pill" data-act="ytSave">${ic("plus", 20)} 표현 저장</button><button class="yt-pill" data-act="ytReplay">${ic("prev", 20)} 처음부터</button></div>
         <div class="yt-chaps">${u.chapters.map((c, i) => `<button class="yt-chapcard ${lines[U.li].ci === i ? "on" : ""}" data-act="ytChap" data-i="${i}"><span class="mono small">${fmtClock(u.chapters.slice(0, i).flatMap(x => x.lines).reduce((a, l) => a + lineDur(l), 0))}</span><b>${i + 1}. ${esc(c.title)}</b></button>`).join("")}</div>
         <div class="yt-tabs" role="tablist"><button role="tab" data-act="ytTab" data-t="script" aria-selected="${U.tab === "script"}">스크립트</button><button role="tab" data-act="ytTab" data-t="targets" aria-selected="${U.tab === "targets"}">핵심 표현</button></div>
         <div id="ytPanel">${ytPanel()}</div></div>`;
@@ -3960,6 +4035,28 @@ function ytRefresh(){
   document.querySelectorAll(".yt-chapcard").forEach(b => b.classList.toggle("on", +b.dataset.i === unitLines(U.u)[U.li].ci));
 }
 let ytTimer = null, ytCtlTimer = null;
+/* fullscreen: real Fullscreen API when the browser has it (then landscape lock), else a fixed overlay; rotate toggles landscape */
+function ytFullscreen(on){
+  const w = $("#ytWrap"); if (!w || !U) return;
+  const req = w.requestFullscreen || w.webkitRequestFullscreen, exit = document.exitFullscreen || document.webkitExitFullscreen;
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  if (on) {
+    U.fs = true; U.rot = false; w.classList.add("yt-fs"); navPush("전체화면", {fs:true});
+    if (req) Promise.resolve(req.call(w)).then(() => { try { screen.orientation.lock("landscape").then(() => { U.rot = true; }, () => {}); } catch(e){} }).catch(() => {});
+  } else {
+    U.fs = false; U.rot = false; w.classList.remove("yt-fs", "yt-rot"); if (NAVSTACK.length && NAVSTACK[NAVSTACK.length - 1].fs) navDrop();
+    try { screen.orientation.unlock(); } catch(e){}
+    if (fsEl() && exit) Promise.resolve(exit.call(document)).catch(() => {});
+  }
+  U.showCtl = true; ytRefresh();
+}
+function ytRotate(){
+  const w = $("#ytWrap"); if (!w || !U) return;
+  const want = !U.rot; U.rot = want;
+  const fallback = () => { w.classList.toggle("yt-rot", want && innerHeight > innerWidth); ytRefresh(); };
+  try { if (want) screen.orientation.lock("landscape").then(() => { w.classList.remove("yt-rot"); ytRefresh(); }, fallback); else { screen.orientation.unlock(); fallback(); } } catch(e){ fallback(); }
+}
+document.addEventListener("fullscreenchange", () => { if (U && U.fs && !(document.fullscreenElement || document.webkitFullscreenElement) && !$("#ytWrap.yt-rot")) { const w = $("#ytWrap"); if (w && w.classList.contains("yt-fs") && document.fullscreenEnabled) ytFullscreen(false); } });
 async function ytPlay(){
   if (!U || U.playing) return;
   const lines = unitLines(U.u);
@@ -3991,16 +4088,19 @@ const UNIT_ACTS = {
   uGo: t => { ytPause(); U.step = +t.dataset.i; saveUnitProg(); renderUnit(); },
   uNext: () => { ytPause(); if (U.step === 2 && U.u.order[U.oi]) { U.oi++; U.picked = []; U.checked = false; U.pool = null; renderUnit(); return; } if (U.step >= 5) { unitFinish(); return; } U.step++; saveUnitProg(); renderUnit(); const sb = $("#sb"); if (sb) sb.scrollTop = 0; },
   uKnow: t => { const i = +t.dataset.i; U.known = U.known.includes(i) ? U.known.filter(x => x !== i) : [...U.known, i]; saveUnitProg(); renderUnit(); },
-  ytTap: (t, e) => { if (e.target.closest("button")) return; U.showCtl = !U.showCtl; ytRefresh(); },
+  ytTap: (t, e) => { if (e.target.closest("button")) return; if (U.menu) { U.menu = false; ytRefresh(); return; } U.showCtl = !U.showCtl; ytRefresh(); },
   ytPlay: () => { if (U.playing) ytPause(); else ytPlay(); },
   ytSeek: t => ytJump(U.li + (+t.dataset.d)),
   ytLine: t => { ytJump(+t.dataset.i); if (!U.playing) ytPlay(); },
   ytChap: t => { const i = +t.dataset.i; ytJump(unitLines(U.u).findIndex(l => l.ci === i)); },
   ytSound: () => { U.sound = !U.sound; if (!U.sound) stopSpeak(); ytRefresh(); },
-  ytCC: () => { const o = ["en", "both", "ko", "off"]; U.cc = o[(o.indexOf(U.cc) + 1) % o.length]; const p = $("#ytPanel"); renderUnitKeep(); },
-  ytSpeed: () => { const o = [0.75, 1, 1.25]; U.speed = o[(o.indexOf(U.speed) + 1) % o.length]; renderUnitKeep(); },
+  ytCC: () => { const o = ["en", "both", "ko", "off"]; U.cc = o[(o.indexOf(U.cc) + 1) % o.length]; ytRefresh(); },
+  ytMenu: () => { U.menu = !U.menu; U.showCtl = true; ytRefresh(); },
+  ytFs: () => ytFullscreen(!U.fs),
+  ytRot: () => ytRotate(),
+  ytSpeed: () => { const o = [0.75, 1, 1.25]; U.speed = o[(o.indexOf(U.speed) + 1) % o.length]; ytRefresh(); },
   ytSave: () => { U.u.targets.forEach(t => addExpr(t.en, t.ko, "영상 유닛 · " + U.u.title, true)); toast("핵심 표현을 내 표현에 저장했어요."); },
-  ytReplay: () => ytJump(0),
+  ytReplay: () => { U.menu = false; ytJump(0); },
   ytTab: t => { U.tab = t.dataset.t; const p = $("#ytPanel"); if (p) p.innerHTML = ytPanel(); document.querySelectorAll(".yt-tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.t === U.tab)); },
   uPick: t => { U.picked.push(+t.dataset.i); renderUnitKeep(); },
   uUnpick: t => { U.picked = U.picked.filter(i => i !== +t.dataset.i); renderUnitKeep(); },
@@ -4172,7 +4272,7 @@ const A = {
   },
   aeEx: t => { $("#aeTitle").value = t.dataset.v; },
   saveEvent: async () => { const title = $("#aeTitle").value.trim(); if (!title) { toast("일정 제목을 적어 주세요."); return; } const [y, mo, da] = $("#aeDate").value.split("-").map(Number); const [hh, mm] = $("#aeTime").value.split(":").map(Number); const d = new Date(y, mo - 1, da, hh || 9, mm || 0);
-    const kind = classify(title); const e = {id:"e" + uid(), title, start:d.toISOString(), kind, target:false, confirmed:kind === "work"}; const toG = $("#aeG") && $("#aeG").checked && calWritable();
+    const kind = AECAT && AECAT !== "auto" ? AECAT : classify(title); const e = {id:"e" + uid(), title, start:d.toISOString(), kind, target:false, confirmed:kind === "work"}; const toG = $("#aeG") && $("#aeG").checked && calWritable();
     S.events.push(e); save(); closeSheet(); setTab("calendar");
     toast(kind === "work" ? "국내 업무 일정으로 인식했어요." : `‘${KIND[kind].label}’ 일정으로 인식했어요. 맞는지 확인해 주세요.`);
     if (toG) { try { await gcalCreate(title, d); e.src = "google"; GC.state = MCP ? "ready" : "gis-ready"; save(); render(); setTimeout(() => toast("Google 캘린더에도 추가했어요."), 1800); }
@@ -4217,6 +4317,7 @@ document.addEventListener("change", e => {
   const k = e.target.dataset.change; if (!k) return;
   if (k === "phTime") { S.phone.time = e.target.value; save(); }
   if (k === "phLen") { S.phone.len = +e.target.value; save(); }
+  if (k === "aeCat") { const v = e.target.value, keep = $("#aeTitle") ? $("#aeTitle").value : ""; if (v === "leave") { openAddEvent("leave"); return; } AECAT = v; openAddEvent("event"); if (keep && $("#aeTitle")) $("#aeTitle").value = keep; return; }
   if (k === "phTime" || k === "phLen") { render(); refreshSet(); }
   if (k === "rBuf") { S.rules.buffer = +e.target.value; save(); render(); refreshSet(); }
   if (k === "cmT") { const v = e.target.value; if (v) { S.cm[e.target.dataset.k] = v; save(); render(); } }
