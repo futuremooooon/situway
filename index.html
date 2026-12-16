@@ -1060,6 +1060,12 @@ select.input.sm{height:40px;min-height:40px;padding:0 34px 0 12px;border-radius:
 .jumpbar::-webkit-scrollbar{display:none}
 .jumpbar .catchip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .jt-anchor{scroll-margin-top:60px}
+.lvtabwrap{position:sticky;top:-16px;z-index:3;margin:-16px -16px 0;padding:12px 16px 10px;background:var(--bg);box-shadow:0 1px 0 var(--line)}
+.lvtabs{grid-template-columns:1fr 1fr;background:#E6E9EE}
+.xplist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.xprow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.xprow:last-child{border-bottom:0}
+.xpamt{flex:none;color:#B26B00;background:#FFF4D6;border-radius:8px;padding:3px 8px;font-size:14px}
 </style>
 </head>
 <body>
@@ -2710,7 +2716,8 @@ function cmSetBody(){
     <p class="xs muted" style="margin:0 2px">연차·휴가는 <b>일정 → 일정 추가 → 연차·휴가</b>로 넣으면 그날은 출퇴근 알림과 전화를 자동으로 쉬어요.</p>`;
 }
 function openCmSet(){ const sb = $("#sb"), st = sb ? sb.scrollTop : 0; sheet("출퇴근 설정", cmSetBody(), `<button class="btn primary block" data-act="close">완료</button>`); const s2 = $("#sb"); if (s2) s2.scrollTop = st; }
-function openLvMap(){
+function openLvMap(tab){
+  tab = tab || "lv";
   const L = lvNow();
   const tiers = LVS.map((code, ti) => {
     const state = ti < L.idx ? "done" : ti === L.idx ? "now" : "next";
@@ -2719,9 +2726,25 @@ function openLvMap(){
     const test = ti < LVS.length - 1 ? `<li class="lvm-test ${ti < L.idx ? "past" : ""}">${ic("target", 16)}<span>${LV_TXT[LVS[ti + 1]]} 승급 테스트</span><span class="xs muted">${ti < L.idx ? "통과" : "5문제 중 4문제"}</span></li>` : "";
     return `<section class="lvm-tier ${state}"><div class="lvm-head"><span class="lvm-mas">${mascot(46, "happy", code)}</span><span class="stack" style="gap:1px;flex:1"><b>${ic(LV_IC[code], 15)} ${LV_TXT[code]}</b><span class="xs muted">${LV_EX[code]}</span></span></div><ol class="lvm-list">${lvs}${test}</ol></section>`;
   }).join("");
-  sheet("레벨 구성", `<div class="lvm-intro"><b>5단계 · 10레벨</b><span class="small muted">학습하고 실전에서 써 보며 XP를 모아요. 한 단계에 레벨이 2개 있고, 단계 끝에서 승급 테스트를 통과하면 다음 단계로 올라가요. 단계가 오르면 캐릭터 소품도 바뀌어요.</span></div>${tiers}`,
-    "");
-  const cur = document.querySelector(".lvm-tier.now"); if (cur) cur.scrollIntoView({block:"center"});
+  const tabs = `<div class="lvtabwrap"><div class="seg-picker lvtabs" role="tablist">${[["lv", "레벨"], ["xp", "경험치"]].map(([k, l]) => `<button role="tab" data-act="lvTab" data-t="${k}" aria-pressed="${tab === k}" aria-selected="${tab === k}">${l}</button>`).join("")}</div></div>`;
+  const lvBody = `<div class="lvm-intro"><b>5단계 · 10레벨</b><span class="small muted">한 단계에 레벨이 2개 있어요. 단계 끝에서 승급 테스트를 통과하면 다음 단계로 올라가고, 캐릭터 소품도 바뀌어요.</span></div>${tiers}`;
+  const xr = (i, t, d, x) => `<li class="xprow">${thumb(i, "", 40)}<span class="stack" style="gap:1px;flex:1;min-width:0"><b>${t}</b><span class="xs muted">${d}</span></span><b class="xpamt">${x}</b></li>`;
+  const xpBody = `<div class="card stack" style="gap:8px"><div class="row" style="gap:6px;flex-wrap:wrap">${lvTitle(L)}</div><div class="xpbar"><span style="width:${(L.ready ? 1 : L.lvPct) * 100}%"></span></div>${lvNextLine(L, "small muted")}<span class="xs muted">지금까지 모은 경험치 ${S.xp} XP</span></div>
+    <div class="sec-title near"><h2>경험치 받는 방법</h2></div>
+    <p class="small muted" style="margin:-4px 0 0">끝까지 해야 받아요. 실제로 써 볼수록 더 많이 받아요.</p>
+    <div class="card"><ul class="xplist">
+      ${xr("video", "영상 유닛 완료", "준비부터 복습까지 6단계를 모두 마치면", "+60")}
+      ${xr("email", "메일·통화 과제", "목표를 달성하면 +40 · 끝까지만 하면 +10", "+40")}
+      ${xr("bus", "출퇴근 길 학습", "경로를 따라 이동 중 학습을 마치면", "+30")}
+      ${xr("pack", "오늘의 퀘스트", "퀘스트 3개를 모두 채우고 보상을 받으면", "+30")}
+      ${xr("chat", "실제로 썼어요", "내 표현을 실제 업무에서 써 봤다고 기록하면", "+20")}
+      ${xr("cards", "막힌 말 기록", "일정이 끝난 뒤 막혔던 말을 기록하면", "+15")}
+      ${xr("audio", "상황 팩 연습", "대화·카드·퀴즈를 끝까지 하면 +10 · 절반 넘게 하면 +5", "+10")}
+      ${xr("trip", "현지 표현", "여행 현지 표현을 처음 학습 완료하면", "+10")}
+    </ul></div>`;
+  if ($("#sb") && document.querySelector(".lvtabwrap")) { $("#sb").innerHTML = tabs + (tab === "xp" ? xpBody : lvBody); $("#sb").scrollTop = 0; }
+  else sheet("레벨", tabs + (tab === "xp" ? xpBody : lvBody), "");
+  const cur = tab === "lv" && document.querySelector(".lvm-tier.now"); if (cur) cur.scrollIntoView({block:"center"});
 }
 function openBadge(k){
   const b = BADGES.find(x => x.k === k); if (!b) return;
@@ -3166,6 +3189,7 @@ function playerLines(f){
 }
 function renderPlayer(){
   if (!P) return;
+  P.maxLine = Math.max(P.maxLine || 0, P.line);
   const sg = P.segs[P.i], f = curFmt(), pk = PACKS[P.packKey];
   let body = "";
   if (f.f === "video") {
@@ -3330,16 +3354,29 @@ function openUsedLog(){
 function finishPlayer(){
   if (P && P.timer) clearInterval(P.timer);
   if (LN && LN.bg) liveStop(true);
-  const mins = P.segs.reduce((a, s) => a + s.min, 0);
-  logStudy("commute", (P.label || "이동 중 학습"), mins * .7);
-  S.weekly.done = Math.min(S.weekly.done + 1, 99); S.weekLog.minutes += Math.round(mins * .7); S.weekLog.sessions++; S.resume = null; save();
+  const real = P.segs.length > 1;
   const pk = PACKS[P.packKey]; const ev = evById(P.ev);
-  const score = P.score, hard = P.hard, real = P.segs.length > 1;
+  /* practice XP follows what was actually done, not just opening it */
+  let prog = 1, what = "";
+  if (!real) {
+    const f = curFmt();
+    if (f.f === "cards") { prog = (P.cards || 0) / pk.exprs.length; what = "카드를 끝까지 넘기면"; }
+    else if (f.f === "quiz") { prog = (P.picks || 0) / pk.quiz.length; what = "퀴즈를 끝까지 풀면"; }
+    else { prog = ((P.maxLine || 0) + 1) / playerLines(f).length; what = "대화를 끝까지 들으면"; }
+  }
+  const xp = real ? 30 : prog >= 1 ? 10 : prog >= .5 ? 5 : 0;
+  const mins = real ? P.segs.reduce((a, s) => a + s.min, 0) : Math.max(1, Math.round(P.segs[0].min * Math.min(1, prog)));
+  if (xp) {
+    logStudy("commute", (P.label || "이동 중 학습"), mins * .7);
+    S.weekly.done = Math.min(S.weekly.done + 1, 99); S.weekLog.minutes += Math.round(mins * .7); S.weekLog.sessions++;
+  }
+  S.resume = null; save();
+  const score = P.score, hard = P.hard;
   P = null;
-  S.stats.commute++; if (real) Q().commute = 1; save();
-  setTimeout(() => gain(30, "학습 완료"), 250);
-  sheet("학습 완료", `
-    <div class="celebrate"><div class="bounce">${mascot(120, "cheer")}</div><div class="bigxp">+30 XP</div><h2>이동 중 ${mins}분 학습 완료</h2><p class="small muted">${esc(pk.title)} · 퀴즈 정답 ${score}개 · 어려웠던 카드 ${hard}개는 내 표현에 넣었어요</p></div>
+  if (xp) { S.stats.commute++; if (real) Q().commute = 1; save(); setTimeout(() => gain(xp, real ? "학습 완료" : "연습 완료"), 250); }
+  if (!xp) { closeSheet(); render(); toast(`${what} +10 XP를 받아요.`); return; }
+  sheet(real ? "학습 완료" : "연습 완료", `
+    <div class="celebrate"><div class="bounce">${mascot(120, "cheer")}</div><div class="bigxp">+${xp} XP</div><h2>${real ? `이동 중 ${mins}분 학습 완료` : xp < 10 ? "절반 넘게 했어요" : "연습 완료"}</h2>${!real && xp < 10 ? `<p class="small muted">${what} +10 XP예요.</p>` : ""}<p class="small muted">${esc(pk.title)}${real || score ? ` · 퀴즈 정답 ${score}개` : ""}${hard ? ` · 어려웠던 카드 ${hard}개는 내 표현에 넣었어요` : ""}</p></div>
     ${ev ? `<div class="card"><h3>다음 단계</h3><p class="small">${relDay(ev.start)} ${fmtTime(ev.start)} <b>${esc(ev.title)}</b> 5분 전에 요약 카드가 와요. 일정이 끝나면 ‘막힌 말’을 기록해 주세요.</p></div>` : ""}
     <p class="small muted">이번 주 학습 ${S.weekly.done}/${S.weekly.minimal ? 1 : S.weekly.target}회</p>`, `<button class="btn primary" data-act="close">계속하기</button>`);
 }
@@ -4433,6 +4470,7 @@ const A = {
   cmOffAdd: () => { const v = $("#cmOffIn").value; if (!v) return toast("날짜를 골라 주세요"); if (!S.cm.off.includes(v)) S.cm.off.push(v); save(); render(); openCmSet(); },
   cmOffDel: t => { S.cm.off = S.cm.off.filter(x => x !== t.dataset.v); save(); render(); openCmSet(); },
   lvMap: () => openLvMap(),
+  lvTab: t => openLvMap(t.dataset.t),
   weekLog: () => openWeekLog(),
   timeLog: () => openTimeLog(),
   usedLog: () => openUsedLog(),
@@ -4495,8 +4533,8 @@ const A = {
   pPrev: () => { stopSpeak(); P.playing = false; P.line = Math.max(0, P.line - 1); renderPlayer(); },
   pKo: () => { P.showKo = !P.showKo; renderPlayerKeep(); },
   flip: () => { P.flip = !P.flip; renderPlayer(); if (P.flip) { const pk = PACKS[P.packKey]; speakOne(pk.exprs[P.card % pk.exprs.length].en); } },
-  cardRes: t => { const pk = PACKS[P.packKey]; const x = pk.exprs[P.card % pk.exprs.length]; if (t.dataset.r === "hard") { P.hard++; addExpr(x.en, x.ko, "카드 · 어려웠던 표현", true, true); } Q().cards++; P.card++; P.flip = false; renderPlayer(); },
-  pick: t => { const pk = PACKS[P.packKey]; const q = pk.quiz[P.q % pk.quiz.length]; P.pick = +t.dataset.i; renderPlayer(); if (P.pick === q.a) P.score++; },
+  cardRes: t => { const pk = PACKS[P.packKey]; const x = pk.exprs[P.card % pk.exprs.length]; P.cards = (P.cards || 0) + 1; if (t.dataset.r === "hard") { P.hard++; addExpr(x.en, x.ko, "카드 · 어려웠던 표현", true, true); } Q().cards++; P.card++; P.flip = false; renderPlayer(); },
+  pick: t => { const pk = PACKS[P.packKey]; const q = pk.quiz[P.q % pk.quiz.length]; if (P.pick == null) P.picks = (P.picks || 0) + 1; P.pick = +t.dataset.i; renderPlayer(); if (P.pick === q.a) P.score++; },
   nextQ: () => { P.q++; P.pick = null; renderPlayer(); },
   pSeg: () => { stopSpeak(); P.playing = false; if (P.i >= P.segs.length - 1 || P.done) { finishPlayer(); return; } arriveSeg(); },
   say: t => { stopSpeak(); speakOne(t.dataset.text, t.dataset.voice); },
