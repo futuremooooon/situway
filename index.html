@@ -3192,7 +3192,7 @@ function srchBody(q){
 function openSearch(which){
   SR = {which};
   sheet(which === "from" ? "출발지 검색" : "도착지 검색", `
-    <div class="searchbox">${ic("search", 22)}<input id="srchQ" placeholder="장소, 역, 회사 이름" data-input="srch" autocomplete="off" aria-label="장소 검색"></div>
+    <div class="searchbox">${ic("search", 22)}<input id="srchQ" enterkeyhint="search" placeholder="장소, 역, 회사 이름" data-input="srch" autocomplete="off" aria-label="장소 검색"></div>
     ${"geolocation" in navigator ? `<button class="res here-row" data-act="pickHere"><span class="res-ic here">${ic("pin", 22)}</span><span class="res-t"><b>현재 위치</b><span class="muted small">지금 있는 곳을 ${which === "from" ? "출발지" : "도착지"}로</span></span></button>` : ""}
     <div id="srchRes">${srchBody("")}</div><div id="kRes"></div>`);
   kakaoLoad();
@@ -5294,6 +5294,7 @@ document.addEventListener("input", e => {
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && $("#layer").innerHTML && !OB) closeSheet();
   if (e.key === "Enter" && e.target.id === "obName" && !e.isComposing) { e.preventDefault(); obNext(); }
+  if (e.key === "Enter" && e.target.matches && e.target.matches('input[enterkeyhint="search"],input[enterkeyhint="done"]')) { e.preventDefault(); const t = e.target; setTimeout(() => { t.dispatchEvent(new Event("input", {bubbles:true})); t.blur(); }, 0); }
   if ((e.key === "Enter" || e.key === " ") && e.target.dataset && e.target.dataset.act === "lvqGo") { e.preventDefault(); A.lvqGo(e.target); }
   if (e.key === "Enter" && e.target.dataset && e.target.dataset.post && !e.isComposing) { e.preventDefault(); sendComment(e.target.dataset.post); }
   if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches('g[role="button"]')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent("click", {bubbles:true})); }
