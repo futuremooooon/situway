@@ -1503,6 +1503,8 @@ async function gptCall(messages, opt = {}){
     return r.text || null;
   } catch(e){ return null; }
 }
+/* average cost of one AI exchange (gpt-4o-mini, ~1.5k tokens in / 150 out), used only to turn the remaining budget into a count */
+const GPT_TURN_COST = 0.0004;
 const gptLeft = () => S.gptUse ? Math.max(0, 1 - S.gptUse.used / S.gptUse.limit) : 1;
 /* what the AI partner should know about this learner, so the talk fits their real week */
 function learnerCtx(){
@@ -3613,8 +3615,7 @@ function openSettings(){
     <div id="gcalSet">${gcalCard()}</div>
     <div id="phoneSet">${phoneCard()}</div>
     <div id="calRules">${rulesCard()}</div>
-    ${GPTON ? `<div class="card stack" style="gap:8px"><div class="row between"><h3>AI 대화</h3><span class="chip ok">GPT 연결됨</span></div><span class="small muted">무료 체험으로 쓸 수 있는 AI 대화 중 남은 양이에요.</span><div class="row" style="gap:10px"><div class="xpbar" style="flex:1"><span style="width:${Math.round(gptLeft() * 100)}%"></span></div><b class="small">${gptLeft() <= 0 ? "모두 사용" : gptLeft() < .2 ? "조금 남음" : "넉넉해요"}</b></div></div>` : ""}
-    ${intgCard()}
+    ${GPTON ? `<div class="card stack" style="gap:8px"><div class="row between"><h3>AI 대화</h3><span class="chip ok">GPT 연결됨</span></div><span class="small muted">무료 체험으로 쓸 수 있는 AI 대화 중 남은 양이에요.</span><div class="row" style="gap:10px"><div class="xpbar" style="flex:1"><span style="width:${Math.round(gptLeft() * 100)}%"></span></div><b class="small">${Math.round(gptLeft() * 100)}% 남음</b></div><span class="xs muted">${(() => { const g = S.gptUse, left = g ? Math.max(0, g.limit - g.used) : 1, n = Math.floor(left / GPT_TURN_COST); return gptLeft() <= 0 ? "무료 체험 대화를 모두 사용했어요" : `AI와 약 ${n.toLocaleString("ko-KR")}번 더 주고받을 수 있어요${g ? ` · 지금까지 약 ${Math.round(g.used / GPT_TURN_COST).toLocaleString("ko-KR")}번 사용` : ""}`; })()}</span></div>` : ""}
     <button class="reset-row" data-act="resetAsk"><b>초기화</b><span class="muted small">이름, 학습 기록, 저장한 표현을 지우고 처음부터 시작해요</span></button>
   `);
 }
