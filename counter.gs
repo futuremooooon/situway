@@ -14,10 +14,11 @@ const GPT_MODEL = "gpt-4o-mini";
 const GPT_PRICE_IN = 0.15 / 1e6, GPT_PRICE_OUT = 0.6 / 1e6;
 const GPT_USER_LIMIT = 1.0;
 /* 4) 사용성 평가 결과 저장 (action: "evalSave")
-      - 참여자 기기에서 평가 기록을 보내면 아래 드라이브 폴더에 저장해요
+      - 참여자 기기에서 평가 기록을 보내면 이 스크립트 계정 드라이브의 "SituWay 사용성 평가 데이터" 폴더에 저장해요
       - 원자료: "SituWay 평가 원자료" 폴더에 세션마다 JSON 파일 1개 (덮어쓰기)
       - 수합용: "SituWay 사용성 평가 응답" 스프레드시트 (학습자_과업 / 학습자_설문 / 클릭로그 / 전문가_문제 / 전문가_평정 탭) */
-const EVAL_FOLDER_ID = "1xcrcM5WPaEjkv6pzhbjue1wKh7SdYR3C";
+const EVAL_ROOT_NAME = "SituWay 사용성 평가 데이터";   // 이 스크립트 계정의 내 드라이브에 만들어요
+const EVAL_SHARE_WITH = "futuremoon@snu.ac.kr";        // 이 계정에 편집자로 공유해요 (학교 드라이브에 바로가기를 두기 위해)
 const EVAL_SHEET_NAME = "SituWay 사용성 평가 응답";
 const EVAL_RAW_FOLDER = "SituWay 평가 원자료";
 
@@ -169,7 +170,7 @@ function evalSave_(p) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    const root = DriveApp.getFolderById(EVAL_FOLDER_ID);
+    const root = evalRoot_();
     const raw = subFolder_(root, EVAL_RAW_FOLDER);
     const pid = String(r.pid || "anon").replace(/[\\/:*?"<>|]+/g, "_").slice(0, 40);
     const fname = `${r.role === "expert" ? "전문가" : "학습자"}_${pid}_${sid}.json`;
@@ -206,6 +207,14 @@ function evalSave_(p) {
     lock.releaseLock();
   }
 }
+function evalRoot_() {
+  const props = PropertiesService.getScriptProperties(), id = props.getProperty("EVAL_ROOT_ID");
+  if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+  const it = DriveApp.getRootFolder().getFoldersByName(EVAL_ROOT_NAME);
+  const f = it.hasNext() ? it.next() : DriveApp.createFolder(EVAL_ROOT_NAME);
+  props.setProperty("EVAL_ROOT_ID", f.getId());
+  return f;
+}
 function subFolder_(root, name) { const it = root.getFoldersByName(name); return it.hasNext() ? it.next() : root.createFolder(name); }
 function evalBook_(root) {
   const id = PropertiesService.getScriptProperties().getProperty("EVAL_SHEET_ID");
@@ -231,7 +240,10 @@ function putRows_(ss, name, header, sid, rows) {
 }
 /* 처음 한 번 편집기에서 실행해 드라이브·스프레드시트 권한을 허용해요 */
 function 평가저장_권한허용() {
-  const root = DriveApp.getFolderById(EVAL_FOLDER_ID);
+  const root = evalRoot_();
   subFolder_(root, EVAL_RAW_FOLDER);
-  Logger.log("저장 위치: " + evalBook_(root).getUrl());
+  const ss = evalBook_(root);
+  if (EVAL_SHARE_WITH) root.addEditor(EVAL_SHARE_WITH);
+  Logger.log("폴더: " + root.getUrl() + " (id " + root.getId() + ")");
+  Logger.log("스프레드시트: " + ss.getUrl());
 }
