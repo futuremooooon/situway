@@ -16,6 +16,10 @@
 <circle cx="36" cy="46" r="7.5" fill="#fff"/><circle cx="64" cy="46" r="7.5" fill="#fff"/><circle cx="37.5" cy="47.5" r="3.8" fill="#191F28"/><circle cx="65.5" cy="47.5" r="3.8" fill="#191F28"/>
 <ellipse cx="25" cy="59" rx="5.5" ry="3.2" fill="#FF8FA3" opacity=".8"/><ellipse cx="75" cy="59" rx="5.5" ry="3.2" fill="#FF8FA3" opacity=".8"/>
 <path d="M41 59q9 8 18 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M7 50q-10-4-14-18" stroke="#163A8F" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="-7.5" cy="30" r="5" fill="#163A8F"/>
+<path d="M-17 24l-4-3M-15 16l-5-1M-9 13l-2-4" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".9"/>
+<g transform="translate(-26 -10)"><path d="M6 0h34a8 8 0 0 1 8 8v12a8 8 0 0 1-8 8H24l-6 7-1-7H6a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8z" fill="#fff"/>
+<text x="20" y="20" text-anchor="middle" font-family="Arial Black,Arial,Helvetica,sans-serif" font-weight="900" font-size="15.5" fill="#1D5BE8">Hi!</text></g>
 <path d="M94 56q8 4 10 12" stroke="#163A8F" stroke-width="5" fill="none" stroke-linecap="round"/>
 <rect x="96" y="66" width="22" height="16" rx="3.5" fill="#8A5A2E" stroke="#fff" stroke-width="2.5"/><path d="M102 66v-3.5h10V66" fill="none" stroke="#5E3B1C" stroke-width="2.5"/>
 <path d="M50 18l-3-9M50 9c-6-6-14-5-16 0 6 3 12 3 16 0zM50 9c5-6 13-6 15-1-6 3-11 3-15 1z" fill="#3DD68C" stroke="#3DD68C" stroke-width="2" stroke-linejoin="round"/>
