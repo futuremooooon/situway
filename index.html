@@ -1164,6 +1164,14 @@ main > .row:has(> h1){justify-content:space-between}
 .mcoach-i b{font-size:13px;color:#9A6700}
 .exfilter button[data-f="review"][aria-pressed="true"]{background:#FFF1D6;color:#B45309}
 .exfilter button[data-f="used"][aria-pressed="true"]{background:var(--ok-soft);color:var(--ok)}
+.exlist{display:flex;flex-direction:column;gap:12px}
+.excard{background:var(--surface);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:4px;border-top:4px solid var(--cc);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.excard-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:4px}
+.excard .en{font-size:18px;font-weight:700;line-height:1.35}
+.excard .exact{margin-top:10px}
+.usetog{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.usetog small{font-size:12px;color:#B26B00;font-weight:700}
+.usetog.on{background:var(--ok-soft);border-color:transparent;color:var(--ok)}
 </style>
 </head>
 <body>
@@ -3238,11 +3246,12 @@ function vExprs(){
   return tabsH + `
   <div class="seg-picker exfilter" role="group" aria-label="표현 필터">${[["all","전체"],["review","복습할 표현"],["used","실제로 쓴 표현"]].map(([k, l]) => `<button data-act="exprFilter" data-f="${k}" aria-pressed="${f === k}">${l}</button>`).join("")}</div>
   <div class="catrow" role="group" aria-label="상황별">${[["all", "전체", null], ...Object.entries(CAT).map(([k, v]) => [k, v.label, v])].map(([k, l, v]) => `<button class="catchip" data-act="exprCat" data-c="${k}" aria-pressed="${cf === k}" style="${v ? `--cc:${v.c};--cb:${v.bg}` : ""}">${v ? `<i></i>` : ""}${l}${k !== "all" ? ` <span>${counts[k]}</span>` : ""}</button>`).join("")}</div>
-  <div class="card"><div class="list">${shown.map(x => { const c = CAT[exprCat(x)]; return `
-    <div class="exitem" style="--cc:${c.c};--cb:${c.bg}"><div class="expr">
-      <div class="t" style="flex:1;min-width:0"><span class="catlabel">${c.label}</span><div class="en">${esc(x.en)}</div><div class="muted">${esc(x.ko)}</div><div class="muted small">${esc(x.src.replace(/^[^·]*·\s*/, ""))}${x.used ? ` · 실제로 ${x.used}번 씀` : ""}</div></div><button class="play catplay ex-say" data-act="say" data-text="${esc(x.en)}" aria-label="듣기">${ic("spk", 22)}</button></div>
-      <div class="exact">${x.review ? `<span class="rvchip">복습할 표현</span>` : ""}${x.used ? `<span class="usedchip">${ic("check2", 16)} 써 봤어요</span>` : ""}<button class="btn sm brand" data-act="used" data-id="${x.id}">실제로 썼어요 +5</button></div>
-    </div>`; }).join("") || `<p class="muted">이 조건에 맞는 표현이 없어요.</p>`}</div></div>`;
+  <div class="exlist">${shown.map(x => { const c = CAT[exprCat(x)]; return `
+    <div class="excard" style="--cc:${c.c};--cb:${c.bg}">
+      <div class="excard-top"><span class="row" style="gap:6px;flex-wrap:wrap">${x.review ? `<span class="rvchip">복습할 표현</span>` : ""}<span class="catlabel">${c.label}</span></span><button class="play catplay ex-say" data-act="say" data-text="${esc(x.en)}" aria-label="듣기">${ic("spk", 20)}</button></div>
+      <div class="en">${esc(x.en)}</div><div class="muted">${esc(x.ko)}</div><div class="muted small">${esc(x.src.replace(/^[^·]*·\s*/, ""))}</div>
+      <div class="exact"><button class="usetog ${x.used ? "on" : ""}" data-act="used" data-id="${x.id}" aria-pressed="${!!x.used}">${x.used ? `${ic("check2", 16)} 사용 완료` : `써 봤어요${x.bonus ? "" : ` <small>+5 XP</small>`}`}</button></div>
+    </div>`; }).join("") || `<div class="card"><p class="muted" style="margin:0">이 조건에 맞는 표현이 없어요.</p></div>`}</div>`;
 }
 function vGoals(){
   const w = S.weekly, tgt = w.minimal ? 1 : w.target, pct = Math.min(1, w.done / tgt);
@@ -4925,7 +4934,10 @@ const A = {
   cvMode: () => { if (!CV) return; const m = CV.voice ? "chat" : "mic"; if (micOn && DICT) DICT.stop().catch(() => {}); CV.inMode = m; S.cvInMode = m; save(); renderConvo(); if (m === "chat") { const i = $("#cvIn"); if (i) i.focus(); } },
   myTab: t => { S.myTab = t.dataset.t; save(); render(); const m = document.querySelector("main"); if (m) m.scrollTop = 0; },
   jump: t => setLtab(t.dataset.to),
-  used: t => { const x = S.exprs.find(e => e.id === t.dataset.id); x.used++; x.review = false; S.stats.used++; if (/started|agenda|update|walk us/i.test(x.en)) bumpSub("g1", 0, 2); save(); render(); if (x.used === 1) gain(5, "실전 보너스"); else toast("이 표현은 이미 실전 보너스를 받았어요. 계속 써 보세요!"); },
+  used: t => { const x = S.exprs.find(e => e.id === t.dataset.id); if (!x) return;
+    if (x.used) { x.used = 0; x.bonus = true; S.stats.used = Math.max(0, (S.stats.used || 0) - 1); save(); render(); toast("사용 완료를 취소했어요."); return; }
+    x.used = 1; x.review = false; S.stats.used++; if (/started|agenda|update|walk us/i.test(x.en)) bumpSub("g1", 0, 2);
+    const first = !x.bonus; x.bonus = true; save(); render(); if (first) gain(5, "실전 보너스"); else toast("사용 완료로 표시했어요."); },
   acceptPlan: () => { S.travelPlans[TP.ev] = TP.items; const ev = evById(TP.ev); if (!S.goals.some(g => g.eventId === TP.ev)) S.goals.push({id:"g" + uid(), title:`${ev.title.replace(/연차\s*[-·]?\s*/, "")}에서 숙소·식당 문제를 혼자 해결하기`, eventId:TP.ev, subs:GOAL_TPL.travel.map(t => ({t, s:0}))}); save(); closeSheet(); setTab("tasks"); toast("여행 과제를 받았어요."); checkBadges(); render(); },
   profEdit: () => { PROFEDIT = {focus:S.profile.focus}; refreshSet(); setTimeout(() => { const i = $("#stName"); if (i) i.focus(); }, 50); },
   profCancel: () => { PROFEDIT = false; refreshSet(); },
