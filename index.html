@@ -124,6 +124,7 @@ body:not(.eval-on) #evalPanel{top:0}
 .evdid-t{font-size:15px;font-weight:700;color:var(--ink,#1B2330);word-break:keep-all;margin-top:4px}.evdid-s{font-size:14px;line-height:1.55;color:var(--ink,#1B2330);word-break:keep-all;opacity:.85}.evdid-s b{font-size:14px;margin-right:4px}.evdone.gave{background:#F1F3F6;color:#3C4656}
 .evfoot{display:flex;gap:8px;margin-top:6px}.evfoot .btn{flex:1}
 .evfoot.col{flex-direction:column}
+.btn.evoff{background:#EEF1F5;color:#9AA3B2;border-color:#E3E8EF;cursor:not-allowed}
 .evfoot.evmenu2{margin-top:10px}.evfoot.evmenu2 .btn{flex:1}.evfoot.evmenu2 .btn.primary{flex:2}
 .evscale{display:flex;flex-wrap:nowrap;gap:6px}
 .evscale button{flex:1 1 0;min-width:0;height:44px;padding:0 4px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);font:inherit;font-size:15px;font-weight:700;color:var(--ink);cursor:pointer}
@@ -5544,7 +5545,7 @@ function evPanelHTML(){
       <div class="evscen">${esc(T.scen)}</div>
       ${run ? `<p class="small muted">진행 ${evMMSS(evElapsed(c))} · 이 안내를 보는 동안은 시간이 멈춰요</p>
         <div class="evauto">${ic("check2", 16)} 과업을 마치면 앱이 자동으로 알아채고 다음으로 넘어가요.</div>
-        <div class="evfoot"><button class="btn" data-ev="close">과업 계속하기</button><button class="btn primary" data-ev="tDone">과업 완료</button></div>
+        ${(() => { const sg = evSignals(c), ok = !sg.length || sg.every(x => x[1]); return `${EVP.notDone && !ok ? `<div class="evwarn" role="alert">아직 완료되지 않은 과업이에요. 과업 설명을 다시 보고 이어서 해 주세요.</div>` : ""}<div class="evfoot"><button class="btn primary" data-ev="close">과업 계속하기</button><button class="btn${ok ? " primary" : " evoff"}" data-ev="tDone" aria-disabled="${!ok}">과업 완료</button></div>`; })()}
         <button class="btn ghost block" data-ev="tGive">잘 모르겠어요, 다음 과업으로</button>`
       : `<p class="small muted">읽고 나서 시작을 누르면 시간이 재지고 앱으로 돌아가요. 막히면 위쪽 바를 눌러 이 안내를 다시 볼 수 있어요.</p>
         <div class="evfoot col"><button class="btn primary" data-ev="tStart">과업 시작</button>${T.opt ? `<button class="btn ghost" data-ev="tSkip">시간이 없어 건너뛸게요</button>` : ""}</div>`}`; }
@@ -5661,7 +5662,7 @@ const EV_ACT = {
   task: () => evOpen("task"), seq: () => evOpen("seq"), survey: () => evOpen("survey"), done: () => { if (EVS.role === "expert") EVS.endedAt = Date.now(), evSave(); evOpen("done"); },
   tStart: () => { const c = evCur(); c.start = Date.now(); c.log = []; evSave(); evBar(); evClose(); if (c.id === "T2-A" || c.id === "T2-B") render(); },
   tHelp: () => { const c = evCur(); c.help = (c.help || 0) + 1; c.log.push({a:"(도움 요청)", at:Date.now(), scr:evScreen()}); evSave(); evClose(); toast("도움 요청을 기록했어요."); },
-  tDone: () => { const c = evCur(); evPause(false); c.end = Date.now(); c.sigEnd = evSignals(c); c.status = "done"; evSave(); evBar(); evOpen("seq"); render(); },
+  tDone: () => { const c = evCur(), sg = evSignals(c); if (sg.length && !sg.every(x => x[1])) { c.log.push({a:"(미완료 상태에서 과업 완료 누름)", at:Date.now(), scr:"과업 안내"}); evSave(); EVP = {k:"task", notDone:true}; evPanel(); return; } evPause(false); c.end = Date.now(); c.sigEnd = evSignals(c); c.status = "done"; evSave(); evBar(); evOpen("seq"); render(); },
   tGive: () => { const c = evCur(); evPause(false); c.end = Date.now(); c.sigEnd = evSignals(c); c.status = "gaveup"; evSave(); evBar(); evOpen("seq"); render(); },
   tUndo: () => { const c = evCur(); if (!c || !c.end) return; c.pausedMs = (c.pausedMs || 0) + Date.now() - c.end; const was = c.status, sg = evSignals(c); c.metAtUndo = sg.length > 0 && sg.every(x => x[1]); delete c.already; delete c.end; delete c.sigEnd; delete c.status; delete c.auto; delete c.autoPending; c.log.push({a:was === "gaveup" ? "(넘기기 취소)" : "(완료 취소)", at:Date.now(), scr:"과업 후 질문"}); evSave(); evClose(); render(); toast("과업으로 돌아왔어요. 이어서 해 주세요."); },
   tSkip: () => { const c = evCur(); c.status = "skipped"; evSave(); evNextTask(); },
