@@ -867,6 +867,19 @@ nav.tabs button{font-size:12.5px}
 
 /* mail app */
 .mailapp .sheet-body{gap:12px}
+.mailapp.typing .sheet-body{gap:8px;padding-top:6px}
+.mailapp.typing .mtask,.mailapp.typing .mfield:nth-child(-n+2){display:none}
+.mailapp.typing .mconds{position:sticky;top:-6px;z-index:3;padding:7px 10px;gap:8px;flex-direction:row;align-items:center;border-radius:14px;box-shadow:0 4px 12px rgba(6,14,28,.08)}
+.mailapp.typing .mconds > .row b{display:none}
+.mailapp.typing .mconds-n{font-size:14px;flex:none}
+.mailapp.typing .mconds ul{flex-direction:row;flex-wrap:nowrap;gap:5px;overflow-x:auto;scrollbar-width:none;min-width:0;flex:1}
+.mailapp.typing .mconds ul::-webkit-scrollbar{display:none}
+.mailapp.typing .mconds li{flex:none;white-space:nowrap;font-size:12.5px;gap:4px;background:#fff;border:1px solid #D9E7FF;border-radius:999px;padding:3px 9px 3px 4px}
+.mailapp.typing .mconds li i{width:16px;height:16px}
+.mailapp.typing .mconds li i svg{width:11px;height:11px}
+.mailapp.typing .mconds li.ok{order:1;border-color:#12B886;background:#E9F8F2}
+.mailapp.typing .mconds li.ok span{text-decoration:none;color:#0C8A64;font-weight:700}
+.mailapp.typing .mbody{min-height:150px}
 .mtask{background:var(--surface);border-radius:14px;padding:10px 14px;border:1px solid var(--line)}
 .mtask summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none}
 .mtask summary::-webkit-details-marker{display:none}
@@ -3782,6 +3795,10 @@ function finishPlayer(){
     <p class="small muted">이번 주 학습 ${S.weekly.done}/${S.weekly.minimal ? 1 : S.weekly.target}회</p>`, `<button class="btn primary" data-act="close">계속하기</button>`);
 }
 
+
+/* mail: writing focus mode while the keyboard is up */
+document.addEventListener("focusin", e => { const sh = e.target.closest && e.target.closest(".sheet.mailapp"); if (!sh || !e.target.matches("#emBody,#emSubj")) return; sh.classList.add("typing"); setTimeout(() => { const sb = sh.querySelector(".sheet-body"), c = sh.querySelector(".mconds"); if (sb) sb.scrollTo({top:Math.max(0, e.target.offsetTop - (c ? c.offsetHeight + 4 : 0) - sb.offsetTop), behavior:"smooth"}); }, 250); });
+document.addEventListener("focusout", e => { const sh = e.target.closest && e.target.closest(".sheet.mailapp"); if (!sh) return; setTimeout(() => { const a = document.activeElement; if (!a || !a.matches || !a.matches("#emBody,#emSubj")) sh.classList.remove("typing"); }, 120); });
 /* email task */
 let EM = null;
 function openEmail(scen, k){ EM = {scen, k, thread:[], composing:true, busy:false, fixes:[], subj:(S.draftSubj || {})[scen] || ""}; renderEmail(); }
@@ -4547,7 +4564,7 @@ EMAILS.latecheckout = {
   title:"늦은 체크아웃 요청 메일",
   brief:"묵고 있는 812호에서 내일 오후 2시에 체크아웃할 수 있는지 정중하게 요청하는 메일을 써요. 이유(저녁 비행기)도 함께 적어요.",
   checks:[
-    {label:"인사와 방 번호", re:/room\s*\d{2,4}/i},
+    {label:"인사와 방 번호", re:/room\s*(no\.?|number|#|is)?\s*\d{2,4}|\d{3,4}\s*호/i},
     {label:"늦은 체크아웃 요청", re:/late\s*check-?\s?out|check\s?out at|2\s?(p\.?m\.?|pm)/i},
     {label:"정중한 요청 표현", re:/would it be possible|could i|could you|i was wondering/i},
     {label:"이유 설명", re:/flight|plane|because|leave/i}
