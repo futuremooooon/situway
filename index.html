@@ -2911,7 +2911,7 @@ function vToday(){
   <div class="card dash">
     <div class="lvl"><button class="lvl-tap" data-act="lvMap" aria-label="레벨 구성 보기">${mascot(64)}</button><div class="stack" style="flex:1;gap:6px"><button class="lvl-tap row" data-act="lvMap" style="gap:6px;flex-wrap:wrap" aria-label="레벨 구성 보기">${lvTitle(L)}</button><div class="xpbar"><span style="width:${(L.ready ? 1 : L.lvPct) * 100}%"></span></div><div class="row between" style="gap:8px;align-items:baseline">${lvNextLine(L, "muted small")}${lvFrac(L)}</div></div></div>
     <div class="stats">
-      <button class="stat-tap" data-act="weekLog"><span class="stat-v">${weekLogs().length}<small>/${tgt}회</small></span><span class="stat-k">이번 주 학습</span></button>
+      <button class="stat-tap" data-act="weekLog"><span class="stat-v">${weekLogs().length}<small>/${tgt}회</small></span><span class="stat-k">이번 주 목표</span></button>
       <button class="stat-tap" data-act="timeLog"><span class="stat-v">${weekLogs().reduce((a, x) => a + x.min, 0)}<small>분</small></span><span class="stat-k">학습 시간</span></button>
       <button class="stat-tap" data-act="usedLog"><span class="stat-v">${used}<small>번</small></span><span class="stat-k">실전 사용</span></button>
     </div>
