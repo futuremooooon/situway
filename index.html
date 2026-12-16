@@ -3225,13 +3225,14 @@ function vExprs(){
   const counts = Object.keys(CAT).reduce((a, k) => (a[k] = S.exprs.filter(x => exprCat(x) === k).length, a), {});
   const cf = S.exprCat || "all";
   const shown = list.filter(x => cf === "all" || exprCat(x) === cf);
-  const mt = S.myTab === "content" ? "content" : "expr", bms = S.bookmarks || [];
+  const mt = ["content", "video"].includes(S.myTab) ? S.myTab : "expr", all = S.bookmarks || [];
+  const vids = all.filter(b => b.kind === "unit"), others = all.filter(b => b.kind !== "unit"), bms = mt === "video" ? vids : others;
   const tabsH = `<h1>My</h1>
-  <div class="jumpbar" role="tablist" aria-label="My 탭">${[["expr", "표현", S.exprs.length], ["content", "콘텐츠", bms.length]].map(([k, l, n]) => `<button class="catchip" role="tab" data-act="myTab" data-t="${k}" aria-pressed="${mt === k}" aria-selected="${mt === k}">${l} <span class="muted">${n}</span></button>`).join("")}</div>`;
-  if (mt === "content") return tabsH + `
-  <p class="small muted" style="margin:0">북마크한 영상과 현지 표현을 다시 볼 수 있어요.</p>
+  <div class="jumpbar" role="tablist" aria-label="My 탭">${[["expr", "표현", S.exprs.length], ["video", "영상", vids.length], ["content", "콘텐츠", others.length]].map(([k, l, n]) => `<button class="catchip" role="tab" data-act="myTab" data-t="${k}" aria-pressed="${mt === k}" aria-selected="${mt === k}">${l} <span class="muted">${n}</span></button>`).join("")}</div>`;
+  if (mt !== "expr") return tabsH + `
+  <p class="small muted" style="margin:0">${mt === "video" ? "북마크한 영상 유닛을 다시 볼 수 있어요." : "북마크한 현지 표현과 학습 자료를 다시 볼 수 있어요."}</p>
   ${bms.length ? `<div class="card"><div class="list">${bms.map(b => `<button class="bmitem" data-act="bmOpen" data-id="${esc(b.id)}">${b.kind === "unit" && UNITS[b.key] ? `<span class="bmthumb">${unitCover(b.key)}</span>` : thumb(b.kind === "unit" ? "video" : "trip", "", 56)}<span class="stack" style="gap:2px;min-width:0;text-align:left;flex:1"><span class="catlabel" style="--cc:var(--brand);--cb:var(--brand-soft,#EAF2FF)">${b.kind === "unit" ? "영상" : "현지 표현"}</span><b>${esc(b.title)}</b><span class="xs muted">${esc(b.sub || "")}</span></span>${ic("chev", 20)}</button>`).join("")}</div></div>`
-    : `<div class="card stack" style="align-items:center;text-align:center;gap:8px;padding:28px 16px">${mascot(64, "happy")}<b>아직 북마크한 콘텐츠가 없어요</b><span class="small muted">영상이나 현지 표현에서 북마크 버튼을 누르면 여기 모여요.</span></div>`}`;
+    : `<div class="card stack" style="align-items:center;text-align:center;gap:8px;padding:28px 16px">${mascot(64, "happy")}<b>아직 북마크한 ${mt === "video" ? "영상이" : "콘텐츠가"} 없어요</b><span class="small muted">${mt === "video" ? "영상 유닛에서 북마크 버튼을 누르면 여기 모여요." : "현지 표현에서 북마크 버튼을 누르면 여기 모여요."}</span></div>`}`;
   return tabsH + `
   <div class="seg-picker" role="group" aria-label="표현 필터">${[["all","전체"],["review","복습할 표현"],["used","실제로 쓴 표현"]].map(([k, l]) => `<button data-act="exprFilter" data-f="${k}" aria-pressed="${f === k}">${l}</button>`).join("")}</div>
   <div class="catrow" role="group" aria-label="상황별">${[["all", "전체", null], ...Object.entries(CAT).map(([k, v]) => [k, v.label, v])].map(([k, l, v]) => `<button class="catchip" data-act="exprCat" data-c="${k}" aria-pressed="${cf === k}" style="${v ? `--cc:${v.c};--cb:${v.bg}` : ""}">${v ? `<i></i>` : ""}${l}${k !== "all" ? ` <span>${counts[k]}</span>` : ""}</button>`).join("")}</div>
