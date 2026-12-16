@@ -1129,6 +1129,9 @@ main > .row:has(> h1){justify-content:space-between}
 .drive-stage{flex:1;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;gap:28px;padding-top:8vh}
 .drive-modebar{justify-content:center}
 .drive-modebar .cv-mode{width:auto;padding:0 16px;gap:8px;display:inline-flex;align-items:center;font:inherit;font-size:14px;font-weight:600}
+.cv-hang{height:42px !important;padding:0 18px !important;font-size:15.5px !important;gap:6px !important}
+.cv-bar .cv-bigmic.mic{width:96px;height:96px}
+.cv-bar.mic{padding:10px 0 6px}
 </style>
 </head>
 <body>
@@ -3610,7 +3613,7 @@ function renderConvo(){
   : `<div class="bubbles">${bubbles}${CV.busy ? `<div class="bub ai">…</div>` : ""}</div>`;
   const im = CV.inMode || S.cvInMode || "mic"; CV.voice = im === "mic";
   const bar = im === "mic"
-    ? `<div class="cv-bar mic"><button class="cv-mode" data-act="cvMode" aria-label="채팅 모드로 바꾸기" title="채팅 모드">${ic("kbd", 22)}</button><button class="cv-bigmic mic" data-act="mic" data-target="cvIn" aria-label="말하기">${ic("mic", 30)}</button><span class="cv-mlabel">눌러서 말하기</span></div><input type="hidden" id="cvIn">`
+    ? `<div class="cv-bar mic"><button class="cv-mode" data-act="cvMode" aria-label="채팅 모드로 바꾸기" title="채팅 모드">${ic("kbd", 22)}</button><button class="cv-bigmic mic" data-act="mic" data-target="cvIn" aria-label="말하기">${ic("mic", 40)}</button><span class="cv-mlabel">눌러서 말하기</span></div><input type="hidden" id="cvIn">`
     : `<div class="cv-bar"><button class="cv-mode" data-act="cvMode" aria-label="마이크 모드로 바꾸기" title="마이크 모드">${ic("mic", 22)}</button><input class="input" id="cvIn" placeholder="채팅으로도 입력 가능해요" autocomplete="off" enterkeyhint="send"><button class="cv-send" data-act="cvSend" aria-label="보내기">${ic("send", 22)}</button></div>`;
   const foot = drive ? `<button class="btn ${CV.done ? "primary" : ""}" data-act="cvEnd">${CV.done ? "피드백 보기" : "대화 종료 후 피드백 보기"}</button>` : CV.done ? `<div class="stack" style="width:100%;gap:6px"><p class="cv-done">대화가 끝났어요. 피드백을 받아 보세요.</p><button class="btn primary" data-act="cvEnd">피드백 받기</button></div>` : `
     <div class="stack" style="width:100%;gap:6px">${bar}
@@ -3618,7 +3621,7 @@ function renderConvo(){
     ${call ? "" : `<button class="btn ghost" data-act="cvEnd">역할극 끝내기</button>`}</div>`;
   const keepVal = $("#cvIn") ? $("#cvIn").value : "";
   const was = sheetNoStop; sheetNoStop = true;
-  sheet(`${esc(c.name)} <span class="xs" style="opacity:.7;font-weight:400">${esc(c.org)}</span>${call && !CV.done ? `<button class="cv-hang" data-act="cvEnd" aria-label="통화 종료">${ic("hang", 16)} 종료</button>` : ""}`, `<div class="note" style="${call || drive ? "background:#202027;border-color:#33333D;color:#B0B0B8" : ""}">목표: ${esc(c.goal)}</div>${body}`, foot, call || drive ? "call" : "");
+  sheet(`${esc(c.name)} <span class="xs" style="opacity:.7;font-weight:400">${esc(c.org)}</span>${call && !CV.done ? `<button class="cv-hang" data-act="cvEnd" aria-label="통화 종료">${ic("hang", 20)} 통화 종료</button>` : ""}`, `<div class="note" style="${call || drive ? "background:#202027;border-color:#33333D;color:#B0B0B8" : ""}">목표: ${esc(c.goal)}</div>${body}`, foot, call || drive ? "call" : "");
   sheetNoStop = was;
   const inp = $("#cvIn"); if (inp) { inp.value = keepVal; inp.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); cvSend(); } }); }
   const sb = $("#sb"); if (sb && !drive) sb.scrollTop = sb.scrollHeight;
