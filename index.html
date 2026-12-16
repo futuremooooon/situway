@@ -1115,6 +1115,20 @@ main > .row:has(> h1){justify-content:space-between}
 .cv-bar .cv-bigmic.mic{width:72px;height:72px;border-radius:50%;border:0;background:#3182F6;color:#fff}
 .cv-bar .cv-bigmic.mic.on{background:#F04452}
 .sheet.call .cv-bar.mic{background:transparent}
+.yt-scene.shots{position:absolute;inset:0;overflow:hidden;background:#111}
+.shot{position:absolute;inset:0;opacity:0;transition:opacity .8s ease}
+.shot.in{opacity:1}
+.shot img{width:100%;height:100%;object-fit:cover;display:block;will-change:transform;animation:var(--kb) 7s ease-in-out forwards}
+.yt-scene.paused .shot img{animation-play-state:paused}
+.kb-in{--kb:kbIn}.kb-out{--kb:kbOut}.kb-left{--kb:kbLeft}.kb-right{--kb:kbRight}.kb-up{--kb:kbUp}
+@keyframes kbIn{from{transform:scale(1.02)}to{transform:scale(1.14) translate(-1%,1%)}}
+@keyframes kbOut{from{transform:scale(1.16) translate(1%,-1%)}to{transform:scale(1.03)}}
+@keyframes kbLeft{from{transform:scale(1.12) translateX(3%)}to{transform:scale(1.12) translateX(-3%)}}
+@keyframes kbRight{from{transform:scale(1.12) translateX(-3%)}to{transform:scale(1.12) translateX(3%)}}
+@keyframes kbUp{from{transform:scale(1.12) translateY(3%)}to{transform:scale(1.12) translateY(-2%)}}
+.drive-stage{flex:1;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;gap:28px;padding-top:8vh}
+.drive-modebar{justify-content:center}
+.drive-modebar .cv-mode{width:auto;padding:0 16px;gap:8px;display:inline-flex;align-items:center;font:inherit;font-size:14px;font-weight:600}
 </style>
 </head>
 <body>
@@ -1665,7 +1679,13 @@ function loadVoices(){ try { _voices = speechSynthesis.getVoices() || []; } catc
 if ("speechSynthesis" in window) { loadVoices(); try { speechSynthesis.onvoiceschanged = loadVoices; } catch(e){} }
 const MALE_V = /\b(male|man)\b|daniel|alex\b|aaron|arthur|gordon|rishi|tom\b|evan|nathan|oliver|guy|davis|ryan|christopher|eric|roger|steffan|brian|en-us-x-(iom|iol|tpd)|en-gb-x-(gbd|rjs)|en-au-x-(aub|aud)/i;
 const FEMALE_V = /female|woman|samantha|karen|moira|tessa|victoria|zira|aria|jenny|michelle|emma|ava|allison|susan|serena|zoe|en-us-x-(sfg|tpc|tpf)/i;
-function pickVoiceG(lang, male){ return bestVoice(lang, v => male ? MALE_V.test(v.name) && !FEMALE_V.test(v.name) : FEMALE_V.test(v.name)); }
+/* one steady voice: same accent (US) and the same person for the whole session */
+const VCACHE = {};
+const sameLang = (v, lang) => (v.lang || "").toLowerCase().replace("_", "-") === lang.toLowerCase();
+function pickVoiceG(lang, male){
+  const key = lang + (male ? "m" : "f"); const c = VCACHE[key] && _voices.find(v => v.name === VCACHE[key]); if (c) return c;
+  const v = bestVoice(lang, x => sameLang(x, lang) && (male ? MALE_V.test(x.name) && !FEMALE_V.test(x.name) : FEMALE_V.test(x.name)));
+  if (v) VCACHE[key] = v.name; return v; }
 
 const BAD_V = /albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|ralph|kathy|grandma|grandpa|rocko|sandy|shelley|\bflo\b|eddy|reed|espeak|compact/i;
 function voiceScore(v, lang){
@@ -1681,7 +1701,7 @@ function voiceScore(v, lang){
   return sc;
 }
 function bestVoice(lang, filter){ if (!_voices.length) loadVoices(); let best = null, bs = -1; for (const v of _voices) { if (filter && !filter(v)) continue; const sc = voiceScore(v, lang); if (sc > bs) { bs = sc; best = v; } } return bs >= 0 ? best : null; }
-function pickVoice(lang){ return bestVoice(lang) || null; }
+function pickVoice(lang){ const c = VCACHE[lang] && _voices.find(v => v.name === VCACHE[lang]); if (c) return c; const v = bestVoice(lang, x => sameLang(x, lang)) || bestVoice(lang); if (v) VCACHE[lang] = v.name; return v || null; }
 let LAST_CANCEL = 0;
 function stopSpeak(){ speakToken++; LAST_CANCEL = Date.now(); try { TTS && TTS.stop(); } catch(e){} try { if (window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel(); } catch(e){} }
 /* browser speech with the usual Chrome/Safari pitfalls handled: paused engine, lost onend, GC'd utterance */
@@ -1740,7 +1760,8 @@ function speakOne(text, voice, rate){
 }
 function micBtn(target){ return DICT ? `<button class="mic" type="button" data-act="mic" data-target="${target}" aria-label="말해서 입력">${ic("mic")}</button>` : ""; }
 function micClick(target){
-  if (!DICT) return;
+  if (!DICT) { const bd = typeof browserDict === "function" ? browserDict() : null; if (bd) wireDict(bd); }
+  if (!DICT) { toast("이 환경에서는 음성 입력을 쓸 수 없어요. 채팅으로 입력해 주세요."); if (CV) { CV.inMode = "chat"; renderConvo(); } return; }
   if (micOn) { DICT.stop().catch(()=>{}); return; }
   micTarget = target;
   DICT.start().catch(e => { if (e && e.code === "not_granted") { DICT = null; toast("음성 입력이 꺼져 있어요. 입력창에 적어 주세요."); render(); } });
@@ -3577,19 +3598,22 @@ function renderConvo(){
   if (!CV) return; const c = CV.c; const drive = c.mode === "drive"; const call = c.mode === "call";
   const last = [...CV.msgs].reverse().find(m => m.role === "assistant");
   const bubbles = CV.msgs.map(m => `<div class="bub ${m.role === "assistant" ? "ai" : "me"}">${esc(m.content)}${m.role === "assistant" && !drive ? ` <button class="play" style="width:34px;height:34px;display:inline-grid;vertical-align:middle;margin-left:4px" data-act="say" data-text="${esc(m.content)}" data-voice="${c.voice}" aria-label="다시 듣기">${icFill("play", 16)}</button>` : ""}</div>`).join("");
+  if (drive) CV.voice = (CV.inMode || S.cvInMode || "mic") === "mic";
   const body = drive ? `
     <div class="note" style="background:#202027;border-color:#33333D;color:#B0B0B8">운전 모드 · 화면을 보지 않아도 돼요. 시연에서는 마이크 버튼을 누르지만, 실제 앱은 음성으로 말하기를 시작해요.</div>
-    <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:24px">
+    <div class="drive-stage">
       <div class="drive-line">${CV.busy ? "…" : esc(last ? last.content : "")}</div>
-      ${DICT ? `<button class="drive-mic mic" data-act="mic" data-target="cvIn" aria-label="말하기">${ic("mic", 56)}</button>` : ""}
-      <p class="small" id="micHint" style="text-align:center;opacity:.8" aria-live="polite"></p>
+      ${(CV.inMode || S.cvInMode || "mic") === "mic" && !CV.done ? `<button class="drive-mic mic" data-act="mic" data-target="cvIn" aria-label="말하기">${ic("mic", 56)}</button>` : ""}
+      <p class="small" id="micHint" style="text-align:center;opacity:.8;min-height:1.2em" aria-live="polite"></p>
     </div>
-    ${CV.done ? `<p class="cv-done">대화가 끝났어요. 아래 버튼으로 피드백을 받아요.</p>` : `<div class="input-row"><input class="input" id="cvIn" placeholder="${DICT ? "말한 내용이 여기 들어가요" : "음성이 어려우면 채팅으로 입력하세요"}" autocomplete="off"><button class="btn primary" data-act="cvSend">보내기</button></div>`}`
+    ${CV.done ? `<p class="cv-done">대화가 끝났어요. 아래 버튼으로 피드백을 받아요.</p>` : (CV.inMode || S.cvInMode || "mic") === "mic"
+      ? `<div class="cv-bar drive-modebar"><button class="cv-mode" data-act="cvMode" aria-label="채팅 모드로 바꾸기">${ic("kbd", 22)}<span>채팅으로 입력</span></button></div><input type="hidden" id="cvIn">`
+      : `<div class="cv-bar"><button class="cv-mode" data-act="cvMode" aria-label="마이크 모드로 바꾸기">${ic("mic", 22)}</button><input class="input" id="cvIn" placeholder="영어로 답해 보세요" autocomplete="off" enterkeyhint="send"><button class="cv-send" data-act="cvSend" aria-label="보내기">${ic("send", 22)}</button></div>`}`
   : `<div class="bubbles">${bubbles}${CV.busy ? `<div class="bub ai">…</div>` : ""}</div>`;
-  const im = DICT ? (CV.inMode || S.cvInMode || "mic") : "chat"; CV.voice = im === "mic";
+  const im = CV.inMode || S.cvInMode || "mic"; CV.voice = im === "mic";
   const bar = im === "mic"
     ? `<div class="cv-bar mic"><button class="cv-mode" data-act="cvMode" aria-label="채팅 모드로 바꾸기" title="채팅 모드">${ic("kbd", 22)}</button><button class="cv-bigmic mic" data-act="mic" data-target="cvIn" aria-label="말하기">${ic("mic", 30)}</button><span class="cv-mlabel">눌러서 말하기</span></div><input type="hidden" id="cvIn">`
-    : `<div class="cv-bar">${DICT ? `<button class="cv-mode" data-act="cvMode" aria-label="마이크 모드로 바꾸기" title="마이크 모드">${ic("mic", 22)}</button>` : ""}<input class="input" id="cvIn" placeholder="영어로 답해 보세요" autocomplete="off" enterkeyhint="send"><button class="cv-send" data-act="cvSend" aria-label="보내기">${ic("send", 22)}</button></div>`;
+    : `<div class="cv-bar"><button class="cv-mode" data-act="cvMode" aria-label="마이크 모드로 바꾸기" title="마이크 모드">${ic("mic", 22)}</button><input class="input" id="cvIn" placeholder="영어로 답해 보세요" autocomplete="off" enterkeyhint="send"><button class="cv-send" data-act="cvSend" aria-label="보내기">${ic("send", 22)}</button></div>`;
   const foot = drive ? `<button class="btn ${CV.done ? "primary" : ""}" data-act="cvEnd">${CV.done ? "피드백 보기" : "대화 종료 후 피드백 보기"}</button>` : CV.done ? `<div class="stack" style="width:100%;gap:6px"><p class="cv-done">대화가 끝났어요. 피드백을 받아 보세요.</p><button class="btn primary" data-act="cvEnd">피드백 받기</button></div>` : `
     <div class="stack" style="width:100%;gap:6px">${bar}
     <p class="xs" id="micHint" style="opacity:.75;text-align:center;min-height:1em" aria-live="polite"></p>
@@ -4346,13 +4370,37 @@ function markTargets(u, text){
   u.targets.forEach(t => { const core = t.en.replace(/[.?!]$/, ""); const i = out.indexOf(esc(core)); if (i >= 0) out = out.slice(0, i) + `<mark class="tg">${esc(core)}</mark>` + out.slice(i + esc(core).length); });
   return out;
 }
+/* storyboard: one illustrated shot per line, shown with slow camera moves and cross-fades */
+const SHOTMAP = {
+  meeting:["M1","M2","M3","M4","M5","M6"],
+  smalltalk:["S1","S2","S3","S4","S5","S6","S7","S7"],
+  reschedule:["R1","R2","R3","R4","R5","R6","R7","R8"],
+  hotel:["H1","H2","H2","H3","H3","H5","H4","H5","H4","H5","H6","H6"]
+};
+const unitIdOf = u => Object.keys(UNITS).find(k => UNITS[k] === u);
+function shotOf(li){ const m = SHOTMAP[unitIdOf(U.u)]; return m ? m[Math.min(li, m.length - 1)] : null; }
+const KB = ["kb-in", "kb-left", "kb-out", "kb-right", "kb-up"];
+function shotLayer(id, li){ return `<div class="shot ${KB[li % KB.length]}" data-shot="${id}"><img src="shots/${id}.webp" alt="" draggable="false"></div>`; }
+/* keep the shot layers alive across control refreshes so the camera move doesn't restart */
+function syncScene(){
+  const sc = $("#ytScene"); if (!sc || !U) return;
+  const id = shotOf(U.li); if (!id) return;
+  sc.classList.add("shots"); sc.classList.toggle("paused", !U.playing);
+  const top = sc.lastElementChild;
+  if (!top || !top.classList.contains("shot") || top.dataset.shot !== id) {
+    sc.insertAdjacentHTML("beforeend", shotLayer(id, U.li));
+    const n = sc.lastElementChild; requestAnimationFrame(() => n.classList.add("in"));
+    [...sc.children].slice(0, -2).forEach(x => x.remove());
+    const old = sc.children.length > 1 ? sc.firstElementChild : null; if (old) setTimeout(() => old.remove(), 900);
+  }
+}
 function playerHTML(){
   const u = U.u, lines = unitLines(u), L = lines[U.li], total = unitTotal(u);
   const before = lines.slice(0, U.li).reduce((a, l) => a + lineDur(l), 0), cur = before + Math.min(U.el, lineDur(L));
   let acc = 0; const ticks = u.chapters.slice(1).map((c, i) => { acc += u.chapters[i].lines.reduce((a, l) => a + lineDur(l), 0); return acc / total * 100; });
   const sub = U.cc === "off" ? "" : `<div class="yt-sub">${U.cc !== "ko" ? `<span>${esc(L.en)}</span>` : ""}${U.cc !== "en" ? `<span class="ko">${esc(L.ko)}</span>` : ""}</div>`;
   return `<div class="yt-video" data-act="ytTap">
-      <div class="yt-scene" id="ytScene">${sceneSVG(u, U.li)}</div>
+      <div class="yt-scene" id="ytScene">${shotOf(U.li) ? "" : sceneSVG(u, U.li)}</div>
       ${sub}
       <div class="yt-ctl ${U.showCtl || !U.playing ? "show" : ""}">
         <div class="yt-top"><span class="yt-badge">시연 영상</span><span class="row" style="gap:0"><button class="yt-ib" data-act="ytSound" aria-label="${U.sound ? "음소거" : "소리 켜기"}">${ic(U.sound ? "spk" : "mute", 24)}</button><button class="yt-ib" data-act="ytMenu" aria-label="설정" aria-expanded="${!!U.menu}">${ic("gear", 23)}</button></span></div>
@@ -4431,6 +4479,7 @@ function renderUnit(){
   sheetNoStop = U.playing;
   sheet(esc(u.title), head + body, foot, "unit");
   sheetNoStop = false;
+  if (step === 1) syncScene();
 }
 function ytPanel(){
   const u = U.u, lines = unitLines(u);
@@ -4440,7 +4489,13 @@ function ytPanel(){
 }
 function ytRefresh(){
   if (!U || U.step !== 1) return;
-  const w = $("#ytWrap"); if (w) w.innerHTML = playerHTML();
+  const w = $("#ytWrap");
+  if (w) {
+    const keep = shotOf(U.li) && w.querySelector("#ytScene.shots");
+    if (keep) { keep.remove(); w.innerHTML = playerHTML(); const ph = w.querySelector("#ytScene"); ph.replaceWith(keep); }
+    else w.innerHTML = playerHTML();
+    syncScene();
+  }
   document.querySelectorAll(".yt-line").forEach(b => b.classList.toggle("on", +b.dataset.i === U.li));
   document.querySelectorAll(".yt-chapcard").forEach(b => b.classList.toggle("on", +b.dataset.i === unitLines(U.u)[U.li].ci));
 }
