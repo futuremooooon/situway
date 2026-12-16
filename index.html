@@ -4853,7 +4853,7 @@ function renderUnit(){
     const items = u.targets.filter((t, i) => !U.known.includes(i));
     body = `<div class="card"><span class="chip blue">복습</span><h2>출퇴근길 카드로 다시 만나요</h2><p class="muted">언제 다시 볼지 고르면 그날 출퇴근길 카드로 보여 드려요.</p></div>
       <div class="stack" style="gap:10px">${items.map(t => { const k = t.en, v = U.rv[k]; return `<div class="tcard col rvcard"><div class="row" style="gap:10px;align-items:flex-start"><div class="t" style="flex:1;min-width:0"><div class="en">${esc(t.en)}</div><div class="muted">${esc(t.ko)}</div></div><button class="play ex-say" data-act="say" data-text="${esc(t.en)}" aria-label="듣기">${ic("spk", 20)}</button></div>
-        <div class="rvrow"><span class="rvlab">다시 볼 때</span><div class="rvseg" role="group" aria-label="다음 복습">${[["다시","오늘"],["어려움","내일"],["알맞음","3일 뒤"],["쉬움","7일 뒤"]].map(([a, b]) => `<button data-act="uRv" data-k="${esc(k)}" data-v="${a}" aria-pressed="${v === a}">${b}</button>`).join("")}</div></div></div>`; }).join("") || `<p class="muted">모든 표현을 이미 알고 있어요!</p>`}</div>`;
+        <div class="rvrow"><span class="rvlab">복습</span><div class="rvseg" role="group" aria-label="다음 복습">${[["다시","오늘"],["어려움","내일"],["알맞음","3일 뒤"],["쉬움","7일 뒤"]].map(([a, b]) => `<button data-act="uRv" data-k="${esc(k)}" data-v="${a}" aria-pressed="${v === a}">${b}</button>`).join("")}</div></div></div>`; }).join("") || `<p class="muted">모든 표현을 이미 알고 있어요!</p>`}</div>`;
     foot = nextBtn("유닛 완료하기");
   }
   sheetNoStop = U.playing;
