@@ -1037,6 +1037,17 @@ select.input.sm{height:40px;min-height:40px;padding:0 34px 0 12px;border-radius:
 .reset-row{background:#FFF1F2;border:1.5px solid #FFD0D5}
 .reset-row:active{background:#FFE2E6}
 .reset-row .muted{color:#B4545F}
+.ucover{position:absolute;inset:0;display:block;--uc:#3182F6}
+.uc-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.uc-bg{position:absolute;inset:0;background:linear-gradient(135deg,var(--uc),#141B3A)}
+.uc-port{left:34%!important;width:66%!important;object-position:50% 20%;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 22%);mask-image:linear-gradient(90deg,transparent 0,#000 22%)}
+.uc-split{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr}
+.uc-split img{width:100%;height:100%;object-fit:cover;object-position:50% 25%}
+.uc-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,14,30,.82) 0%,rgba(10,14,30,.55) 45%,rgba(10,14,30,0) 75%)}
+.uc-hook{position:absolute;left:14px;top:38px;display:flex;flex-direction:column;gap:2px;max-width:62%}
+.uc-hook b{font-size:24px;line-height:1.15;font-weight:900;color:#fff;letter-spacing:-.02em;text-shadow:0 2px 6px rgba(0,0,0,.35);word-break:keep-all}
+.uc-hook em{font-style:normal;background:var(--uc);padding:0 6px;border-radius:6px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.uc-say{position:absolute;left:14px;bottom:14px;max-width:70%;background:#fff;color:#191F28;font-weight:800;font-size:14px;line-height:1.3;padding:7px 11px;border-radius:14px 14px 14px 4px;box-shadow:0 4px 12px rgba(0,0,0,.25);border-left:4px solid var(--uc)}
 </style>
 </head>
 <body>
@@ -4365,9 +4376,22 @@ function findPost(id){ return soc().mine.find(m => m.id === id) ? {...soc().mine
 function refreshPost(id){ const el = $("#post-" + id), p = findPost(id); if (el && p) el.outerHTML = postHTML(p); }
 function sendComment(id){ const i = $("#cmt-" + id), v = (i && i.value || "").trim(); if (!v) return; const so = soc(); (so.comments[id] = so.comments[id] || []).push({name:S.profile.name || "나", text:v, mine:true}); save(); refreshPost(id); const n = $("#cmt-" + id); if (n) n.focus({preventScroll:true}); }
 function renderUnitKeep(){ const sb = $("#sb"), st = sb ? sb.scrollTop : 0; renderUnit(); const sb2 = $("#sb"); if (sb2) sb2.scrollTop = st; }
+/* YouTube-style cover per unit: its own crop, a Korean hook and the key English line */
+const UTHUMB = {
+  meeting:{img:"call", hook:["영어 회의,", "첫마디부터"], say:"Shall we get started?", c:"#3182F6"},
+  smalltalk:{img:"alex", hook:["회의 전 1분", "어색함 끝"], say:"How's your week going?", c:"#FF8A3D"},
+  reschedule:{img:"sujin", hook:["일정 미룰 땐", "이렇게"], say:"Could we push it back?", c:"#7B61FF"},
+  hotel:{img:"room", pos:"60% 50%", hook:["체크인부터", "고장 신고까지"], say:"The AC isn't working.", c:"#12B886"},
+  dinner:{img:"lobby", hook:["현지 맛집", "예약 부탁"], say:"A table for two at seven?", c:"#F03E3E"}
+};
+function unitCover(id){
+  const t = UTHUMB[id], u = UNITS[id]; if (!t) return sceneSVG(u, 1);
+  const pic = t.img === "call" ? `<span class="uc-split"><img src="${SCIMG.alex}" alt=""><img src="${SCIMG.sujin}" alt=""></span>` : (t.img === "alex" || t.img === "sujin" ? `<span class="uc-bg"></span><img class="uc-img uc-port" src="${SCIMG[t.img]}" alt="">` : `<img class="uc-img" src="${SCIMG[t.src || t.img]}" alt="" style="object-position:${t.pos || "50% 50%"}">`);
+  return `<span class="ucover" style="--uc:${t.c}">${pic}<span class="uc-shade"></span><span class="uc-hook"><b>${esc(t.hook[0])}</b><b><em>${esc(t.hook[1])}</em></b></span><span class="uc-say">“${esc(t.say)}”</span></span>`;
+}
 function unitThumb(id){
   const u = UNITS[id], pr = unitProg(id);
-  return `<button class="yt-card" data-act="unit" data-u="${id}"><span class="yt-thumb">${sceneSVG(u, 1)}<span class="yt-lv">${u.level}</span><span class="yt-dur mono">${fmtClock(unitTotal(u))}</span>${pr.step > 0 || pr.done ? `<span class="yt-watch" style="width:${pr.done ? 100 : pr.step / 6 * 100}%"></span>` : ""}</span>
+  return `<button class="yt-card" data-act="unit" data-u="${id}"><span class="yt-thumb">${unitCover(id)}<span class="yt-lv">${u.level}</span><span class="yt-dur mono">${fmtClock(unitTotal(u))}</span>${pr.step > 0 || pr.done ? `<span class="yt-watch" style="width:${pr.done ? 100 : pr.step / 6 * 100}%"></span>` : ""}</span>
     <span class="yt-cmeta"><span class="yt-av">${mascot(40, "happy", undefined, u.area)}</span><span class="stack" style="gap:2px;text-align:left;min-width:0"><b class="evtitle">${esc(u.title)}</b><span class="muted small">준비부터 복습까지의 6단계 학습 · 약 ${u.mins}분${pr.done ? " · 완료" : pr.step ? " · " + (pr.step + 1) + "단계부터" : ""}</span></span></span></button>`;
 }
 
