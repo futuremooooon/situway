@@ -13,6 +13,13 @@ const KAKAO_DAY_LIMIT = 3000;
 const GPT_MODEL = "gpt-4o-mini";
 const GPT_PRICE_IN = 0.15 / 1e6, GPT_PRICE_OUT = 0.6 / 1e6;
 const GPT_USER_LIMIT = 1.0;
+/* 4) 사용성 평가 결과 저장 (action: "evalSave")
+      - 참여자 기기에서 평가 기록을 보내면 아래 드라이브 폴더에 저장해요
+      - 원자료: "SituWay 평가 원자료" 폴더에 세션마다 JSON 파일 1개 (덮어쓰기)
+      - 수합용: "SituWay 사용성 평가 응답" 스프레드시트 (학습자_과업 / 학습자_설문 / 클릭로그 / 전문가_문제 / 전문가_평정 탭) */
+const EVAL_FOLDER_ID = "1xcrcM5WPaEjkv6pzhbjue1wKh7SdYR3C";
+const EVAL_SHEET_NAME = "SituWay 사용성 평가 응답";
+const EVAL_RAW_FOLDER = "SituWay 평가 원자료";
 
 function doPost(e) {
   let body = {};
@@ -31,6 +38,7 @@ function handle_(p) {
   if (p.action === "status") return out({ ok: true, total: total(), limit: LIMIT, left: Math.max(0, LIMIT - total()), kakao: !!props.getProperty("KAKAO_REST_KEY"), gpt: !!props.getProperty("OPENAI_API_KEY") });
   if (p.action === "kakao") return out(kakao_(p, props));
   if (p.action === "gpt") return out(gpt_(p, props));
+  if (p.action === "evalSave") return out(evalSave_(p));
   if (p.action !== "claim" && p.action !== "refund") return out({ ok: false, reason: "action" });
   const email = emailOf_(p.token);
   if (!email) return out({ ok: false, reason: "auth" });
@@ -151,4 +159,79 @@ function gpt_(p, props) {
   } catch (err) {
     return { ok: false, reason: "fetch", msg: String(err).slice(0, 200) };
   }
+}
+
+
+/* ---------- 사용성 평가 결과 저장 ---------- */
+function evalSave_(p) {
+  const r = p.result, sid = String(p.sid || "").replace(/[^\w-]/g, "").slice(0, 40);
+  if (!r || !sid || (r.role !== "learner" && r.role !== "expert")) return { ok: false, reason: "data" };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const root = DriveApp.getFolderById(EVAL_FOLDER_ID);
+    const raw = subFolder_(root, EVAL_RAW_FOLDER);
+    const pid = String(r.pid || "anon").replace(/[\\/:*?"<>|]+/g, "_").slice(0, 40);
+    const fname = `${r.role === "expert" ? "전문가" : "학습자"}_${pid}_${sid}.json`;
+    const body = JSON.stringify(r, null, 2);
+    const old = raw.getFilesByName(fname);
+    if (old.hasNext()) old.next().setContent(body); else raw.createFile(fname, body, "application/json");
+
+    const ss = evalBook_(root), now = new Date();
+    const kst = v => v ? Utilities.formatDate(new Date(v), "Asia/Seoul", "yyyy-MM-dd HH:mm:ss") : "";
+    const head = [sid, r.pid, kst(r.startedAt), kst(r.endedAt)];
+    if (r.role === "learner") {
+      putRows_(ss, "학습자_과업", ["세션", "참여자", "시작", "종료", "과업", "과업 이름", "상태", "자동 판정", "시간(초)", "제한 초과", "되돌아가기", "누른 횟수", "처음 누른 곳", "가장 오래 머문 화면", "SEQ", "ASQ1", "ASQ2", "ASQ3", "ASQ 평균", "설계 원리", "설계 원리 문항", "메모", "저장 시각"], sid,
+        (r.tasks || []).map(t => head.concat([t.id, t.name, t.status, t.autoCheck == null ? "" : (t.autoCheck ? "충족" : "미충족"), t.seconds, t.overLimit ? "예" : "", t.backs, t.clicks, t.firstTap, t.longestScreen, t.seq, (t.asq || [])[0], (t.asq || [])[1], (t.asq || [])[2], t.asqMean, t.designItem ? t.designItem.principle : "", t.designItem ? t.designItem.v : "", t.note, kst(now)])));
+      const sc = r.scores || {}, pm = sc.pmlq || [];
+      putRows_(ss, "학습자_설문", ["세션", "참여자", "시작", "종료", "SUS", "UEQ 실용", "UEQ 쾌락", "TAM 유용성", "TAM 사용 용이성"].concat(pm.map(x => "PMLQ " + x.dimension)).concat(["인터뷰 녹음 동의", "저장 시각"]), sid,
+        [head.concat([sc.sus, sc.ueqPragmatic, sc.ueqHedonic, sc.tamPU, sc.tamPEOU]).concat(pm.map(x => x.v)).concat([r.consent && r.consent.c3 ? "예" : "아니요", kst(now)])]);
+      const logs = [];
+      (r.tasks || []).forEach(t => (t.log || []).forEach(l => logs.push([sid, r.pid, t.id, kst(l.at), l.a, l.scr || "", JSON.stringify(Object.fromEntries(Object.entries(l).filter(([k]) => ["a", "at", "scr"].indexOf(k) < 0)))])));
+      putRows_(ss, "클릭로그", ["세션", "참여자", "과업", "시각", "동작", "화면", "세부"], sid, logs);
+    } else {
+      putRows_(ss, "전문가_문제", ["세션", "참여자", "시작", "종료", "원칙", "심각도", "화면", "문제", "개선 제안", "기록 시각", "저장 시각"], sid,
+        (r.heuristics || []).map(x => head.concat([x.principle, x.severity, x.screen, x.problem, x.fix, kst(x.at), kst(now)])));
+      putRows_(ss, "전문가_평정", ["세션", "참여자", "시작", "종료", "구분", "항목", "값", "근거·메모", "저장 시각"], sid,
+        (r.pmlq || []).map(x => head.concat(["PMLQ", x.dimension, x.rating, x.note, kst(now)]))
+          .concat(Object.keys(r.validation || {}).map(k => head.concat(["타당화", k, JSON.stringify(r.validation[k]), (r.validationNotes || {})[k] || "", kst(now)])))
+          .concat([head.concat(["종합", "설계 의견", "", (r.overall || {}).design || "", kst(now)]), head.concat(["종합", "우선 개선", "", (r.overall || {}).priority || "", kst(now)])]));
+      putRows_(ss, "클릭로그", ["세션", "참여자", "과업", "시각", "동작", "화면", "세부"], sid,
+        (r.clickLog || []).map(l => [sid, r.pid, "전문가", kst(l.at), l.a, l.scr || "", JSON.stringify(Object.fromEntries(Object.entries(l).filter(([k]) => ["a", "at", "scr"].indexOf(k) < 0)))]));
+    }
+    return { ok: true, at: now.toISOString(), file: fname };
+  } catch (err) {
+    return { ok: false, reason: "drive", msg: String(err).slice(0, 200) };
+  } finally {
+    lock.releaseLock();
+  }
+}
+function subFolder_(root, name) { const it = root.getFoldersByName(name); return it.hasNext() ? it.next() : root.createFolder(name); }
+function evalBook_(root) {
+  const id = PropertiesService.getScriptProperties().getProperty("EVAL_SHEET_ID");
+  if (id) { try { return SpreadsheetApp.openById(id); } catch (e) {} }
+  const it = root.getFilesByName(EVAL_SHEET_NAME);
+  let ss;
+  if (it.hasNext()) ss = SpreadsheetApp.open(it.next());
+  else { ss = SpreadsheetApp.create(EVAL_SHEET_NAME); DriveApp.getFileById(ss.getId()).moveTo(root); }
+  PropertiesService.getScriptProperties().setProperty("EVAL_SHEET_ID", ss.getId());
+  return ss;
+}
+/* 같은 세션의 이전 줄을 지우고 새 줄로 바꿔요 (첫 칸 = 세션) */
+function putRows_(ss, name, header, sid, rows) {
+  let sh = ss.getSheetByName(name);
+  if (!sh) { sh = ss.insertSheet(name); ["Sheet1", "시트1"].forEach(n => { const d = ss.getSheetByName(n); if (d && ss.getSheets().length > 1 && d.getLastRow() === 0) ss.deleteSheet(d); }); }
+  const old = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).getValues().filter(x => String(x[0]) !== sid) : [];
+  const all = old.concat(rows.map(x => x.map(v => v == null ? "" : v)));
+  const w = Math.max(header.length, ...all.map(x => x.length));
+  const pad = x => { const a = x.slice(); while (a.length < w) a.push(""); return a; };
+  sh.clearContents();
+  sh.getRange(1, 1, 1 + all.length, w).setValues([pad(header)].concat(all.map(pad)));
+  sh.setFrozenRows(1); sh.getRange(1, 1, 1, w).setFontWeight("bold");
+}
+/* 처음 한 번 편집기에서 실행해 드라이브·스프레드시트 권한을 허용해요 */
+function 평가저장_권한허용() {
+  const root = DriveApp.getFolderById(EVAL_FOLDER_ID);
+  subFolder_(root, EVAL_RAW_FOLDER);
+  Logger.log("저장 위치: " + evalBook_(root).getUrl());
 }

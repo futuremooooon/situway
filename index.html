@@ -5337,7 +5337,36 @@ sheet = function(title, body, foot, cls){
 const EVKEY = "situway-eval-v1";
 let EVS = (() => { try { return JSON.parse(localStorage.getItem(EVKEY) || "null"); } catch(e){ return null; } })();
 let EVP = null; // 열린 패널: {k:"entry"|"task"|"seq"|"survey"|"issue"|"rate"|"done", ...}
-const evSave = () => { try { localStorage.setItem(EVKEY, JSON.stringify(EVS)); } catch(e){} };
+const evSave = () => { try { localStorage.setItem(EVKEY, JSON.stringify(EVS)); } catch(e){} evUpSoon(); };
+/* 평가 기록을 구글 드라이브(Apps Script)로 자동 저장 */
+const evCanUp = () => !!(CONFIG.COUNTER_URL && !window.claude);
+let EVUP_T = 0, EVUP_BUSY = false, EVUP_AGAIN = false;
+function evUpSoon(ms = 20000){ if (!EVS || !evCanUp()) return; clearTimeout(EVUP_T); EVUP_T = setTimeout(evUpload, ms); }
+async function evUpload(){
+  if (!EVS || !evCanUp()) return;
+  if (EVUP_BUSY) { EVUP_AGAIN = true; return; }
+  EVUP_BUSY = true; clearTimeout(EVUP_T);
+  if (!EVS.sid) { EVS.sid = EVS.startedAt.toString(36) + Math.random().toString(36).slice(2, 7); try { localStorage.setItem(EVKEY, JSON.stringify(EVS)); } catch(e){} }
+  try {
+    const r = evResult();
+    const j = await counterCall({action:"evalSave", sid:EVS.sid, result:r});
+    EVS.up = j && j.ok ? {ok:true, at:Date.now()} : {ok:false, at:Date.now(), why:(j && (j.msg || j.reason)) || "응답 없음"};
+  } catch(e){ EVS.up = {ok:false, at:Date.now(), why:String(e).slice(0, 120)}; }
+  try { localStorage.setItem(EVKEY, JSON.stringify(EVS)); } catch(e){}
+  EVUP_BUSY = false;
+  const st = $("#evUpSt"); if (st) st.outerHTML = evUpHTML();
+  if (EVUP_AGAIN) { EVUP_AGAIN = false; evUpSoon(3000); }
+  else if (EVS.up && !EVS.up.ok) evUpSoon(60000);
+}
+function evBeacon(){ if (!EVS || !evCanUp() || !EVS.sid || !navigator.sendBeacon) return; try { navigator.sendBeacon(CONFIG.COUNTER_URL, new Blob([JSON.stringify({action:"evalSave", sid:EVS.sid, result:evResult()})], {type:"text/plain;charset=utf-8"})); } catch(e){} }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && EVS && EVUP_T) { clearTimeout(EVUP_T); EVUP_T = 0; if (!EVS.sid) { EVS.sid = EVS.startedAt.toString(36) + Math.random().toString(36).slice(2, 7); } evBeacon(); } });
+function evUpHTML(){
+  if (!evCanUp()) return `<p class="xs muted" id="evUpSt">이 화면에서는 드라이브 자동 저장이 안 돼요. 아래 버튼으로 파일을 내보내 주세요.</p>`;
+  const u = EVS && EVS.up;
+  if (!u) return `<p class="xs muted" id="evUpSt">기록이 구글 드라이브에 자동 저장돼요.</p>`;
+  return u.ok ? `<p class="xs" id="evUpSt" style="color:#0C8A64;font-weight:700">✓ 구글 드라이브에 저장됨 · ${fmtTime(new Date(u.at))}</p>`
+    : `<p class="xs" id="evUpSt" style="color:#E0384A">드라이브 저장 실패 (${esc(u.why)}) <button class="btn sm" data-ev="upNow">다시 저장</button></p>`;
+}
 const EV_TASKS = {
   T1:{name:"첫 실행과 시작 설정", scen:"SituWay를 처음 실행했다고 생각하고, 이름을 입력하고 수준 진단을 마친 뒤 홈 화면까지 가 보세요. 캘린더 연결은 건너뛰어도 됩니다.", crit:"도움 없이 홈 화면 도달 + 홈에서 ‘오늘의 추천’ 위치를 말로 짚기", lim:120},
   "T2-A":{name:"출근길 학습 시작(지하철)", scen:"오늘은 지하철로 출근합니다. 가운데 출근 버튼을 눌러 출발지와 회사를 정하고, 지하철 경로로 출근길 학습을 시작해 보세요. 구간이 끝나면 나오는 ‘도착하셨나요?’ 질문에도 답해 보세요.", crit:"출근 버튼 → 출발·도착 입력 → 지하철 경로 선택 → 이동 중 학습 진입 → 체크포인트 응답", lim:150},
@@ -5531,7 +5560,7 @@ function evDoneHTML(){
     <p class="xs muted">자동 판정은 앱이 기록한 동작으로 성공 기준 충족 여부를 센 참고값이에요. 최종 판정은 관찰자가 해요.</p>
     ${evExportHTML()}<div class="evfoot col"><button class="btn ghost danger-soft" data-ev="quit">평가 모드 끝내기</button></div>`;
 }
-const evExportHTML = () => `<div class="evblk"><b class="small">결과 내보내기</b><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" data-ev="dl" data-f="json">${ic("next", 14)} 전체 기록(JSON)</button><button class="btn sm" data-ev="dl" data-f="csv">${ic("next", 14)} 요약표(CSV)</button><button class="btn sm" data-ev="copy">결과 복사</button></div><span class="xs muted">결과 파일을 진행자에게 전달해 주세요. 파일 받기가 안 되면 ‘결과 복사’ 후 메시지로 보내도 돼요.</span></div>`;
+const evExportHTML = () => `<div class="evblk"><b class="small">결과 내보내기</b>${evUpHTML()}<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" data-ev="dl" data-f="json">${ic("next", 14)} 전체 기록(JSON)</button><button class="btn sm" data-ev="dl" data-f="csv">${ic("next", 14)} 요약표(CSV)</button><button class="btn sm" data-ev="copy">결과 복사</button></div><span class="xs muted">결과 파일을 진행자에게 전달해 주세요. 파일 받기가 안 되면 ‘결과 복사’ 후 메시지로 보내도 돼요.</span></div>`;
 async function evDownload(f){
   const r = evResult(), name = `SituWay_eval_${r.role}_${String(r.pid || "anon").replace(/[\\/:*?"<>|\s]+/g, "_")}`;
   const text = f === "json" ? JSON.stringify(r, null, 2) : evCSV(r);
@@ -5551,14 +5580,14 @@ function evStart(d){
 }
 function evNextTask(){
   if (EVS.ti < EVS.tasks.length - 1) { EVS.ti++; evSave(); evBar(); evOpen("task"); }
-  else { EVS.phase = "survey"; EVS.si = 0; evSave(); evBar(); evOpen("survey"); }
+  else { EVS.phase = "survey"; EVS.si = 0; evSave(); evBar(); evOpen("survey"); evUpload(); }
 }
 function evForceCm(){ const c = evCur(); if (!c || !c.start || c.end) return null; if (c.id === "T2-A" || c.id === "T2-B") return {dir:"in", am:true, off:false, leave:false, win:true, rest:false}; return null; }
 const EV_ACT = {
   close: () => evClose(),
   menu: () => { const c = evCur(); evOpen({k:"menu"}); if (c && c.start && !c.end) evPause(true); },
   stopAsk: () => { EVP.stopAsk = true; evPanel(); },
-  stop: () => { const c = evCur(); if (c && c.start && !c.end) { evPause(false); c.end = Date.now(); c.status = "stopped"; } EVS.tasks.forEach(t => { if (!t.status) t.status = "not_started"; }); EVS.phase = "done"; EVS.endedAt = Date.now(); evSave(); evBar(); evOpen("done"); },
+  stop: () => { const c = evCur(); if (c && c.start && !c.end) { evPause(false); c.end = Date.now(); c.status = "stopped"; } EVS.tasks.forEach(t => { if (!t.status) t.status = "not_started"; }); EVS.phase = "done"; EVS.endedAt = Date.now(); evSave(); evBar(); evOpen("done"); evUpload(); },
   role: t => { EVP.d.role = t.dataset.v; evPanel(); },
   prof: t => { EVP.d.prof = t.dataset.v; evPanel(); },
   chk: t => { EVP.d[t.dataset.v] = !EVP.d[t.dataset.v]; evPanel(); },
@@ -5576,7 +5605,7 @@ const EV_ACT = {
     evSave(); const p = $("#evalPanel"), st = p ? p.scrollTop : 0; evPanel(); if (p) $("#evalPanel").scrollTop = st; },
   seqNext: () => { const n = $("#evNote"); if (n) evCur().note = n.value.trim(); evSave(); evNextTask(); },
   svPrev: () => { EVS.si--; evSave(); evPanel(); },
-  svNext: () => { if (EVS.si < EV_SURV.length - 1) { EVS.si++; evSave(); evPanel(); } else { EVS.phase = "done"; EVS.endedAt = Date.now(); evSave(); evBar(); evOpen("done"); } },
+  svNext: () => { if (EVS.si < EV_SURV.length - 1) { EVS.si++; evSave(); evPanel(); } else { EVS.phase = "done"; EVS.endedAt = Date.now(); evSave(); evBar(); evOpen("done"); evUpload(); } },
   issue: () => evOpen({k:"issue", d:{h:0, sev:null, scr:evScreen()}}),
   sev: t => { const d = EVP.d; d.h = +$("#evH").value; d.scr = $("#evScr").value; d.desc = $("#evDesc").value; d.fix = $("#evFix").value; d.sev = +t.dataset.v; evPanel(); },
   issueSave: () => { const d = EVP.d, desc = $("#evDesc").value.trim(); if (!desc) { toast("발견한 문제를 적어 주세요."); return; } if (d.sev == null) { toast("심각도를 골라 주세요."); return; }
@@ -5586,8 +5615,9 @@ const EV_ACT = {
   rtab: t => { EVP.tab = t.dataset.v; evPanel(); },
   vpick: t => { EVS.rate.valid[t.dataset.k] = t.dataset.v; evSave(); evPanel(); },
   dl: t => { evDownload(t.dataset.f); },
+  upNow: () => { const st = $("#evUpSt"); if (st) st.textContent = "저장하는 중…"; evUpload(); },
   copy: () => { const txt = JSON.stringify(evResult(), null, 2); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast("결과를 복사했어요."), () => toast("복사가 막혀 있어요. 파일 받기를 써 주세요.")); },
-  quit: () => { if (!confirmQuit()) return; EVS = null; try { localStorage.removeItem(EVKEY); } catch(e){} EVP = null; evPanel(); evBar(); render(); toast("평가 모드를 끝냈어요."); }
+  quit: () => { if (!confirmQuit()) return; evBeacon(); EVS = null; try { localStorage.removeItem(EVKEY); } catch(e){} EVP = null; evPanel(); evBar(); render(); toast("평가 모드를 끝냈어요."); }
 };
 function confirmQuit(){ const p = $("#evalPanel .evp-in"); if (EVP && EVP.quitAsk) return true; EVP.quitAsk = true; if (p) p.insertAdjacentHTML("beforeend", `<div class="evwarn">결과 파일을 받았나요? 끝내면 이 기기에 남은 평가 기록이 지워져요. 끝내려면 한 번 더 눌러 주세요.</div>`); return false; }
 document.addEventListener("click", e => { const t = e.target.closest("[data-ev]"); if (!t) return; const f = EV_ACT[t.dataset.ev]; if (f) { e.preventDefault(); e.stopPropagation(); f(t, e); } });
