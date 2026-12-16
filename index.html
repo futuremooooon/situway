@@ -395,6 +395,22 @@ button.badge:active{transform:scale(.96)}
 .navb-main b{font-weight:800}
 .navb-sub{font-size:15px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .navb-sub span{display:inline-flex;align-items:center;gap:4px;color:var(--brand-text);font-weight:700}
+.cpcard{display:flex;flex-direction:column;gap:6px;border-radius:20px;padding:16px;background:var(--surface);border:2px solid var(--brand);animation:pop .3s ease-out}
+.cp-tag{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:800;color:var(--brand);background:var(--brand-soft,#EAF2FF);border-radius:8px;padding:4px 8px}
+.cp-q{font-size:19px;line-height:1.35}
+.cp-btns{display:flex;gap:8px;margin-top:6px}.cp-btns .btn{flex:1}
+.rov{background:var(--surface);border-radius:16px;padding:12px 14px}
+.rov summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;list-style:none}
+.rov summary::-webkit-details-marker{display:none}
+.rov-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.rov-list li{display:flex;gap:10px;align-items:flex-start}
+.rov-list li.done{opacity:.55}
+.rov-list li.cur b{color:var(--brand)}
+.rov-dot{flex:none;width:18px;height:18px;margin-top:2px;border-radius:50%;border:3px solid var(--lc);display:grid;place-items:center;color:#fff}
+.rov-list li.done .rov-dot{background:var(--lc)}
+.clockbox{display:flex;flex-direction:column;gap:8px;background:var(--surface);border-radius:16px;padding:12px 14px}
+.seg-picker.sm{display:inline-grid;grid-template-columns:repeat(2,auto)}
+.seg-picker.sm button{font-size:13px;padding:6px 10px;min-height:32px}
 .alertb{display:flex;align-items:center;gap:12px;border-radius:20px;padding:16px;background:#FFF4E5;color:#7A3E00;font-size:16px;animation:pop .3s ease-out}
 .alertb.arrive{background:#FFE8EA;color:#A0202C}
 .alertb b{font-size:20px}
@@ -3405,7 +3421,7 @@ function openPack(evId){
 let P = null;
 function startPlayer(segs, evId, label){
   const ev = evById(evId) || focusEvent();
-  P = {segs, i:0, ev:ev ? ev.id : null, packKey:ev ? KIND[ev.kind].pack : "meeting", line:0, card:0, flip:false, q:0, pick:null, score:0, playing:false, showKo:false, hard:0, label, startedAt:Date.now(), t:0, auto:segs.length > 1, alert:null, preFired:false};
+  P = {segs, i:0, ev:ev ? ev.id : null, packKey:ev ? KIND[ev.kind].pack : "meeting", line:0, card:0, flip:false, q:0, pick:null, score:0, playing:false, showKo:false, hard:0, label, startedAt:Date.now(), t:0, auto:segs.length > 1, clock:"demo", ask:false, alert:null, preFired:false};
   renderPlayer();
   P.timer = setInterval(tick, 500);
 }
@@ -3451,9 +3467,10 @@ function renderPlayer(){
   const foot = isListen ? `<div class="bigctl" style="width:100%"><button class="btn" data-act="pPrev" aria-label="이전 문장">${ic("prev", 24)}</button><button class="btn primary" data-act="pPlay">${P.playing ? ic("pause", 24) + " 멈춤" : icFill("play", 22) + (f.f === "video" ? " 재생" : " 듣기")}</button><button class="btn" data-act="pNext" aria-label="다음 문장">${ic("next", 24)}</button></div>` : "";
   sheet(P.label || "이동 중 학습", `
     <div id="navBanner">${navBanner()}</div>
-    <div id="alertBox">${P.alert ? alertHTML(P.alert) : ""}</div>
+    <div id="alertBox">${P.ask ? cpHTML() : P.alert ? alertHTML(P.alert) : ""}</div>
+    ${routeOverview()}
     <div class="stack" style="gap:14px">${body}</div>
-    ${P.segs.length > 1 ? `<div class="row between"><button class="toggle" data-act="demoAuto" aria-pressed="${P.auto}">시연: 자동 이동</button><button class="btn sm ghost" data-act="pSeg">다음 구간 ›</button></div>` : `<button class="btn ghost" data-act="pSeg">연습 마치기</button>`}
+    ${P.segs.length > 1 ? `<div class="clockbox"><div class="row between" style="gap:8px"><span class="small"><b>진행 방식</b></span><span class="seg-picker sm" role="group" aria-label="진행 방식"><button data-act="pClock" data-v="real" aria-pressed="${P.clock === "real"}">실제 시간</button><button data-act="pClock" data-v="demo" aria-pressed="${P.clock === "demo"}">시연(빠르게)</button></span></div><p class="xs muted" style="margin:0">실시간 위치 대신 예상 소요시간으로 구간을 맞춰요. 구간이 끝날 때마다 도착했는지 물어볼게요.</p><button class="btn sm ghost" data-act="pSeg" style="align-self:flex-end">벌써 도착했어요 ›</button></div>` : `<button class="btn ghost" data-act="pSeg">연습 마치기</button>`}
   `, foot);
 }
 function segRemain(sg){ return Math.max(0, Math.ceil(sg.min - (P.t || 0))); }
@@ -3500,14 +3517,39 @@ async function fireAlert(a){
   else if (P) renderPlayerKeep();
 }
 function tick(){
-  if (!P || !P.auto || P.alert && P.alert.kind !== "pre") return;
+  if (!P || !P.auto || P.ask || P.alert && P.alert.kind !== "pre") return;
   const sg = P.segs[P.i]; if (sg.type === "practice") return;
-  P.t = (P.t || 0) + 0.25; // demo time: 1 min passes every 2 s
+  P.t = (P.t || 0) + (P.clock === "real" ? 0.5 / 60 : 0.25); // real: wall clock · demo: 1 min passes every 2 s
   const left = stopsLeft(sg);
   if (sg.stops && left === 1 && !P.preFired) { P.preFired = true; const unit = sg.type === "bus" ? "정류장" : "역"; fireAlert({kind:"pre", title:`다음 ${unit}에서 내려요`, sub:`${sg.to} · 내릴 준비하세요`, say:`다음 ${unit}은 ${sg.to}입니다. 내릴 준비하세요.`}); }
   if (!sg.stops && segRemain(sg) === 1 && !P.preFired && P.i === P.segs.length - 1) { P.preFired = true; fireAlert({kind:"pre", title:"곧 도착해요", sub:"1분 남았어요", say:"곧 도착합니다."}); }
-  if (P.t >= sg.min) { arriveSeg(); return; }
+  if (P.t >= sg.min) { askCheckpoint(); return; }
   const nb = $("#navBanner"); if (nb) nb.innerHTML = navBanner();
+}
+/* 위치 대신 예상 소요시간으로 구간을 맞추고, 구간이 끝날 때 도착 여부를 물어 체크포인트를 확인해요 */
+function cpQuestion(){
+  const sg = P.segs[P.i], nx = P.segs[P.i + 1];
+  if (!nx) return {q:`${sg.to}에 도착하셨나요?`, sub:"도착하면 오늘 학습을 저장해요."};
+  if (sg.type === "walk") return {q:`${sg.to}에 도착하셨나요?`, sub:`${nx.label} 타면 다음 학습을 시작해요.`};
+  return {q:`지금 ${sg.to}에 도착하셨나요?`, sub:nx.type === "walk" ? "내려서 걸어가는 동안은 학습을 쉬어요." : `다음은 ${nx.label} 환승이에요.`};
+}
+function cpHTML(){ const c = cpQuestion(); return `<div class="cpcard" role="alertdialog" aria-label="체크포인트 확인"><span class="cp-tag">${ic("pin", 14)} 체크포인트</span><b class="cp-q">${esc(c.q)}</b><span class="small muted">${esc(c.sub)}</span><div class="cp-btns"><button class="btn" data-act="cpNo">아직이에요</button><button class="btn primary" data-act="cpYes">네, 도착했어요</button></div></div>`; }
+function askCheckpoint(){
+  if (!P || P.ask) return; P.ask = true; P.playing = false; stopSpeak();
+  const box = $("#alertBox"); if (box) box.innerHTML = cpHTML(); else renderPlayerKeep();
+  const nb = $("#navBanner"); if (nb) nb.innerHTML = navBanner();
+  if (S.alerts !== false) { chime(); setTimeout(() => { if (P && P.ask) speakKo(cpQuestion().q); }, 600); }
+}
+function routeOverview(){
+  if (P.segs.length < 2) return "";
+  const now = Date.now();
+  const rem = Math.max(0, P.segs[P.i].min - (P.t || 0));
+  return `<details class="rov" ${P.rovOpen ? "open" : ""}><summary data-act="rovTog"><b class="small">전체 경로</b><span class="xs muted">${P.segs.filter(x => x.type !== "walk").length - 1 > 0 ? `환승 ${P.segs.filter(x => x.type !== "walk").length - 1}번 · ` : ""}${P.segs.reduce((a, x) => a + x.min, 0)}분</span></summary><ol class="rov-list">${P.segs.map((sg, i) => {
+    let when = "";
+    if (i === P.i) when = P.clock === "real" ? `${fmtTime(now + rem * 60000)} 도착 예정` : `${Math.ceil(rem)}분 남음`;
+    else if (i > P.i) { const startIn = rem + P.segs.slice(P.i + 1, i).reduce((a, x) => a + x.min, 0); when = P.clock === "real" ? `${fmtTime(now + (startIn + sg.min) * 60000)} 도착 예정` : `약 ${Math.round(startIn + sg.min)}분 뒤 도착`; }
+    const st = i < P.i ? "done" : i === P.i ? "cur" : "";
+    return `<li class="${st}"><span class="rov-dot" style="--lc:${LINE[sg.line].c}">${i < P.i ? ic("check2", 12) : ""}</span><span class="stack" style="gap:1px;min-width:0"><span class="small"><b>${sg.type === "walk" ? "걷기" : esc(sg.label)}</b> · ${esc(sg.to)}까지 ${Math.round(sg.min)}분</span><span class="xs muted">${(() => { const f = fmtFor(sg, S.commute.mode === "car" ? "car" : S.commute.posture, i); return `${ic(f.icon, 12)} ${f.short}`; })()}${when ? ` · ${when}` : ""}</span></span></li>`; }).join("")}</ol></details>`;
 }
 function arriveSeg(){
   const sg = P.segs[P.i], nx = P.segs[P.i + 1];
@@ -4852,6 +4894,10 @@ const A = {
   alertMode: t => { S.alertGps = t.dataset.m === "gps"; save(); refreshCm(); },
   openReflect: () => openReflect(),
   demoAuto: () => { P.auto = !P.auto; renderPlayerKeep(); },
+  pClock: t => { if (!P) return; P.clock = t.dataset.v; P.auto = true; renderPlayerKeep(); toast(P.clock === "real" ? "실제 시간에 맞춰 진행해요." : "시연을 위해 1분을 2초로 빠르게 진행해요."); },
+  cpYes: () => { if (!P) return; P.ask = false; arriveSeg(); },
+  cpNo: () => { if (!P) return; P.ask = false; const sg = P.segs[P.i]; sg.min = Math.round((sg.min + 2) * 10) / 10; P.preFired = true; renderPlayerKeep(); toast("2분 뒤에 다시 물어볼게요."); },
+  rovTog: (t, e) => { e.preventDefault(); P.rovOpen = !P.rovOpen; renderPlayerKeep(); },
   alertOk: () => { const done = P && P.done; if (!P) return; P.alert = null; if (!P.playing) stopSpeak(); if (done) finishPlayer(); else renderPlayerKeep(); },
   segPick: t => { S.commute.picks = S.commute.picks || {}; const pos = S.commute.mode === "car" ? "car" : S.commute.posture; S.commute.picks[segKey(+t.dataset.i, pos)] = t.dataset.f; save(); refreshCm(); },
   posture: t => { const p = t.dataset.p; if (p === "car") S.commute.mode = "car"; else { S.commute.mode = "transit"; S.commute.posture = p; } save(); refreshCm(); },
@@ -4877,7 +4923,7 @@ const A = {
   cardRes: t => { const pk = PACKS[P.packKey]; const x = pk.exprs[P.card % pk.exprs.length]; P.cards = (P.cards || 0) + 1; if (t.dataset.r === "hard") { P.hard++; addExpr(x.en, x.ko, "카드 · 어려웠던 표현", true, true); } Q().cards++; P.card++; P.flip = false; renderPlayer(); },
   pick: t => { const pk = PACKS[P.packKey]; const q = pk.quiz[P.q % pk.quiz.length]; if (P.pick == null) P.picks = (P.picks || 0) + 1; P.pick = +t.dataset.i; renderPlayer(); if (P.pick === q.a) P.score++; },
   nextQ: () => { P.q++; P.pick = null; renderPlayer(); },
-  pSeg: () => { stopSpeak(); P.playing = false; if (P.i >= P.segs.length - 1 || P.done) { finishPlayer(); return; } arriveSeg(); },
+  pSeg: () => { stopSpeak(); P.playing = false; P.ask = false; if (P.i >= P.segs.length - 1 || P.done) { finishPlayer(); return; } arriveSeg(); },
   say: t => { stopSpeak(); speakOne(t.dataset.text, t.dataset.voice); },
   sayAll: async t => { stopSpeak(); const tok = speakToken; for (const x of PACKS[t.dataset.pack].exprs) { if (tok !== speakToken) return; await speakOne(x.en); } },
   saveExpr: t => { const en = t.dataset.en, ko = t.dataset.ko, src = t.dataset.src, k = S.exprs.findIndex(x => x.en === en);
