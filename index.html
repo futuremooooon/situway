@@ -1159,6 +1159,9 @@ main > .row:has(> h1){justify-content:space-between}
 .mhint-btn:disabled{color:var(--muted);border-color:var(--line);background:transparent;cursor:default}
 .daily-row{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--bg)}
 .daily-row b{font-size:16px}
+.mcoach{display:flex;flex-direction:column;gap:8px}
+.mcoach-i{display:flex;flex-direction:column;gap:3px;background:#FFF8E6;border:1px solid #FBE3A6;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.5}
+.mcoach-i b{font-size:13px;color:#9A6700}
 </style>
 </head>
 <body>
@@ -3594,9 +3597,28 @@ function renderEmail(){
   sheet(EM.thread.length ? "받은편지함" : "메일 쓰기", `${task}${head}<div class="mthread">${thread}${typing}</div>${conds}${compose}${fb}`, foot, "mailapp");
   const tb = $("#emBody"); if (tb && sc.checks && !EM.thread.length) tb.addEventListener("input", () => emCondSync(sc, tb.value));
 }
+/* coaching hints: point the way (structure, key word) without handing over the finished sentence */
+const EMCOACH = {
+  followup:[
+    "받는 사람 이름으로 인사한 뒤, 오늘 회의에 대한 감사로 첫 문장을 열어 보세요. 'Thank you for ~' 구조를 떠올려 보세요.",
+    "부탁할 때는 'Could you ~?'로 시작해 보세요. 무엇을(캠페인 자료) 언제까지(금요일)인지 둘 다 들어가야 해요. 기한은 'by + 요일'.",
+    "일정을 옮기자고 할 땐 'move A to B'를 떠올려 보세요. 'Can we'보다 'Would it be possible to ~?'가 더 공손해요. 요일과 시간을 함께!",
+    "마지막엔 상대의 답을 부탁해요. 'let me know if ~'로 그 시간이 괜찮은지 물어보세요."],
+  hotel:[
+    "'Dear + 호텔 이름'으로 시작하고, 첫 문장에 메일을 쓰는 목적(예약 문의)을 밝혀 보세요.",
+    "원하는 것을 정중하게 말할 땐 'I'd like to ~'. 방 종류와 몇 박인지(for + 숫자 + nights)를 꼭 넣어요.",
+    "조식이 포함됐는지 물을 땐 'included'라는 단어를 떠올려 보세요. 짧은 Yes/No 질문이면 충분해요.",
+    "늦게 나가는 건 'late check-out'. 'Could I ~?'나 'Would it be possible ~?'로 마지막 날 가능한지 물어보세요."],
+  latecheckout:[
+    "인사 뒤에 내가 누구인지(몇 호에 묵는지)를 먼저 알려 주세요. 'I'm staying in Room ~'.",
+    "원하는 체크아웃 시간을 'check out at + 시간'으로 넣어 보세요.",
+    "바로 요구하기보다 'Would it be possible to ~?'처럼 가능 여부를 묻는 형태가 정중해요.",
+    "왜 늦게 나가야 하는지 한 문장 덧붙여 보세요. 비행기 시간을 떠올려 보세요 — 'My flight ~'."]
+};
 function emHintHTML(sc){
-  return `${EM.shown.length ? `<div class="mhints">${EM.shown.map(i => `<button class="mhint" data-act="emIns" data-t="${esc(sc.hints[i])}">${ic("plus", 14)} ${esc(sc.hints[i])}</button>`).join("")}</div>` : ""}
-    <button class="mhint-btn" data-act="emHint" ${EM.hintsLeft ? "" : "disabled"}>💡 ${EM.hintsLeft ? `힌트 보기 <span>(${EM.hintsLeft}회 남음)</span>` : "힌트를 모두 썼어요"}</button>`;
+  const co = EMCOACH[EM.scen] || [];
+  return `${EM.shown.length ? `<div class="mcoach">${EM.shown.map(i => `<div class="mcoach-i"><b>💡 ${esc(sc.checks && sc.checks[i] ? sc.checks[i].label : "힌트")}</b><span>${esc(co[i] || "핵심 단어를 먼저 떠올리고, 정중한 질문 형태로 써 보세요.")}</span></div>`).join("")}</div>` : ""}
+    <button class="mhint-btn" data-act="emHint" ${EM.hintsLeft ? "" : "disabled"}>${EM.hintsLeft ? `힌트 요청 <span>(${EM.hintsLeft}회 남음)</span>` : "힌트를 모두 썼어요"}</button>`;
 }
 function emCondSync(sc, v){
   let n = 0; document.querySelectorAll(".mconds li").forEach(li => { const ok = sc.checks[+li.dataset.i].re.test(v); li.classList.toggle("ok", ok); if (ok) n++; });
@@ -4889,8 +4911,8 @@ const A = {
   exprFilter: t => { S.exprFilter = t.dataset.f; render(); },
   exprCat: t => { S.exprCat = t.dataset.c; render(); },
   emHint: () => { if (!EM || !EM.hintsLeft) return; const sc = EMAILS[EM.scen], b = $("#emBody"), v = b ? b.value : "";
-    let i = (sc.checks || []).findIndex((c, k) => !c.re.test(v) && !EM.shown.includes(k) && sc.hints[k]);
-    if (i < 0) i = sc.hints.findIndex((h, k) => !EM.shown.includes(k));
+    let i = (sc.checks || []).findIndex((c, k) => !c.re.test(v) && !EM.shown.includes(k));
+    if (i < 0) i = (sc.checks || []).findIndex((c, k) => !EM.shown.includes(k));
     if (i < 0) { toast("더 보여 줄 힌트가 없어요."); return; }
     EM.shown.push(i); EM.hintsLeft--; const h = $("#emHint"); if (h) h.innerHTML = emHintHTML(sc); },
   emIns: t => { const b = $("#emBody"); if (!b) return; const add = t.dataset.t, v = b.value; const at = b.selectionStart != null && document.activeElement === b ? b.selectionStart : v.length;
