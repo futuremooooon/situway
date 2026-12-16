@@ -1099,6 +1099,22 @@ main > .row:has(> h1){justify-content:space-between}
 .done-tag{display:inline-flex;align-items:center;gap:4px;align-self:flex-start;background:#E6F7EE;color:#0A8A4A;font-size:12.5px;font-weight:700;padding:3px 8px;border-radius:999px}
 .yt-done{position:absolute;right:8px;top:8px;z-index:2;display:inline-flex;align-items:center;gap:4px;background:#0A8A4A;color:#fff;font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px}
 .taskc.done{opacity:1}
+.sheet.call .sheet-head > .icon-btn[data-act="close"]{display:none}
+.sheet.call .sheet-head h2{display:flex;align-items:center;gap:6px;width:100%;flex-wrap:nowrap}
+.cv-hang{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 12px;border:0;border-radius:999px;background:#F04452;color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.cv-bar{display:flex;align-items:center;gap:8px;width:100%}
+.cv-bar .input{flex:1;min-width:0;height:48px}
+.cv-mode,.cv-send{flex:none;width:48px;height:48px;border-radius:12px;display:grid;place-items:center;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.cv-send{background:var(--brand,#3182F6);border-color:var(--brand,#3182F6);color:#fff}
+.sheet.call .cv-mode{background:#24242C;border-color:#33333D;color:#E6E6EA}
+.cv-bar.mic{justify-content:center;position:relative;padding:4px 0}
+.cv-bar.mic .cv-mode{position:absolute;left:0;top:50%;transform:translateY(-50%)}
+.cv-bigmic{width:72px;height:72px;border-radius:50%;border:0;display:grid;place-items:center;background:var(--brand,#3182F6);color:#fff;cursor:pointer;box-shadow:0 6px 18px rgba(49,130,246,.35)}
+.cv-bigmic.on{background:#F04452;box-shadow:0 0 0 8px rgba(240,68,82,.22)}
+.cv-mlabel{position:absolute;right:0;top:50%;transform:translateY(-50%);font-size:12px;opacity:.7}
+.cv-bar .cv-bigmic.mic{width:72px;height:72px;border-radius:50%;border:0;background:#3182F6;color:#fff}
+.cv-bar .cv-bigmic.mic.on{background:#F04452}
+.sheet.call .cv-bar.mic{background:transparent}
 </style>
 </head>
 <body>
@@ -1204,6 +1220,7 @@ const I = {
   heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
   comment:'<path d="M4 5h16v11H9l-5 4z"/>',
   send:'<path d="M4 12 20 4l-6 16-3-7z"/>',
+  kbd:'<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
   reply:'<path d="M9 7 4 12l5 5M4 12h11a5 5 0 0 1 5 5v1"/>',
   check2:'<path d="M5 12l5 5 9-10"/>',
   chev:'<path d="M9 6l6 6-6 6"/>',
@@ -1623,7 +1640,7 @@ function wireDict(d){
       const was = micOn; micOn = state === "listening";
       document.querySelectorAll(".mic").forEach(m => m.classList.toggle("on", micOn));
       // drive mode is hands-free: when listening ends, send what was heard
-      if (was && !micOn && CV && CV.c.mode === "drive") { const i = $("#cvIn"); if (i && i.value.trim()) setTimeout(cvSend, 300); }
+      if (was && !micOn && CV && (CV.c.mode === "drive" || CV.voice)) { const i = $("#cvIn"); if (i && i.value.trim()) setTimeout(cvSend, 300); }
     });
   }).catch(()=>{});
   setTimeout(aiPill, 10500);
@@ -3569,13 +3586,17 @@ function renderConvo(){
     </div>
     ${CV.done ? `<p class="cv-done">대화가 끝났어요. 아래 버튼으로 피드백을 받아요.</p>` : `<div class="input-row"><input class="input" id="cvIn" placeholder="${DICT ? "말한 내용이 여기 들어가요" : "음성이 어려우면 채팅으로 입력하세요"}" autocomplete="off"><button class="btn primary" data-act="cvSend">보내기</button></div>`}`
   : `<div class="bubbles">${bubbles}${CV.busy ? `<div class="bub ai">…</div>` : ""}</div>`;
+  const im = DICT ? (CV.inMode || S.cvInMode || "mic") : "chat"; CV.voice = im === "mic";
+  const bar = im === "mic"
+    ? `<div class="cv-bar mic"><button class="cv-mode" data-act="cvMode" aria-label="채팅 모드로 바꾸기" title="채팅 모드">${ic("kbd", 22)}</button><button class="cv-bigmic mic" data-act="mic" data-target="cvIn" aria-label="말하기">${ic("mic", 30)}</button><span class="cv-mlabel">눌러서 말하기</span></div><input type="hidden" id="cvIn">`
+    : `<div class="cv-bar">${DICT ? `<button class="cv-mode" data-act="cvMode" aria-label="마이크 모드로 바꾸기" title="마이크 모드">${ic("mic", 22)}</button>` : ""}<input class="input" id="cvIn" placeholder="영어로 답해 보세요" autocomplete="off" enterkeyhint="send"><button class="cv-send" data-act="cvSend" aria-label="보내기">${ic("send", 22)}</button></div>`;
   const foot = drive ? `<button class="btn ${CV.done ? "primary" : ""}" data-act="cvEnd">${CV.done ? "피드백 보기" : "대화 종료 후 피드백 보기"}</button>` : CV.done ? `<div class="stack" style="width:100%;gap:6px"><p class="cv-done">대화가 끝났어요. 피드백을 받아 보세요.</p><button class="btn primary" data-act="cvEnd">피드백 받기</button></div>` : `
-    <div class="stack" style="width:100%;gap:6px"><div class="input-row"><input class="input" id="cvIn" placeholder="영어로 답해 보세요" autocomplete="off">${micBtn("cvIn")}<button class="btn primary" data-act="cvSend">보내기</button></div>
-    <p class="xs" id="micHint" style="opacity:.75" aria-live="polite"></p>
-    <button class="btn ${call ? "" : "ghost"}" style="${call ? "background:#F04452;border-color:#F04452;color:#fff" : ""}" data-act="cvEnd">${call ? ic("hang", 18) + " 통화 종료" : "역할극 끝내기"}</button></div>`;
+    <div class="stack" style="width:100%;gap:6px">${bar}
+    <p class="xs" id="micHint" style="opacity:.75;text-align:center;min-height:1em" aria-live="polite"></p>
+    ${call ? "" : `<button class="btn ghost" data-act="cvEnd">역할극 끝내기</button>`}</div>`;
   const keepVal = $("#cvIn") ? $("#cvIn").value : "";
   const was = sheetNoStop; sheetNoStop = true;
-  sheet(`${esc(c.name)} <span class="xs" style="opacity:.7;font-weight:400">${esc(c.org)}</span>`, `<div class="note" style="${call || drive ? "background:#202027;border-color:#33333D;color:#B0B0B8" : ""}">목표: ${esc(c.goal)}</div>${body}`, foot, call || drive ? "call" : "");
+  sheet(`${esc(c.name)} <span class="xs" style="opacity:.7;font-weight:400">${esc(c.org)}</span>${call && !CV.done ? `<button class="cv-hang" data-act="cvEnd" aria-label="통화 종료">${ic("hang", 16)} 종료</button>` : ""}`, `<div class="note" style="${call || drive ? "background:#202027;border-color:#33333D;color:#B0B0B8" : ""}">목표: ${esc(c.goal)}</div>${body}`, foot, call || drive ? "call" : "");
   sheetNoStop = was;
   const inp = $("#cvIn"); if (inp) { inp.value = keepVal; inp.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); cvSend(); } }); }
   const sb = $("#sb"); if (sb && !drive) sb.scrollTop = sb.scrollHeight;
@@ -4725,6 +4746,7 @@ const A = {
   closeReview: () => { closeSheet(); toast(`다음 주 목표 주 ${S.weekly.target}회로 정했어요.`); },
   exprFilter: t => { S.exprFilter = t.dataset.f; render(); },
   exprCat: t => { S.exprCat = t.dataset.c; render(); },
+  cvMode: () => { if (!CV) return; const m = CV.voice ? "chat" : "mic"; if (micOn && DICT) DICT.stop().catch(() => {}); CV.inMode = m; S.cvInMode = m; save(); renderConvo(); if (m === "chat") { const i = $("#cvIn"); if (i) i.focus(); } },
   myTab: t => { S.myTab = t.dataset.t; save(); render(); const m = document.querySelector("main"); if (m) m.scrollTop = 0; },
   jump: t => setLtab(t.dataset.to),
   used: t => { const x = S.exprs.find(e => e.id === t.dataset.id); x.used++; x.review = false; S.stats.used++; if (/started|agenda|update|walk us/i.test(x.en)) bumpSub("g1", 0, 2); save(); render(); if (x.used === 1) gain(5, "실전 보너스"); else toast("이 표현은 이미 실전 보너스를 받았어요. 계속 써 보세요!"); },
