@@ -1273,21 +1273,25 @@ main > .row:has(> h1){justify-content:space-between}
 .evg-d{flex:none;font-size:13px;font-weight:800;background:var(--bg);border-radius:8px;padding:4px 8px}
 .evg-why{margin:4px 0 0;font-size:13px;color:var(--muted)}
 .evgroup .taskc-ev{display:none}
+.mhint-btn{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;border:0;background:linear-gradient(135deg,#FFE27A,#FFC83D);color:#6B4300;border-radius:999px;padding:5px 8px 5px 5px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;box-shadow:0 2px 0 #E0A800,0 3px 8px rgba(224,168,0,.25);transition:transform .12s}
+.mhint-btn:active{transform:translateY(2px);box-shadow:0 0 0 #E0A800}
+.mhint-ic{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#fff;color:#E08A00;font-style:normal}
+.mhint-btn:not(:disabled) .mhint-ic svg{transform-origin:50% 90%;animation:hwave 2.4s ease-in-out infinite}
+@keyframes hwave{0%,70%,100%{transform:rotate(0)}76%{transform:rotate(-14deg)}84%{transform:rotate(12deg)}92%{transform:rotate(-6deg)}}
+.mhint-btn em{font-style:normal;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:rgba(107,67,0,.14);font-size:12px;display:grid;place-items:center}
+.mhint-btn:disabled{background:var(--bg);color:var(--muted);box-shadow:none;cursor:default}
+.mhint-btn:disabled .mhint-ic{color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.mhint-btn .mhint-ic svg{animation:none!important}}
 .mhintbar{display:flex;flex-direction:column;gap:8px;padding:0 16px 14px}
 .mhintbar.top{padding:4px 0 0;border-top:1px dashed #D9E7FF;margin-top:2px;padding-top:10px}
-.mhintbar.top .mhint-btn{background:#fff}
 .mailapp.typing .mconds{flex-wrap:wrap}
 .mailapp.typing .mhintbar.top{order:5;width:100%;padding-top:6px;margin-top:0;gap:6px;flex-direction:row;align-items:center}
 .mailapp.typing .mhintbar.top .mcoach{flex:1;min-width:0}
 .mailapp.typing .mhintbar.top .mcoach-i b{display:none}
 .mailapp.typing .mhintbar.top .mhint-btn{align-self:center;flex:none}
-.mailapp.typing .mhintbar.top .mhint-btn span{display:none}
 .mailapp.typing .mhintbar.top .mcoach-i:not(:last-child){display:none}
 .mailapp.typing .mhintbar.top .mcoach-i{padding:6px 9px;font-size:12.5px;line-height:1.4}
-.mailapp.typing .mhintbar.top .mhint-btn{padding:4px 10px;font-size:12.5px}
-.mhint-btn{align-self:flex-start;border:1px dashed #C9D6EA;background:#F7FAFF;color:#1B64DA;border-radius:999px;padding:7px 12px;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
-.mhint-btn span{font-weight:500;color:var(--muted)}
-.mhint-btn:disabled{color:var(--muted);border-color:var(--line);background:transparent;cursor:default}
+.mailapp.typing .mhintbar.top .mhint-btn{font-size:13px}
 .daily-row{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--bg)}
 .daily-row b{font-size:16px}
 .mcoach{display:flex;flex-direction:column;gap:8px}
@@ -1420,6 +1424,7 @@ const at = (offset, h, m) => { const d = new Date(); d.setDate(d.getDate() + off
 const uid = () => Math.random().toString(36).slice(2, 9);
 
 const I = {
+  hand:'<path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/>',
   pen:'<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M14 6l4 4"/>',
   refresh:'<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20v-4h-4"/>',
   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/>',
@@ -3875,7 +3880,7 @@ const EMCOACH = {
 function emHintHTML(sc){
   const co = EMCOACH[EM.scen] || [];
   return `${EM.shown.length ? `<div class="mcoach">${EM.shown.map(i => `<div class="mcoach-i"><b>💡 ${esc(sc.checks && sc.checks[i] ? sc.checks[i].label : "힌트")}</b><span>${esc(co[i] || "핵심 단어를 먼저 떠올리고, 정중한 질문 형태로 써 보세요.")}</span></div>`).join("")}</div>` : ""}
-    <button class="mhint-btn" data-act="emHint" ${EM.hintsLeft ? "" : "disabled"}>${EM.hintsLeft ? `힌트 요청 <span>(${EM.hintsLeft}회 남음)</span>` : "힌트를 모두 썼어요"}</button>`;
+    <button class="mhint-btn" data-act="emHint" ${EM.hintsLeft ? "" : "disabled"} aria-label="${EM.hintsLeft ? `힌트 받기, ${EM.hintsLeft}회 남음` : "힌트를 모두 썼어요"}"><i class="mhint-ic">${ic("hand", 17)}</i>${EM.hintsLeft ? `힌트<em>${EM.hintsLeft}</em>` : "힌트 끝"}</button>`;
 }
 function emCondSync(sc, v){
   let n = 0; document.querySelectorAll(".mconds li").forEach(li => { const ok = sc.checks[+li.dataset.i].re.test(v); li.classList.toggle("ok", ok); if (ok) n++; });
