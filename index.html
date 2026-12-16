@@ -632,6 +632,9 @@ main{padding-bottom:170px}
 .yt-sub{position:absolute;left:0;right:0;bottom:22px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:0 12px;pointer-events:none}
 .yt-sub span{background:rgba(8,8,8,.75);color:#fff;font-size:17px;font-weight:600;line-height:1.4;padding:3px 8px;border-radius:4px;text-align:center}
 .yt-sub span.ko{font-size:15px;font-weight:500}
+.yt-kobar{gap:10px;padding:10px 4px 4px}
+*:has(> .yt-ctl.show) > .yt-sub{opacity:0}
+.yt-sub{transition:opacity .2s}
 .yt-ctl{position:absolute;inset:0;background:rgba(0,0,0,.45);display:flex;flex-direction:column;justify-content:space-between;opacity:0;transition:opacity .2s;pointer-events:none}
 .yt-ctl.show{opacity:1;pointer-events:auto}
 .yt-top{display:flex;justify-content:space-between;align-items:center;padding:10px 12px}
@@ -4494,7 +4497,7 @@ function postHTML(p){
 function openUnit(id, step){
   const pr = unitProg(id);
   U = {id, u:UNITS[id], step:step ?? (pr.done ? 0 : pr.step), done:pr.done, self:pr.self, known:pr.known || [], tasks:pr.tasks || {}, shared:pr.shared,
-    li:0, el:0, playing:false, cc:"en", speed:1, sound:true, tab:"script", showCtl:true, oi:0, picked:[], checked:false, qpick:null, rv:{}};
+    li:0, el:0, playing:false, cc:S.ytCC || "both", speed:1, sound:true, tab:"script", showCtl:true, oi:0, picked:[], checked:false, qpick:null, rv:{}};
   renderUnit();
 }
 /* scene illustration drawn per chapter, with the current speaker highlighted */
@@ -4641,7 +4644,8 @@ function ytPanel(){
   const u = U.u, lines = unitLines(u);
   if (U.tab === "targets") return `<div class="stack" style="gap:8px">${u.targets.map(t => `<div class="tcard"><button class="play" data-act="say" data-text="${esc(t.en)}" aria-label="듣기">${icFill("play", 22)}</button><div class="t" style="flex:1"><div class="en">${esc(t.en)}</div><div class="muted">${esc(t.ko)}</div></div></div>`).join("")}</div>`;
   let acc = 0;
-  return `<div class="yt-script">${lines.map((l, i) => { const t0 = acc; acc += lineDur(l); return `${i === 0 || lines[i - 1].ci !== l.ci ? `<div class="yt-sh">${l.ci + 1}. ${esc(u.chapters[l.ci].title)}</div>` : ""}<button class="yt-line ${i === U.li ? "on" : ""}" data-act="ytLine" data-i="${i}"><span class="yt-ts mono">${fmtClock(t0)}</span><span class="stack" style="gap:2px;text-align:left"><span class="muted small">${esc(l.who)}</span><span class="en-line">${markTargets(u, l.en)}</span>${U.cc === "both" || U.cc === "ko" ? `<span class="muted">${esc(l.ko)}</span>` : ""}</span></button>`; }).join("")}</div>`;
+  const koOn = U.cc === "both" || U.cc === "ko";
+  return `<div class="row between yt-kobar"><span class="stack" style="gap:1px"><b class="small">한국어 뜻 함께 보기</b><span class="xs muted">자막과 스크립트에 뜻이 같이 나와요</span></span><button class="switch" role="switch" aria-checked="${koOn}" aria-label="한국어 뜻 보기" data-act="ytKo"><i></i></button></div><div class="yt-script">${lines.map((l, i) => { const t0 = acc; acc += lineDur(l); return `${i === 0 || lines[i - 1].ci !== l.ci ? `<div class="yt-sh">${l.ci + 1}. ${esc(u.chapters[l.ci].title)}</div>` : ""}<button class="yt-line ${i === U.li ? "on" : ""}" data-act="ytLine" data-i="${i}"><span class="yt-ts mono">${fmtClock(t0)}</span><span class="stack" style="gap:2px;text-align:left"><span class="muted small">${esc(l.who)}</span><span class="en-line">${markTargets(u, l.en)}</span>${U.cc === "both" || U.cc === "ko" ? `<span class="muted">${esc(l.ko)}</span>` : ""}</span></button>`; }).join("")}</div>`;
 }
 /* don't rebuild the player while a finger is down on it: a rebuild between press and release swallowed taps */
 let YT_HOLD = false, YT_PENDING = false;
@@ -4742,7 +4746,8 @@ const UNIT_ACTS = {
   ytLine: t => { ytJump(+t.dataset.i); if (!U.playing) ytPlay(); },
   ytChap: t => { const i = +t.dataset.i; ytJump(unitLines(U.u).findIndex(l => l.ci === i)); },
   ytSound: () => { U.sound = !U.sound; if (!U.sound) stopSpeak(); ytRefresh(); },
-  ytCC: () => { const o = ["en", "both", "ko", "off"]; U.cc = o[(o.indexOf(U.cc) + 1) % o.length]; ytRefresh(); },
+  ytKo: () => { U.cc = (U.cc === "both" || U.cc === "ko") ? "en" : "both"; S.ytCC = U.cc; save(); ytRefresh(); const p = $("#ytPanel"); if (p) p.innerHTML = ytPanel(); },
+  ytCC: () => { const o = ["both", "en", "ko", "off"]; U.cc = o[(o.indexOf(U.cc) + 1) % o.length]; S.ytCC = U.cc; save(); ytRefresh(); const p = $("#ytPanel"); if (p && U.tab === "script") p.innerHTML = ytPanel(); },
   ytMenu: () => { U.menu = !U.menu; U.showCtl = true; ytRefresh(); },
   ytFs: () => ytFullscreen(!U.fs),
   ytRot: () => ytRotate(),
