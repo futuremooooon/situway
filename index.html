@@ -914,17 +914,24 @@ nav.tabs button{font-size:12.5px}
 .cm-tab.off .cm-dot{background:var(--line);color:var(--muted);box-shadow:0 4px 12px rgba(0,0,0,.08)}
 .cm-tab.off{color:var(--muted)!important}
 @media (prefers-reduced-motion:reduce){.cm-tab.live .cm-dot{animation:none}}
-.hero{position:relative;overflow:hidden;border-radius:24px;padding:20px 20px 18px;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;color:#13213F;--hb:#CFEAFF;background:linear-gradient(165deg,#86C8FF 0%,#CFEAFF 100%)}
-.hero-noon{--hb:#BFE3FF;background:linear-gradient(165deg,#4FA3FF 0%,#BFE3FF 100%)}
-.hero-dusk{--hb:#E3B4D6;color:#3A1D2E;background:linear-gradient(170deg,#FF9C70 0%,#FFC98F 45%,#E3B4D6 100%)}
-.hero-night{--hb:#2A2F6E;color:#F3F4FF;background:linear-gradient(165deg,#141B44 0%,#2A2F6E 100%)}
-.hero-orn{position:absolute;right:-6px;top:-4px;width:132px;height:132px;pointer-events:none}
-.hero-date{font-size:14px;font-weight:600;opacity:.8;position:relative}
-.hero-clock{display:flex;align-items:baseline;gap:6px;margin:2px 0 6px;position:relative}
-.hero-clock b{font-size:52px;font-weight:800;letter-spacing:-1.5px;line-height:1.05;font-variant-numeric:tabular-nums}
-.hero-ampm{font-size:17px;font-weight:700;opacity:.75}
-h1.hero-greet{font-size:21px;line-height:1.35;margin:0;position:relative;font-weight:800}
-.hero-name{font-size:15px;font-weight:600;opacity:.8;position:relative}
+.modepick{display:flex;flex-direction:column;gap:14px;padding:40px 4px 20px}
+.mp-logo{display:flex;justify-content:center;margin-bottom:6px}
+.mp-h{font-size:24px;text-align:center;margin:0 0 10px}
+.mp-card{display:flex;align-items:center;gap:14px;width:100%;padding:18px 16px;border-radius:20px;border:1.5px solid var(--line);background:var(--surface);font:inherit;color:var(--ink);cursor:pointer;text-align:left}
+.mp-card b{font-size:17px}
+.mp-ic{flex:none;width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--brand-soft,#EAF2FF);color:var(--brand)}
+.mp-ic.eval{background:#FFF1D6;color:#B45309}
+.thero{position:relative;overflow:hidden;border-radius:24px;padding:20px 20px 18px;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;color:#13213F;--hb:#CFEAFF;background:linear-gradient(165deg,#86C8FF 0%,#CFEAFF 100%)}
+.thero-noon{--hb:#BFE3FF;background:linear-gradient(165deg,#4FA3FF 0%,#BFE3FF 100%)}
+.thero-dusk{--hb:#E3B4D6;color:#3A1D2E;background:linear-gradient(170deg,#FF9C70 0%,#FFC98F 45%,#E3B4D6 100%)}
+.thero-night{--hb:#2A2F6E;color:#F3F4FF;background:linear-gradient(165deg,#141B44 0%,#2A2F6E 100%)}
+.thero-orn{position:absolute;right:-6px;top:-4px;width:132px;height:132px;pointer-events:none}
+.thero-date{font-size:14px;font-weight:600;opacity:.8;position:relative}
+.thero-clock{display:flex;align-items:baseline;gap:6px;margin:2px 0 6px;position:relative}
+.thero-clock b{font-size:52px;font-weight:800;letter-spacing:-1.5px;line-height:1.05;font-variant-numeric:tabular-nums}
+.thero-ampm{font-size:17px;font-weight:700;opacity:.75}
+h1.thero-greet{font-size:21px;line-height:1.35;margin:0;position:relative;font-weight:800}
+.thero-name{font-size:15px;font-weight:600;opacity:.8;position:relative}
 .today-line{display:flex;align-items:baseline;gap:8px}
 .nowclock{font-size:15px;font-weight:700;color:var(--brand-text);font-variant-numeric:tabular-nums}
 .lvl-tap{border:0;background:none;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer;align-items:center}
@@ -1304,7 +1311,7 @@ main > .row:has(> h1){justify-content:space-between}
 <div class="app" id="app">
   <header class="top">
     <div class="brand">
-      <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="9" fill="#3182F6"/><path d="M9 22c0-5 3.5-6.5 7-6.5s7-1.5 7-6.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#fff"/></svg>
+      <svg width="28" height="28" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="lgS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4C9BFF"/><stop offset="1" stop-color="#1D5BE8"/></linearGradient></defs><rect width="512" height="512" rx="116" fill="url(#lgS)"/><path d="M-10 372C104 372 150 312 256 312S404 252 522 252" fill="none" stroke="#FFC83D" stroke-width="30" stroke-linecap="round"/><path d="M-10 424C134 424 196 380 300 392S452 428 522 414" fill="none" stroke="#6FDDA8" stroke-width="22" stroke-linecap="round"/><path d="M256 456S136 326 136 228a120 120 0 0 1 240 0c0 98-120 228-120 228z" fill="#fff"/><g fill="#1D5BE8"><path d="M182 196h60v19h-37v13h33v18h-33v14h38v19h-61z"/><path d="M253 221h21v10c6-8 15-12 26-12 21 0 31 13 31 35v45h-22v-41c0-11-5-17-15-17-11 0-20 7-20 19v39h-21z"/></g></svg>
       SituWay
     </div>
     <div class="top-right">
@@ -3037,19 +3044,19 @@ function dashCard(){
 const WDAY = ["일", "월", "화", "수", "목", "금", "토"];
 const clkHM = d => ((d.getHours() % 12) || 12) + ":" + pad(d.getMinutes());
 function heroOrn(ph){
-  if (ph === "night") return `<svg class="hero-orn" viewBox="0 0 120 120" aria-hidden="true"><circle cx="78" cy="42" r="22" fill="#FFE9A8"/><circle cx="90" cy="34" r="20" fill="var(--hb)"/><g fill="#fff"><circle cx="30" cy="28" r="1.8"/><circle cx="48" cy="64" r="1.3"/><circle cx="104" cy="76" r="1.6"/><circle cx="20" cy="84" r="1.2"/><circle cx="62" cy="18" r="1.1"/></g><path d="M36 46l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#FFF4C8"/></svg>`;
-  if (ph === "dusk") return `<svg class="hero-orn" viewBox="0 0 120 120" aria-hidden="true"><circle cx="80" cy="64" r="30" fill="#FFF0C2" opacity=".5"/><circle cx="80" cy="64" r="19" fill="#FFD27A"/><path d="M20 40c6-6 16-6 22 0M86 28c5-5 13-5 18 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/></svg>`;
-  return `<svg class="hero-orn" viewBox="0 0 120 120" aria-hidden="true"><circle cx="80" cy="${ph === "noon" ? 34 : 50}" r="30" fill="#FFF6C9" opacity=".6"/><circle cx="80" cy="${ph === "noon" ? 34 : 50}" r="18" fill="#FFD84D"/><g fill="#fff"><ellipse cx="44" cy="${ph === "noon" ? 70 : 82}" rx="24" ry="10"/><ellipse cx="58" cy="${ph === "noon" ? 64 : 76}" rx="14" ry="11"/></g></svg>`;
+  if (ph === "night") return `<svg class="thero-orn" viewBox="0 0 120 120" aria-hidden="true"><circle cx="78" cy="42" r="22" fill="#FFE9A8"/><circle cx="90" cy="34" r="20" fill="var(--hb)"/><g fill="#fff"><circle cx="30" cy="28" r="1.8"/><circle cx="48" cy="64" r="1.3"/><circle cx="104" cy="76" r="1.6"/><circle cx="20" cy="84" r="1.2"/><circle cx="62" cy="18" r="1.1"/></g><path d="M36 46l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#FFF4C8"/></svg>`;
+  if (ph === "dusk") return `<svg class="thero-orn" viewBox="0 0 120 120" aria-hidden="true"><circle cx="80" cy="64" r="30" fill="#FFF0C2" opacity=".5"/><circle cx="80" cy="64" r="19" fill="#FFD27A"/><path d="M20 40c6-6 16-6 22 0M86 28c5-5 13-5 18 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/></svg>`;
+  return `<svg class="thero-orn" viewBox="0 0 120 120" aria-hidden="true"><circle cx="80" cy="${ph === "noon" ? 34 : 50}" r="30" fill="#FFF6C9" opacity=".6"/><circle cx="80" cy="${ph === "noon" ? 34 : 50}" r="18" fill="#FFD84D"/><g fill="#fff"><ellipse cx="44" cy="${ph === "noon" ? 70 : 82}" rx="24" ry="10"/><ellipse cx="58" cy="${ph === "noon" ? 64 : 76}" rx="14" ry="11"/></g></svg>`;
 }
 const HERO_LINE = {day:"상쾌한 아침이에요", noon:"한낮의 짧은 쉼표", dusk:"노을이 내려앉는 시간", night:"고요한 밤이에요"};
 function heroCard(now, greet){
   const ph = skyPhase(now);
-  return `<section class="hero hero-${ph}">
+  return `<section class="thero thero-${ph}">
     ${heroOrn(ph)}
-    <span class="hero-date">${now.getMonth() + 1}월 ${now.getDate()}일 ${WDAY[now.getDay()]}요일 · ${HERO_LINE[ph]}</span>
-    <div class="hero-clock"><span class="hero-ampm" id="nowAmpm">${now.getHours() < 12 ? "오전" : "오후"}</span><b id="nowClock">${clkHM(now)}</b></div>
-    <h1 class="hero-greet">${greet}</h1>
-    <span class="hero-name">${esc(S.profile.name)}님</span>
+    <span class="thero-date">${now.getMonth() + 1}월 ${now.getDate()}일 ${WDAY[now.getDay()]}요일 · ${HERO_LINE[ph]}</span>
+    <div class="thero-clock"><span class="thero-ampm" id="nowAmpm">${now.getHours() < 12 ? "오전" : "오후"}</span><b id="nowClock">${clkHM(now)}</b></div>
+    <h1 class="thero-greet">${greet}</h1>
+    <span class="thero-name">${esc(S.profile.name)}님</span>
   </section>`;
 }
 function vToday(){
@@ -4144,7 +4151,7 @@ function lvResultHTML(){
 const CANDO = ["간단한 인사와 자기소개를 할 수 있다", "카페에서 원하는 음료를 주문할 수 있다", "회의에서 내 업무 진행 상황을 짧게 말할 수 있다", "호텔에서 객실 문제를 설명할 수 있다", "짧은 업무 메일을 혼자 쓸 수 있다", "전화로 일정을 잡거나 바꿀 수 있다", "회의에서 근거를 들어 내 의견을 말할 수 있다", "외국인 동료와 스몰토크를 자연스럽게 이어 갈 수 있다", "영어로 발표하고 즉석 질문에 답할 수 있다", "협상이나 의견 충돌 상황에서 정중하게 입장을 조율할 수 있다"];
 /* two can-do items per level; climb while both items of a band score at least 잘함+보통 */
 const levelOf = a => { let lv = "A1"; for (let k = 0; k < LVS.length; k++) { const sc = (a[k * 2] || 0) + (a[k * 2 + 1] || 0); if (sc >= 3) lv = LVS[k]; else break; } return lv; };
-function startOnb(){ const fresh = !S.onboarded; OB = {i:0, name:fresh ? randNick() : S.profile.name, nickAuto:fresh, job:fresh ? null : S.places.hasJob ?? null, work:fresh ? null : S.places.work || null, home:fresh ? null : S.places.home || null, mode:S.commute.mode || "transit", q:"", homeTab:"search"}; renderOnb(); }
+function startOnb(){ const fresh = !S.onboarded; OB = {i:0, name:fresh ? randNick() : S.profile.name, nickAuto:fresh, job:fresh ? null : S.places.hasJob ?? null, work:fresh ? null : S.places.work || null, home:fresh ? null : S.places.home || null, mode:S.commute.mode || "transit", q:"", homeTab:"search", modePick:fresh && !(typeof EVS !== "undefined" && EVS)}; renderOnb(); }
 const PICK_HIDE = new Set(["종각","을지로입구","역삼","신논현","선릉","화곡","영등포구청","노량진","고속터미널","당산"]);
 function pickMapSVG(sel){
   return `<svg viewBox="0 0 340 200" width="100%" class="pickmap" role="group" aria-label="지도에서 집 근처 역을 눌러 주세요">${mapBase()}
@@ -4156,6 +4163,16 @@ function obSelected(id, label){
   return `<div class="selcard">${tile("pack", label === "집" ? "home" : "building", 52)}<div class="stack" style="gap:2px;flex:1"><span class="muted">${label}</span><b class="evtitle">${esc(p.name)}</b><span class="muted small">${esc(p.st)}역 · 걸어서 ${p.walk}분</span></div><span class="qdone on">✓</span></div>`;
 }
 function renderOnb(){
+  if (OB.modePick) {
+    $("#layer").innerHTML = `<div class="sheet onb" role="dialog" aria-modal="true" aria-label="시작 방법 선택"><div class="sheet-in"><div class="sheet-body onb-body enter">
+      <div class="modepick">
+        <div class="mp-logo">${document.querySelector("header .brand svg") ? document.querySelector("header .brand svg").outerHTML.replace(/width="28" height="28"/, 'width="72" height="72"').replace(/lgS/g, "lgM") : ""}</div>
+        <h1 class="mp-h">SituWay를 어떻게 시작할까요?</h1>
+        <button class="mp-card" data-act="obModeApp"><span class="mp-ic">${ic("subway", 26)}</span><span class="stack" style="gap:2px;text-align:left"><b>앱 사용하기</b><span class="muted small">출퇴근길 영어 학습을 바로 시작해요</span></span>${ic("chev", 20)}</button>
+        <button class="mp-card" data-act="obModeEval"><span class="mp-ic eval">${ic("task", 26)}</span><span class="stack" style="gap:2px;text-align:left"><b>사용성 평가 참여하기</b><span class="muted small">평가 참여자·전문가용 · 과업과 설문을 앱 안에서 진행해요</span></span>${ic("chev", 20)}</button>
+      </div></div></div></div>`;
+    return;
+  }
   const k = OBS[OB.i]; let body = "", foot = "";
   const choice = (act, v, icon, title, sub, on) => `<button class="choice" data-act="${act}" data-v="${v}" aria-pressed="${!!on}">${tile(on ? "pack" : "practice", icon, 56)}<span class="stack" style="gap:2px;text-align:left"><b class="evtitle">${title}</b>${sub ? `<span class="muted">${sub}</span>` : ""}</span></button>`;
   if (k === "welcome") {
@@ -4977,6 +4994,8 @@ const A = {
   obMapPick: t => { const st = t.dataset.st; const p = PLACES.find(x => x.kind === "home" && x.st === st) || placeById("s_" + st); OB.home = p.id; renderOnb(); },
   obMode: t => { OB.mode = t.dataset.v; renderOnb(); setTimeout(obNext, 180); },
   obFinish: () => obFinish(),
+  obModeApp: () => { OB.modePick = false; renderOnb(); },
+  obModeEval: () => evEntry(),
   obNick: t => { if (!OB) return; const ae = document.activeElement; if (ae && ae.id === "obName") ae.blur(); if (t && t.blur) t.blur(); OB.name = randNick(OB.name); OB.nickAuto = true; const n = $("#obName"); if (n) { n.value = OB.name; n.classList.remove("pop"); void n.offsetWidth; n.classList.add("pop"); fitName(); } const b = $("#obStart"); if (b) b.disabled = false; },
   obLv: t => { const i = +t.dataset.i; OB.lv[i] = +t.dataset.v; OB.level = null;
     document.querySelectorAll(`[data-act="obLv"][data-i="${i}"]`).forEach(b => b.setAttribute("aria-pressed", b === t));
