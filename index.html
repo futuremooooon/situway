@@ -887,7 +887,8 @@ nav.tabs button{font-size:12.5px}
 .mailapp.typing .mconds li i svg{width:11px;height:11px}
 .mailapp.typing .mconds li.ok{order:1;border-color:#12B886;background:#E9F8F2}
 .mailapp.typing .mconds li.ok span{text-decoration:none;color:#0C8A64;font-weight:700}
-.mailapp.typing .mbody{min-height:150px}
+.mailapp.typing .mcompose{flex:1 0 auto;display:flex;flex-direction:column}
+.mailapp.typing .mbody{flex:1 0 auto;min-height:120px}
 .mtask{background:var(--surface);border-radius:14px;padding:10px 14px;border:1px solid var(--line)}
 .mtask summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none}
 .mtask summary::-webkit-details-marker{display:none}
@@ -3858,6 +3859,7 @@ function renderEmail(){
     : `<button class="btn" data-act="close">닫기</button><button class="btn primary" data-act="emReply" ${EM.thread.length >= 6 || EM.busy ? "disabled" : ""}>${ic("reply", 20)} 답장하기</button>`;
   sheet(EM.thread.length ? "받은편지함" : "메일 쓰기", `${task}${head}<div class="mthread">${thread}${typing}</div>${conds}${compose}${fb}`, foot, "mailapp");
   const tb = $("#emBody"); if (tb && sc.checks && !EM.thread.length) tb.addEventListener("input", () => emCondSync(sc, tb.value));
+  if (tb) { const grow = () => { tb.style.height = "auto"; tb.style.height = Math.max(tb.scrollHeight + 2, 0) + "px"; }; tb.addEventListener("input", grow); requestAnimationFrame(grow); }
 }
 /* coaching hints: point the way (structure, key word) without handing over the finished sentence */
 const EMCOACH = {
