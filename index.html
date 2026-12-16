@@ -1561,16 +1561,24 @@ async function askText(messages, fallback){
 let speakToken = 0, _utt = null, _voices = [];
 function loadVoices(){ try { _voices = speechSynthesis.getVoices() || []; } catch(e){} }
 if ("speechSynthesis" in window) { loadVoices(); try { speechSynthesis.onvoiceschanged = loadVoices; } catch(e){} }
-const MALE_V = /\b(male|man)\b|daniel|alex\b|fred|aaron|arthur|gordon|rishi|tom\b|guy|davis|ryan|christopher|eric|roger|steffan|brian|en-us-x-(iom|iol|tpd)|en-gb-x-(gbd|rjs)|en-au-x-(aub|aud)/i;
-const FEMALE_V = /female|woman|samantha|karen|moira|tessa|victoria|zira|aria|jenny|michelle|emma|ava|allison|susan|serena|en-us-x-(sfg|tpc|tpf)/i;
-function pickVoiceG(lang, male){ if (!_voices.length) loadVoices(); const en = _voices.filter(v => v.lang && v.lang.toLowerCase().startsWith("en"));
-  const pref = en.filter(v => v.lang.toLowerCase().replace("_","-") === lang.toLowerCase());
-  const pool = pref.length ? pref.concat(en) : en;
-  return pool.find(v => male ? MALE_V.test(v.name) && !FEMALE_V.test(v.name) : FEMALE_V.test(v.name)) || null; }
-function pickVoice(lang){ if (!_voices.length) loadVoices(); const L = lang.toLowerCase(), base = L.split("-")[0];
-  return _voices.find(v => v.lang && v.lang.toLowerCase().replace("_","-") === L && /google|samantha|yuna|natural/i.test(v.name))
-      || _voices.find(v => v.lang && v.lang.toLowerCase().replace("_","-") === L)
-      || _voices.find(v => v.lang && v.lang.toLowerCase().startsWith(base)) || null; }
+const MALE_V = /\b(male|man)\b|daniel|alex\b|aaron|arthur|gordon|rishi|tom\b|evan|nathan|oliver|guy|davis|ryan|christopher|eric|roger|steffan|brian|en-us-x-(iom|iol|tpd)|en-gb-x-(gbd|rjs)|en-au-x-(aub|aud)/i;
+const FEMALE_V = /female|woman|samantha|karen|moira|tessa|victoria|zira|aria|jenny|michelle|emma|ava|allison|susan|serena|zoe|en-us-x-(sfg|tpc|tpf)/i;
+function pickVoiceG(lang, male){ return bestVoice(lang, v => male ? MALE_V.test(v.name) && !FEMALE_V.test(v.name) : FEMALE_V.test(v.name)); }
+
+const BAD_V = /albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|ralph|kathy|grandma|grandpa|rocko|sandy|shelley|\bflo\b|eddy|reed|espeak|compact/i;
+function voiceScore(v, lang){
+  const n = v.name || "", l = (v.lang || "").toLowerCase().replace("_", "-");
+  if (!l.startsWith("en") || BAD_V.test(n)) return -1;
+  let sc = 0;
+  if (l === lang.toLowerCase()) sc += 20; else if (/en-(gb|au|ca|ie|nz)/.test(l)) sc += 8;
+  if (/premium|enhanced|natural|neural|online/i.test(n)) sc += 50;
+  if (/google (us|uk) english/i.test(n)) sc += 40;
+  if (/samantha|ava|allison|susan|zoe|evan|nathan|tom|alex\b|daniel|aria|jenny|guy|davis|christopher|eric|michelle|serena|oliver|arthur/i.test(n)) sc += 30;
+  if (/en-us-x-(tpc|tpd|tpf|sfg|iom|iol)/i.test(n)) sc += 30;
+  return sc;
+}
+function bestVoice(lang, filter){ if (!_voices.length) loadVoices(); let best = null, bs = -1; for (const v of _voices) { if (filter && !filter(v)) continue; const sc = voiceScore(v, lang); if (sc > bs) { bs = sc; best = v; } } return bs >= 0 ? best : null; }
+function pickVoice(lang){ return bestVoice(lang) || null; }
 function stopSpeak(){ speakToken++; try { TTS && TTS.stop(); } catch(e){} try { if (window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel(); } catch(e){} }
 /* browser speech with the usual Chrome/Safari pitfalls handled: paused engine, lost onend, GC'd utterance */
 function browserSay(text, lang, rate, male){
@@ -1583,7 +1591,7 @@ function browserSay(text, lang, rate, male){
     try {
       speechSynthesis.resume();
       const u = new SpeechSynthesisUtterance(text); _utt = u;
-      u.lang = lang; u.rate = rate || 1; u.volume = 1; const g = male == null ? null : pickVoiceG(lang, male), v = g || pickVoice(lang); if (v) u.voice = v; if (male && !g) u.pitch = .72;
+      u.lang = lang; u.rate = rate || 1; u.volume = 1; const g = male == null ? null : pickVoiceG(lang, male), v = g || pickVoice(lang); if (v) u.voice = v; if (male && !g) u.pitch = .9;
       u.onend = fin; u.onerror = fin;
       speechSynthesis.speak(u);
       ka = setInterval(() => { try { if (speechSynthesis.paused) speechSynthesis.resume(); } catch(e){} }, 1000);
