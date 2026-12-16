@@ -5329,8 +5329,8 @@ function evPanelHTML(){
       <div class="evroles"><button data-ev="role" data-v="learner" aria-pressed="${d.role === "learner"}"><b>학습자(일반 사용자)</b><span>과업을 하나씩 해 보고 설문에 답해요 · 약 30분</span></button><button data-ev="role" data-v="expert" aria-pressed="${d.role === "expert"}"><b>전문가</b><span>앱을 둘러보며 문제를 기록하고 평정해요 · 약 60분</span></button></div>
       ${d.role ? `<label class="evlab">참여자 ID<input class="input" id="evPid" value="${esc(d.pid)}" placeholder="${d.role === "expert" ? "예: E01" : "예: P01"}" autocomplete="off"></label>` : ""}
       ${d.role === "learner" ? `<div class="evblk"><b class="small">나와 가장 가까운 사용자 프로필</b>${Object.entries(EV_PROF).map(([key, v]) => `<button class="evprof" data-ev="prof" data-v="${key}" aria-pressed="${d.prof === key}"><b>${v.t}</b><span>${v.d}</span></button>`).join("")}</div>
-        <div class="evblk"><b class="small">참여 동의</b>${[["c1", "평가 내용과 수집 정보 안내를 읽고 참여에 동의합니다. (필수)"], ["c2", "Zoom 화면 공유 녹화(얼굴 제외)에 동의합니다."], ["c3", "인터뷰 녹음에 동의합니다."]].map(([key, t]) => `<button class="evchk" data-ev="chk" data-v="${key}" aria-pressed="${d[key]}"><span>${t}</span></button>`).join("")}
-        <p class="xs muted">이름·연락처·실제 위치·실제 캘린더는 수집하지 않아요. 앱 이름은 별명을 써도 돼요. 운전 과업은 실제 운전 중에 하지 않아요.</p></div>
+        <div class="evblk"><b class="small">참여 동의</b>${[["c1", "평가 내용을 읽었고, 앱 사용 기록(누른 버튼·시간·화면)과 설문 응답 수집에 동의합니다. (필수)"], ["c3", "사후 인터뷰 녹음에 동의합니다. (선택)"]].map(([key, t]) => `<button class="evchk" data-ev="chk" data-v="${key}" aria-pressed="${d[key]}"><span>${t}</span></button>`).join("")}
+        <p class="xs muted">화면 녹화는 하지 않아요. 이름·연락처·실제 위치·실제 캘린더도 수집하지 않아요. 앱 이름은 별명을 써도 돼요. 운전 과업은 실제 운전 중에 하지 않아요.</p></div>
         <div class="evwarn">시작하면 이 기기의 SituWay 학습 기록이 지워지고 처음 실행 화면부터 시작해요.</div>` : ""}
       ${d.role === "expert" ? `<div class="evblk"><p class="small" style="margin:0">평가 순서: ① 앱을 직접 써 보며 화면 위 <b>문제 기록</b>으로 휴리스틱 문제 기록 → ② <b>평정·타당화</b>에서 교육적 사용성 평정과 과업 기준·문항 검토 → ③ 결과 내보내기</p><p class="xs muted" style="margin:6px 0 0">지금 앱 기록은 그대로 두고 시연 데이터로 둘러봐요.</p></div>` : ""}
       <div class="evfoot"><button class="btn" data-ev="close">닫기</button><button class="btn primary" data-ev="start" ${d.role && (d.role === "expert" || (d.prof && d.c1)) ? "" : "disabled"}>평가 시작</button></div>`; }
@@ -5399,7 +5399,7 @@ function evDoneHTML(){
     <p class="xs muted">자동 판정은 앱이 기록한 동작으로 성공 기준 충족 여부를 센 참고값이에요. 최종 판정은 관찰자가 해요.</p>
     ${evExportHTML()}<div class="evfoot col"><button class="btn ghost danger-soft" data-ev="quit">평가 모드 끝내기</button></div>`;
 }
-const evExportHTML = () => `<div class="evblk"><b class="small">결과 내보내기</b><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" data-ev="dl" data-f="json">${ic("next", 14)} 전체 기록(JSON)</button><button class="btn sm" data-ev="dl" data-f="csv">${ic("next", 14)} 요약표(CSV)</button><button class="btn sm" data-ev="copy">결과 복사</button></div><span class="xs muted">파일을 연구진 드라이브에 올려 주세요. 파일 받기가 안 되면 ‘결과 복사’ 후 메시지로 보내도 돼요.</span></div>`;
+const evExportHTML = () => `<div class="evblk"><b class="small">결과 내보내기</b><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" data-ev="dl" data-f="json">${ic("next", 14)} 전체 기록(JSON)</button><button class="btn sm" data-ev="dl" data-f="csv">${ic("next", 14)} 요약표(CSV)</button><button class="btn sm" data-ev="copy">결과 복사</button></div><span class="xs muted">결과 파일을 진행자에게 전달해 주세요. 파일 받기가 안 되면 ‘결과 복사’ 후 메시지로 보내도 돼요.</span></div>`;
 async function evDownload(f){
   const r = evResult(), name = `SituWay_eval_${r.role}_${r.pid || "anon"}`;
   const text = f === "json" ? JSON.stringify(r, null, 2) : evCSV(r);
@@ -5412,7 +5412,7 @@ async function evDownload(f){
 function evStart(d){
   EVS = {role:d.role, pid:d.pid || (d.role === "expert" ? "E" : "P") + String(Date.now()).slice(-4), startedAt:Date.now(), issues:[], log:[], rate:{pmlq:[], pnote:[], valid:{}, vnote:{}}};
   if (d.role === "learner") {
-    Object.assign(EVS, {profile:d.prof, consent:{join:d.c1, record:d.c2, audio:d.c3}, phase:"tasks", ti:0, si:0, survey:Object.fromEntries(EV_SURV.map(s => [s.k, s.items.map(() => null)]))});
+    Object.assign(EVS, {profile:d.prof, consent:{join:d.c1, interviewAudio:d.c3}, phase:"tasks", ti:0, si:0, survey:Object.fromEntries(EV_SURV.map(s => [s.k, s.items.map(() => null)]))});
     EVS.tasks = evTaskIds().map(id => ({id, log:[], help:0}));
     evSave(); closeSheet(); S = seed(); RCACHE.k = ""; save(); render(); startOnb(); evBar(); evOpen("task");
   } else { evSave(); closeSheet(); if (!S.onboarded) { S.profile.name = randNick(); S.profile.level = "B1"; S.onboarded = true; save(); } render(); evBar(); evClose(); toast("전문가 평가를 시작했어요. 문제를 발견하면 위쪽 ‘문제 기록’을 눌러 주세요.", 4200); }
