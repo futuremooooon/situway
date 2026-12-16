@@ -1504,9 +1504,9 @@ function seed(){
     travelPlans:{},
     done:{},
     exprs:[
-      {id:uid(), en:"Shall we get started?", ko:"시작할까요?", src:"상황 팩 · 회의", used:2, review:false},
+      {id:uid(), en:"Shall we get started?", ko:"시작할까요?", src:"상황 연습 · 회의", used:2, review:false},
       {id:uid(), en:"Could we push it back a little?", ko:"조금 미룰 수 있을까요?", src:"성찰 · 지난주 회의에서 아쉬운 한마디", used:0, review:true},
-      {id:uid(), en:"Could you walk us through the numbers?", ko:"수치를 하나씩 설명해 주시겠어요?", src:"상황 팩 · 회의", used:0, review:true}
+      {id:uid(), en:"Could you walk us through the numbers?", ko:"수치를 하나씩 설명해 주시겠어요?", src:"상황 연습 · 회의", used:0, review:true}
     ],
     resume:null,
     weekLog:{minutes:38, sessions:2},
@@ -2243,7 +2243,7 @@ function recommendations(){
       out.push({k:"email-followup-"+ev.id, type:"email", scen:"followup", title:"회의 후속 메일 보내기", why:`${ev.title} 직후 · 점심 뒤 빈 시간 15분`, min:10, ev});
     }
     if (ev.kind === "en-call") out.push({k:"call-res-"+ev.id, type:"call", scen:"reschedule", title:"거래처 일정 변경 전화 받기", why:`${dLabel(ev.start)} ${ev.title} · 예약된 연습 전화`, min:5, ev});
-    if (ev.kind === "trip") out.push({k:"pack-trip-"+ev.id, type:"pack", pack:"trip", title:"출장 첫 미팅 상황 팩", why:`${dLabel(ev.start)} ${ev.title}`, min:7, ev});
+    if (ev.kind === "trip") out.push({k:"pack-trip-"+ev.id, type:"pack", pack:"trip", title:"출장 첫 미팅 상황 연습", why:`${dLabel(ev.start)} ${ev.title}`, min:7, ev});
     const cty = (ev.kind === "trip" || ev.kind === "travel") && S.rules.tripContent && countryOf(ev.title);
     if (cty) out.push({k:"local-"+ev.id, type:"local", country:cty, title:`${COUNTRY[cty].name} 현지 표현과 팁`, why:`${dLabel(ev.start)} ${ev.title} · ${ev.kind === "trip" ? "출장지" : "여행지"} 기준`, min:5, ev});
     if (ev.kind === "travel") {
@@ -2863,7 +2863,7 @@ function openLvMap(tab){
       ${xr("pack", "오늘의 퀘스트", "퀘스트 3개를 모두 채우고 보상을 받으면", "+10")}
       ${xr("chat", "실제로 썼어요", "내 표현을 실제 업무에서 처음 써 봤다고 기록하면", "+5")}
       ${xr("cards", "아쉬운 한마디 기록", "일정이 끝난 뒤 아쉬웠던 한마디을 기록하면", "+5")}
-      ${xr("audio", "상황 팩 연습", "대화·카드·퀴즈를 끝까지 하면 +5 · 절반 넘게 하면 +2", "+5")}
+      ${xr("audio", "상황 연습", "대화·카드·퀴즈를 끝까지 하면 +5 · 절반 넘게 하면 +2", "+5")}
       ${xr("trip", "현지 표현", "여행 현지 표현을 처음 학습 완료하면", "+5")}
     </ul></div>`;
   if ($("#sb") && document.querySelector(".lvtabwrap")) { $("#sb").innerHTML = tabs + (tab === "xp" ? xpBody : lvBody); $("#sb").scrollTop = 0; }
@@ -3034,7 +3034,7 @@ function openCalEv(id){
   if (!e) return;
   const K = KIND[e.kind];
   sheet(esc(e.title), `<div class="card"><div class="row" style="gap:8px"><span class="chip ${K.chip}">${K.label}</span><span class="small muted">${e.allDay ? fmtDay(e.start) + " 종일" : fmtDay(e.start) + " " + fmtTime(e.start) + (e.end ? "–" + fmtTime(e.end) : "")}</span></div>
-    ${K.pack ? `<div class="row wrap" style="gap:6px;margin-top:12px"><button class="toggle" data-act="calEvTarget" data-id="${e.id}" aria-pressed="${!!e.target}">${e.target ? "학습 대상" : "학습 안 함"}</button>${e.target ? `<button class="btn sm" data-act="pack" data-ev="${e.id}">상황 팩</button><button class="btn sm ghost" data-act="goalFromEvent" data-id="${e.id}">목표로</button>` : ""}</div>` : `<p class="small muted" style="margin:12px 0 0">국내 업무 일정은 학습 추천에 쓰지 않고, 연습 전화 시간을 정할 때만 참고해요.</p>`}</div>`);
+    ${K.pack ? `<div class="row wrap" style="gap:6px;margin-top:12px"><button class="toggle" data-act="calEvTarget" data-id="${e.id}" aria-pressed="${!!e.target}">${e.target ? "학습 대상" : "학습 안 함"}</button>${e.target ? `<button class="btn sm" data-act="pack" data-ev="${e.id}">상황 연습</button><button class="btn sm ghost" data-act="goalFromEvent" data-id="${e.id}">목표로</button>` : ""}</div>` : `<p class="small muted" style="margin:12px 0 0">국내 업무 일정은 학습 추천에 쓰지 않고, 연습 전화 시간을 정할 때만 참고해요.</p>`}</div>`);
 }
 
 function vCalendar(){
@@ -3057,7 +3057,7 @@ function vCalendar(){
       <div class="title" style="font-weight:600">${esc(e.title)}</div>
       <div class="row wrap" style="gap:6px"><span class="chip ${KIND[e.kind].chip}">${KIND[e.kind].label}</span>
         ${KIND[e.kind].pack ? `<button class="toggle" data-act="toggleTarget" data-id="${e.id}" aria-pressed="${!!e.target}">${e.target ? "학습 대상" : "학습 안 함"}</button>` : ""}
-        ${e.target && KIND[e.kind].pack ? `<button class="btn sm" data-act="pack" data-ev="${e.id}">상황 팩</button>` : ""}
+        ${e.target && KIND[e.kind].pack ? `<button class="btn sm" data-act="pack" data-ev="${e.id}">상황 연습</button>` : ""}
         ${e.target ? `<button class="btn sm ghost" data-act="goalFromEvent" data-id="${e.id}">목표로</button>` : ""}
       </div>
       ${!e.confirmed && KIND[e.kind].pack ? `<div class="note">이 일정, ${e.kind === "travel" ? "여행 준비 과제를 받을까요?" : "영어로 진행하나요?"} <button class="btn sm" data-act="confirmKind" data-id="${e.id}" data-v="1">맞아요</button> <button class="btn sm ghost" data-act="confirmKind" data-id="${e.id}" data-v="0">아니에요</button></div>` : ""}
@@ -3142,7 +3142,7 @@ function evGroups(list, tone){
 }
 function taskCard(r){
   const done = S.done[r.k], ev = r.ev;
-  const cta = {email:"메일 쓰기", call:"전화 받기", chat:"역할극", cards:"카드", pack:"상황 팩", plan:"과제 받기", review:"회고하기", local:"보기"}[r.type];
+  const cta = {email:"메일 쓰기", call:"전화 받기", chat:"역할극", cards:"카드", pack:"상황 연습", plan:"과제 받기", review:"회고하기", local:"보기"}[r.type];
   const xpv = {email:15, call:15, chat:15, cards:5, pack:5, plan:0, review:5, local:5}[r.type] || 0;
   const th = {local:"trip", plan:"trip", pack:"pack"}[r.type] || thumbOf(r.type);
   const desc = TASK_DESC[r.scen] || {pack:"첫 인사, 자기소개, 일정 확인까지 출장 첫 미팅을 한 번에 익혀요.", local:"현지에서 바로 쓰는 표현과 알아 두면 좋은 문화 팁을 봐요.", plan:"여행 일정에 맞춰 할 일을 날짜별로 나눠 드려요."}[r.type] || r.why;
@@ -3150,7 +3150,7 @@ function taskCard(r){
   const evName = ev ? ev.title.replace(/^연차\s*·\s*/, "") : "";
   const sg = r.type === "local" && /싱가포르|singapore/i.test(r.title + (r.ev ? r.ev.title : ""));
   const img = sg ? TASKIMG.pack : TASKIMG[r.scen] || TASKIMG[r.type];
-  return `<div class="taskc ${done ? "done" : ""} ${img ? "has-img" : ""}">${img ? `<span class="taskc-img"><img src="${img}" alt="" loading="lazy"><span class="taskc-kind">${{email:"메일 작성", call:"통화 연습", chat:"대화 연습", pack:"상황 팩", local:"현지 표현", plan:"여행 준비"}[r.type] || "과제"}</span></span>` : thumb(th, null, 60)}
+  return `<div class="taskc ${done ? "done" : ""} ${img ? "has-img" : ""}">${img ? `<span class="taskc-img"><img src="${img}" alt="" loading="lazy"><span class="taskc-kind">${{email:"메일 작성", call:"통화 연습", chat:"대화하기", pack:"상황 연습", local:"현지 표현", plan:"여행 준비"}[r.type] || "과제"}</span></span>` : thumb(th, null, 60)}
     <div class="taskc-b">${evName ? `<span class="taskc-ev">${esc(evName)}</span>` : ""}<b class="taskc-t">${esc(r.title)}</b>${done ? `<span class="done-tag">${ic("check2", 14)} 학습 완료</span>` : ""}
       <span class="taskc-d">${esc(desc)}</span>
       ${(() => { const x = sg ? ["Can I get a kopi, less sweet?", "코피(싱가포르식 커피) 덜 달게 주세요."] : TASK_EX[r.scen] || TASK_EX[r.type]; return x ? `<span class="taskc-ex"><button class="taskc-say" data-act="say" data-text="${esc(x[0])}" aria-label="예시 듣기">${ic("spk", 16)}</button><span><em>예시</em> ${esc(x[0])}<small>${esc(x[1])}</small></span></span>` : ""; })()}
@@ -3349,7 +3349,7 @@ function openPack(evId){
     <div class="steps">${["준비","인출","실전","성찰"].map((s, i) => `<div class="${i < ph ? "done" : i === ph ? "on" : ""}">${s}</div>`).join("")}</div>
     <p class="small muted">준비(D-1 이동 중 듣기) → 인출(당일 카드·퀴즈) → 실전(실제 ${pk.area}) → 성찰(퇴근길 아쉬운 한마디 기록)</p>
     <div class="card"><div class="row between"><h3>핵심 표현</h3><button class="btn sm" data-act="sayAll" data-pack="${KIND[ev.kind].pack}">${ic("spk", 20)} 모두 듣기</button></div>
-    <div class="list">${pk.exprs.map(x => `<div class="expr"><div class="t" style="flex:1;min-width:0"><div class="en">${esc(x.en)}</div><div class="small muted">${esc(x.ko)}</div></div><button class="play catplay ex-say" data-act="say" data-text="${esc(x.en)}" aria-label="듣기">${ic("spk", 20)}</button><button class="btn sm ghost" data-act="saveExpr" data-en="${esc(x.en)}" data-ko="${esc(x.ko)}" data-src="상황 팩 · ${esc(pk.area)}">저장</button></div>`).join("")}</div></div>
+    <div class="list">${pk.exprs.map(x => `<div class="expr"><div class="t" style="flex:1;min-width:0"><div class="en">${esc(x.en)}</div><div class="small muted">${esc(x.ko)}</div></div><button class="play catplay ex-say" data-act="say" data-text="${esc(x.en)}" aria-label="듣기">${ic("spk", 20)}</button><button class="btn sm ghost" data-act="saveExpr" data-en="${esc(x.en)}" data-ko="${esc(x.ko)}" data-src="상황 연습 · ${esc(pk.area)}">저장</button></div>`).join("")}</div></div>
     <div class="card"><h3>요약 카드 (일정 5분 전)</h3><p class="small">${pk.exprs.slice(0, 3).map(x => esc(x.en)).join("<br>")}</p></div>
   `, `<button class="btn" data-act="practice" data-f="podcast" data-ev="${ev.id}">${ic("spk", 20)} 듣기</button><button class="btn" data-act="practice" data-f="cards" data-ev="${ev.id}">${ic("card", 20)} 카드</button><button class="btn brand" data-act="practice" data-f="quiz" data-ev="${ev.id}">${ic("quiz", 20)} 퀴즈</button>`);
 }
@@ -4801,7 +4801,7 @@ const A = {
     { const f = S.commute.fromId, t = S.commute.toId, m = isAm(); const pair = m ? {from:f, to:t} : {from:t, to:f}; S.recentRoutes = [pair, ...(S.recentRoutes || []).filter(x => !(x.from === pair.from && x.to === pair.to))].slice(0, 3); save(); } const ev = focusEvent(); const pos = S.commute.mode === "car" ? "car" : S.commute.posture; startPlayer(r.segs.map((s, i) => { const fm = fmtFor(s, pos, i); return {...s, forceF:fm.f, forceName:fm.name}; }), ev && ev.id, (isAm() ? "출근길" : "퇴근길") + " 학습"); },
   resume: () => { const R = S.resume; startPlayer(R.segs, R.ev, R.label.split(" · ")[0]); P.i = Math.min(R.i, R.segs.length - 1); renderPlayer(); },
   pack: t => openPack(t.dataset.ev),
-  practice: t => { const f = t.dataset.f; const names = {podcast:"대화 듣기", cards:"표현 카드", quiz:"듣기 퀴즈"}; startPlayer([{type:"practice", label:"집중 연습", min:5, forceF:f, forceName:names[f], why:"원하는 방식으로 연습"}], t.dataset.ev, "상황 팩 연습"); },
+  practice: t => { const f = t.dataset.f; const names = {podcast:"대화 듣기", cards:"표현 카드", quiz:"듣기 퀴즈"}; startPlayer([{type:"practice", label:"집중 연습", min:5, forceF:f, forceName:names[f], why:"원하는 방식으로 연습"}], t.dataset.ev, "상황 연습"); },
   pPlay: () => { if (P.playing) { P.playing = false; P.listen = false; stopSpeak(); renderPlayer(); } else { P.listen = true; playLines(); } },
   pNext: () => { stopSpeak(); P.playing = false; const f = curFmt(); const n = playerLines(f).length; P.line = Math.min(n - 1, P.line + 1); renderPlayer(); },
   pPrev: () => { stopSpeak(); P.playing = false; P.line = Math.max(0, P.line - 1); renderPlayer(); },
