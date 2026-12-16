@@ -1849,7 +1849,7 @@ async function gptInit(){
 }
 const FREE_DONE = "이번 무료 체험으로 나눌 수 있는 AI 대화를 모두 사용했어요. 지금부터는 준비된 대화로 이어가요.";
 async function gptCall(messages, opt = {}){
-  if (!GPTON) return null;
+  if (!GPTON || evNoLogin()) return null;
   if (S.gptUse && S.gptUse.used >= S.gptUse.limit) return null;
   let token; try { token = await gisToken(); } catch(e){ toast("Google 계정으로 로그인하면 AI와 대화할 수 있어요."); return null; }
   try {
@@ -1868,7 +1868,7 @@ function learnerCtx(){
   const L = lvNow(), ev = focusEvent(), recent = (S.exprs || []).slice(-6).map(x => x.en).filter(Boolean);
   return `\n[학습자 맥락]\n- 이름: ${S.profile.name}\n- 직무: ${S.profile.job || "회사원"}\n- 영어 수준: ${L.name}(${L.code}) · 이 수준에 맞는 어휘와 문장 길이로 말해\n${ev ? `- 가장 가까운 영어 일정: ${relDay(ev.start)} ${ev.allDay ? "" : fmtTime(ev.start)} ${ev.title}\n` : ""}${recent.length ? `- 최근 배운 표현: ${recent.join(" / ")} · 자연스러우면 대화에 섞어 써\n` : ""}`;
 }
-function aiPill(){ const p = $("#aiPill"); if (!p) return; const on = !!SAMPLE || GPTON; p.textContent = on ? "AI 연결됨" : "시연 모드"; p.classList.toggle("on", on); p.title = SAMPLE ? "Claude가 피드백과 대화를 만들어요" : "AI 없이 규칙 기반으로 동작해요"; }
+function aiPill(){ const p = $("#aiPill"); if (!p) return; const on = !!SAMPLE || (GPTON && !evNoLogin()); p.textContent = on ? "AI 연결됨" : "시연 모드"; p.classList.toggle("on", on); p.title = SAMPLE ? "Claude가 피드백과 대화를 만들어요" : "AI 없이 규칙 기반으로 동작해요"; }
 /* browser dictation (Chrome/Android/Safari): same shape as the Claude capability: start/stop + onFinal/onPartial/onState */
 function browserDict(){
   const SRC = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SRC) return null;
@@ -3977,7 +3977,7 @@ function convoPrompt(c){
 }
 async function openConvo(scen){
   const c = CONVOS[scen];
-  if (!SAMPLE && GPTON && !(GIS_TOKEN && Date.now() < GIS_EXP)) { try { await gisToken(); } catch(e){} }
+  if (!SAMPLE && GPTON && !evNoLogin() && !(GIS_TOKEN && Date.now() < GIS_EXP)) { try { await gisToken(); } catch(e){} }
   CV = {scen, c, msgs:[], si:0, ended:false, start:Date.now(), busy:true};
   renderConvo();
   const first = await askText([{role:"user", content:convoPrompt(c)}], () => c.script[0]);
@@ -4418,8 +4418,10 @@ function ingestEvents(evs, src){
 let GIS_TOKEN = null, GIS_EXP = 0;
 try { const g = JSON.parse(localStorage.getItem("situway-gtok") || "null"); if (g && g.exp > Date.now()) { GIS_TOKEN = g.t; GIS_EXP = g.exp; } } catch(e){}
 const loadScript = src => new Promise((res, rej) => { const x = document.createElement("script"); x.src = src; x.async = true; x.onload = res; x.onerror = () => rej({code:"error"}); document.head.appendChild(x); });
+const evNoLogin = () => typeof EVS !== "undefined" && EVS && EVS.role === "learner";
 async function gisToken(){
   if (GIS_TOKEN && Date.now() < GIS_EXP) return GIS_TOKEN;
+  if (evNoLogin()) throw {code:"eval"};
   if (!(window.google && google.accounts && google.accounts.oauth2)) await loadScript("https://accounts.google.com/gsi/client");
   return new Promise((res, rej) => {
     /* remember which Google account was used, so later renewals skip the account chooser (login_hint) */
@@ -4446,7 +4448,7 @@ async function gisSync(quiet){
     const evs = parseEvents(res.items || []);
     ingestEvents(evs, "google"); GC.state = "gis-ready"; GC.msg = ""; S.gcalAuto = true; save();
     if (!quiet) toast(evs.length ? `Google 캘린더와 연동했어요. 앞으로 30일 일정 ${evs.length}개` : "연동했어요. 앞으로 30일 동안 일정이 없어요.");
-  } catch(e){ GC.msg = e && e.code === "tool_error" ? String(e.message || "").slice(0, 160) : ""; if (!quiet) toast(e && e.code === "cancelled" ? "로그인 창을 닫았어요." : "Google 캘린더에서 일정을 가져오지 못했어요."); }
+  } catch(e){ GC.msg = e && e.code === "tool_error" ? String(e.message || "").slice(0, 160) : ""; if (!quiet) toast(e && e.code === "eval" ? "평가 중에는 캘린더 연결을 건너뛰어요. 시연 일정으로 진행해요." : e && e.code === "cancelled" ? "로그인 창을 닫았어요." : "Google 캘린더에서 일정을 가져오지 못했어요."); }
   GC.busy = false; rerenderGc();
 }
 /* .ics import (works everywhere, no account needed) */
@@ -5512,7 +5514,7 @@ function evPanelHTML(){
       <div class="evroles"><button data-ev="role" data-v="learner" aria-pressed="${d.role === "learner"}"><b>학습자(일반 사용자)</b><span>과업을 하나씩 해 보고 설문에 답해요 · 약 30분</span></button><button data-ev="role" data-v="expert" aria-pressed="${d.role === "expert"}"><b>전문가</b><span>앱을 둘러보며 문제를 기록하고 평정해요 · 약 60분</span></button></div>
       ${d.role ? `<label class="evlab">참여자 ID<input class="input" id="evPid" value="${esc(d.pid)}" placeholder="자유롭게 입력 (예: 별명, 이니셜)" maxlength="30" autocomplete="off"><span class="xs muted">결과 파일 이름에 쓰여요. 비워 두면 자동으로 만들어져요.</span></label>` : ""}
       ${d.role === "learner" ? `<div class="evblk"><b class="small">기본 정보</b><span class="xs muted">결과를 출퇴근 수단별로 나누어 보기 위해 물어요.</span>${EV_BG.map(([key, q, opts]) => `<div class="evbg"><span class="evq">${q}</span><div class="evchips">${opts.map(o => `<button data-ev="bg" data-k="${key}" data-v="${esc(o)}" aria-pressed="${(d.bg || {})[key] === o}">${esc(o)}</button>`).join("")}</div></div>`).join("")}</div>
-        <div class="evblk"><b class="small">참여 동의</b>${[["c1", "평가 내용을 읽었고, 앱 사용 기록(누른 버튼·시간·화면)과 설문 응답 수집에 동의합니다. (필수)"], ["c3", "사후 인터뷰 녹음에 동의합니다. (선택)"]].map(([key, t]) => `<button class="evchk" data-ev="chk" data-v="${key}" aria-pressed="${d[key]}"><span>${t}</span></button>`).join("")}
+        <div class="evblk"><b class="small">참여 동의</b>${[["c1", "평가 내용을 읽었고, 앱 사용 기록(누른 버튼·시간·화면)과 설문 응답 수집에 동의합니다. (필수)"]].map(([key, t]) => `<button class="evchk" data-ev="chk" data-v="${key}" aria-pressed="${d[key]}"><span>${t}</span></button>`).join("")}
         <p class="xs muted">화면 녹화는 하지 않아요. 이름·연락처·실제 위치·실제 캘린더도 수집하지 않아요. 앱 이름은 별명을 써도 돼요. 운전 과업은 실제 운전 중에 하지 않아요.</p></div>
         <div class="evwarn">시작하면 이 기기의 SituWay 학습 기록이 지워지고 처음 실행 화면부터 시작해요.</div>` : ""}
       ${d.role === "expert" ? `<div class="evblk"><p class="small" style="margin:0">평가 순서: ① 앱을 직접 써 보며 화면 위 <b>문제 기록</b>으로 휴리스틱 문제 기록 → ② <b>평정·타당화</b>에서 설계 원리 8개와 교육적 의미 평정, 성공·실패 기준 타당도 검토 → ③ 결과 내보내기</p><p class="xs muted" style="margin:6px 0 0">지금 앱 기록은 그대로 두고 시연 데이터로 둘러봐요.</p></div>` : ""}
@@ -5522,7 +5524,8 @@ function evPanelHTML(){
       <div class="evscen">${esc(T.scen)}</div>
       ${run ? `<p class="small muted">진행 ${evMMSS(evElapsed(c))} · 이 안내를 보는 동안은 시간이 멈춰요</p>
         <div class="evauto">${ic("check2", 16)} 과업을 마치면 앱이 자동으로 알아채고 다음으로 넘어가요.</div>
-        <div class="evfoot"><button class="btn" data-ev="close">과업 계속하기</button><button class="btn primary" data-ev="tDone">과업 완료</button></div>`
+        <div class="evfoot"><button class="btn" data-ev="close">과업 계속하기</button><button class="btn primary" data-ev="tDone">과업 완료</button></div>
+        <button class="btn ghost block" data-ev="tGive">잘 모르겠어요, 다음 과업으로</button>`
       : `<p class="small muted">읽고 나서 시작을 누르면 시간이 재지고 앱으로 돌아가요. 막히면 위쪽 바를 눌러 이 안내를 다시 볼 수 있어요.</p>
         <div class="evfoot col"><button class="btn primary" data-ev="tStart">과업 시작</button>${T.opt ? `<button class="btn ghost" data-ev="tSkip">시간이 없어 건너뛸게요</button>` : ""}</div>`}`; }
   if (k === "seq") { const c = evCur();
@@ -5598,10 +5601,10 @@ function evDoneHTML(){
   return `<h2 class="evp-h">참여해 주셔서 감사합니다</h2><p class="small muted">이제 면담자와 5~7분 정도 짧은 인터뷰를 진행해요.</p>
     <div class="evsum"><div><b>${r.tasks.filter(t => t.status === "done").length}/${r.tasks.length}</b><span>완료한 과업</span></div><div><b>${r.scores.sus ?? "-"}</b><span>SUS</span></div><div><b>${evAvg(r.tasks.map(t => t.seq)) ?? "-"}</b><span>평균 SEQ</span></div></div>
     <table class="evtbl"><tr><th>과업</th><th>시간</th><th>자동 판정</th><th>SEQ</th><th>ASQ</th></tr>${r.tasks.map(t => `<tr><td>${t.id}</td><td>${t.seconds != null ? evMMSS(t.seconds) : "-"}${t.overLimit ? " ⚠" : ""}</td><td>${t.status === "gaveup" ? "그만함" : t.status === "skipped" ? "건너뜀" : t.status === "stopped" ? "중단" : t.status === "not_started" ? "안 함" : t.autoCheck || "-"}</td><td>${t.seq ?? "-"}</td><td>${t.asqMean ?? "-"}</td></tr>`).join("")}</table>
-    <p class="xs muted">자동 판정은 앱이 기록한 동작으로 성공 기준 충족 여부를 센 참고값이에요. 최종 판정은 관찰자가 해요.</p>
+    <p class="xs muted">자동 판정은 앱이 기록한 동작으로 성공 기준 충족 여부를 센 참고값이에요. 최종 판정은 연구진이 해요.</p>
     ${evExportHTML()}<div class="evfoot col"><button class="btn ghost danger-soft" data-ev="quit">평가 모드 끝내기</button></div>`;
 }
-const evExportHTML = () => `<div class="evblk"><b class="small">결과 내보내기</b>${evUpHTML()}<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" data-ev="dl" data-f="json">${ic("next", 14)} 전체 기록(JSON)</button><button class="btn sm" data-ev="dl" data-f="csv">${ic("next", 14)} 요약표(CSV)</button><button class="btn sm" data-ev="copy">결과 복사</button></div><span class="xs muted">결과 파일을 진행자에게 전달해 주세요. 파일 받기가 안 되면 ‘결과 복사’ 후 메시지로 보내도 돼요.</span></div>`;
+const evExportHTML = () => `<div class="evblk"><b class="small">결과 내보내기</b>${evUpHTML()}<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" data-ev="dl" data-f="json">${ic("next", 14)} 전체 기록(JSON)</button><button class="btn sm" data-ev="dl" data-f="csv">${ic("next", 14)} 요약표(CSV)</button><button class="btn sm" data-ev="copy">결과 복사</button></div><span class="xs muted">기록은 자동으로 저장돼요. ‘저장 실패’가 보일 때만 파일을 받아 모집 안내에 적힌 연락처로 보내 주세요.</span></div>`;
 async function evDownload(f){
   const r = evResult(), name = `SituWay_eval_${r.role}_${String(r.pid || "anon").replace(/[\\/:*?"<>|\s]+/g, "_")}`;
   const text = f === "json" ? JSON.stringify(r, null, 2) : evCSV(r);
@@ -5636,7 +5639,7 @@ const EV_ACT = {
   start: () => { const i = $("#evPid"); if (i) EVP.d.pid = i.value.trim(); evStart(EVP.d); },
   task: () => evOpen("task"), seq: () => evOpen("seq"), survey: () => evOpen("survey"), done: () => { if (EVS.role === "expert") EVS.endedAt = Date.now(), evSave(); evOpen("done"); },
   tStart: () => { const c = evCur(); c.start = Date.now(); c.log = []; evSave(); evBar(); evClose(); if (c.id === "T2-A" || c.id === "T2-B") render(); },
-  tHelp: () => { const c = evCur(); c.help = (c.help || 0) + 1; c.log.push({a:"(도움 요청)", at:Date.now(), scr:evScreen()}); evSave(); evClose(); toast("진행자에게 도움을 요청했어요. 진행자가 도와드릴게요."); },
+  tHelp: () => { const c = evCur(); c.help = (c.help || 0) + 1; c.log.push({a:"(도움 요청)", at:Date.now(), scr:evScreen()}); evSave(); evClose(); toast("도움 요청을 기록했어요."); },
   tDone: () => { const c = evCur(); evPause(false); c.end = Date.now(); c.sigEnd = evSignals(c); c.status = "done"; evSave(); evBar(); evOpen("seq"); render(); },
   tGive: () => { const c = evCur(); evPause(false); c.end = Date.now(); c.sigEnd = evSignals(c); c.status = "gaveup"; evSave(); evBar(); evOpen("seq"); render(); },
   tSkip: () => { const c = evCur(); c.status = "skipped"; evSave(); evNextTask(); },
