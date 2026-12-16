@@ -100,8 +100,7 @@ body:not(.eval-on) #evalPanel{top:0}
 .evblk{display:flex;flex-direction:column;gap:8px;background:var(--surface);border-radius:16px;padding:14px}
 .evchk{display:flex;align-items:flex-start;gap:8px;text-align:left;border:0;background:none;font:inherit;font-size:14px;color:var(--ink);padding:4px 0;cursor:pointer}
 .evchk::before{content:"";flex:none;width:20px;height:20px;border-radius:6px;border:1.5px solid var(--line);margin-top:1px}
-.evchk[aria-pressed="true"]::before{background:var(--brand);border-color:var(--brand)}
-.evchk svg{position:absolute;margin:3px 0 0 2px;color:#fff}
+.evchk[aria-pressed="true"]::before{border-color:var(--brand);background:var(--brand) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/16px no-repeat}
 .evwarn{font-size:13px;color:#B45309;background:rgba(255,184,0,.14);border-radius:10px;padding:10px 12px}
 .evlab{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700}
 .evlab .input{font-weight:400}
@@ -5255,7 +5254,7 @@ const EV_SURV = [
   {k:"tam", t:"유용성과 사용 용이성", d:"1 = 전혀 그렇지 않다 · 7 = 매우 그렇다", n:7, items:EV_TAM},
   {k:"pmlq", t:"학습 경험", d:"1 = 전혀 그렇지 않다 · 5 = 매우 그렇다 · 해당 없음 = 오늘 써 본 기능으로는 판단하기 어려움", n:5, na:true, items:EV_PMLQ.map(x => x[1])}
 ];
-const evTaskIds = () => EVS ? ["T1", EV_PROF[EVS.profile].t2, "T3", "T4", "T5", "T6", "T7"] : [];
+const evTaskIds = () => EVS ? ["T1", "T2-A", "T2-C", "T3", "T4", "T5", "T6", "T7"] : [];
 const evCur = () => EVS && EVS.role === "learner" && EVS.phase === "tasks" ? EVS.tasks[EVS.ti] : null;
 const evMMSS = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const evScreen = () => (document.querySelector("#layer .sheet") ? (CURSHEET || "시트").replace(/<[^>]+>/g, "").trim() : ({calendar:"일정", today:"홈", tasks:"학습", exprs:"My"})[S.tab] || S.tab);
@@ -5328,12 +5327,11 @@ function evPanelHTML(){
     return `<h2 class="evp-h">사용성 평가 참여</h2><p class="small muted">평가자 계정으로 들어가 앱을 쓰면서 바로 평가해요. 앱을 누른 순서와 시간이 함께 기록돼요.</p>
       <div class="evroles"><button data-ev="role" data-v="learner" aria-pressed="${d.role === "learner"}"><b>학습자(일반 사용자)</b><span>과업을 하나씩 해 보고 설문에 답해요 · 약 30분</span></button><button data-ev="role" data-v="expert" aria-pressed="${d.role === "expert"}"><b>전문가</b><span>앱을 둘러보며 문제를 기록하고 평정해요 · 약 60분</span></button></div>
       ${d.role ? `<label class="evlab">참여자 ID<input class="input" id="evPid" value="${esc(d.pid)}" placeholder="${d.role === "expert" ? "예: E01" : "예: P01"}" autocomplete="off"></label>` : ""}
-      ${d.role === "learner" ? `<div class="evblk"><b class="small">나와 가장 가까운 사용자 프로필</b>${Object.entries(EV_PROF).map(([key, v]) => `<button class="evprof" data-ev="prof" data-v="${key}" aria-pressed="${d.prof === key}"><b>${v.t}</b><span>${v.d}</span></button>`).join("")}</div>
-        <div class="evblk"><b class="small">참여 동의</b>${[["c1", "평가 내용을 읽었고, 앱 사용 기록(누른 버튼·시간·화면)과 설문 응답 수집에 동의합니다. (필수)"], ["c3", "사후 인터뷰 녹음에 동의합니다. (선택)"]].map(([key, t]) => `<button class="evchk" data-ev="chk" data-v="${key}" aria-pressed="${d[key]}"><span>${t}</span></button>`).join("")}
+      ${d.role === "learner" ? `<div class="evblk"><b class="small">참여 동의</b>${[["c1", "평가 내용을 읽었고, 앱 사용 기록(누른 버튼·시간·화면)과 설문 응답 수집에 동의합니다. (필수)"], ["c3", "사후 인터뷰 녹음에 동의합니다. (선택)"]].map(([key, t]) => `<button class="evchk" data-ev="chk" data-v="${key}" aria-pressed="${d[key]}"><span>${t}</span></button>`).join("")}
         <p class="xs muted">화면 녹화는 하지 않아요. 이름·연락처·실제 위치·실제 캘린더도 수집하지 않아요. 앱 이름은 별명을 써도 돼요. 운전 과업은 실제 운전 중에 하지 않아요.</p></div>
         <div class="evwarn">시작하면 이 기기의 SituWay 학습 기록이 지워지고 처음 실행 화면부터 시작해요.</div>` : ""}
       ${d.role === "expert" ? `<div class="evblk"><p class="small" style="margin:0">평가 순서: ① 앱을 직접 써 보며 화면 위 <b>문제 기록</b>으로 휴리스틱 문제 기록 → ② <b>평정·타당화</b>에서 교육적 사용성 평정과 과업 기준·문항 검토 → ③ 결과 내보내기</p><p class="xs muted" style="margin:6px 0 0">지금 앱 기록은 그대로 두고 시연 데이터로 둘러봐요.</p></div>` : ""}
-      <div class="evfoot"><button class="btn" data-ev="close">닫기</button><button class="btn primary" data-ev="start" ${d.role && (d.role === "expert" || (d.prof && d.c1)) ? "" : "disabled"}>평가 시작</button></div>`; }
+      <div class="evfoot"><button class="btn" data-ev="close">닫기</button><button class="btn primary" data-ev="start" ${d.role && (d.role === "expert" || d.c1) ? "" : "disabled"}>평가 시작</button></div>`; }
   if (k === "task") { const c = evCur(), T = EV_TASKS[c.id], run = c.start && !c.end, i = EVS.ti + 1, N = EVS.tasks.length;
     return `<p class="evp-step">과업 ${i} / ${N}${T.opt ? " · 선택" : ""}</p><h2 class="evp-h">${c.id} ${esc(T.name)}</h2>
       <div class="evscen">${esc(T.scen)}</div>
@@ -5379,7 +5377,7 @@ function evResult(){
   if (EVS.role === "expert") return {...base, heuristics:EVS.issues.map(x => ({principle:`H${x.h + 1} ${EV_H[x.h]}`, severity:x.sev, screen:x.scr, problem:x.desc, fix:x.fix, at:new Date(x.at).toISOString()})),
     pmlq:EV_PMLQ.map((x, i) => ({dimension:x[0], rating:EVS.rate.pmlq[i] ?? null, note:EVS.rate.pnote[i] || ""})), validation:EVS.rate.valid, validationNotes:EVS.rate.vnote, overall:{design:EVS.rate.sum1 || "", priority:EVS.rate.sum2 || ""}, clickLog:EVS.log || []};
   const sv = EVS.survey, ueq = sv.ueq.map(v => v == null ? null : v - 4);
-  return {...base, profile:EVS.profile, consent:EVS.consent,
+  return {...base, consent:EVS.consent,
     tasks:EVS.tasks.map(c => { const m = c.start ? evMetrics(c) : null; return {id:c.id, name:EV_TASKS[c.id].name, status:c.status || "not_started", seconds:m && m.dur, overLimit:m && m.over, help:c.help || 0, backs:m && m.backs, clicks:m && m.clicks, firstTap:m && m.first, longestScreen:m && m.longest, autoCheck:m && m.auto, signals:c.start ? evSignals(c).map(([t, ok]) => ({t, ok})) : [], seq:c.seq ?? null, note:c.note || "", log:c.log}; }),
     scores:{sus:evSUS(sv.sus), ueqPragmatic:ueq.slice(0, 4).every(v => v != null) ? Math.round((ueq.slice(0, 4).reduce((s, v) => s + v, 0) / 4) * 100) / 100 : null, ueqHedonic:ueq.slice(4).every(v => v != null) ? Math.round((ueq.slice(4).reduce((s, v) => s + v, 0) / 4) * 100) / 100 : null, tamPU:evAvg(sv.tam.slice(0, 4)), tamPEOU:evAvg(sv.tam.slice(4)), pmlq:EV_PMLQ.map((x, i) => ({dimension:x[0], v:sv.pmlq[i] === 0 ? "해당 없음" : sv.pmlq[i]}))},
     raw:sv};
@@ -5412,7 +5410,7 @@ async function evDownload(f){
 function evStart(d){
   EVS = {role:d.role, pid:d.pid || (d.role === "expert" ? "E" : "P") + String(Date.now()).slice(-4), startedAt:Date.now(), issues:[], log:[], rate:{pmlq:[], pnote:[], valid:{}, vnote:{}}};
   if (d.role === "learner") {
-    Object.assign(EVS, {profile:d.prof, consent:{join:d.c1, interviewAudio:d.c3}, phase:"tasks", ti:0, si:0, survey:Object.fromEntries(EV_SURV.map(s => [s.k, s.items.map(() => null)]))});
+    Object.assign(EVS, {consent:{join:d.c1, interviewAudio:d.c3}, phase:"tasks", ti:0, si:0, survey:Object.fromEntries(EV_SURV.map(s => [s.k, s.items.map(() => null)]))});
     EVS.tasks = evTaskIds().map(id => ({id, log:[], help:0}));
     evSave(); closeSheet(); S = seed(); RCACHE.k = ""; save(); render(); startOnb(); evBar(); evOpen("task");
   } else { evSave(); closeSheet(); if (!S.onboarded) { S.profile.name = randNick(); S.profile.level = "B1"; S.onboarded = true; save(); } render(); evBar(); evClose(); toast("전문가 평가를 시작했어요. 문제를 발견하면 위쪽 ‘문제 기록’을 눌러 주세요.", 4200); }
