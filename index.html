@@ -1210,7 +1210,7 @@ const PACKS = {
       {en:"I'll follow up by email tomorrow.", ko:"내일 이메일로 후속 내용을 보낼게요."}
     ],
     dialogue: [
-      {who:"Reception", v:"glassy", en:"Good morning. How can I help you?", ko:"안녕하세요. 무엇을 도와드릴까요?"},
+      {who:"Reception", v:"buttery", en:"Good morning. How can I help you?", ko:"안녕하세요. 무엇을 도와드릴까요?"},
       {who:"Sujin", v:"rounded", en:"Hi, I'm here for a ten o'clock meeting with Ms. Lim.", ko:"안녕하세요, 임 님과 10시 미팅이 있어서 왔어요."},
       {who:"Ms. Lim", v:"airy", en:"Hi! It's nice to finally meet you in person.", ko:"안녕하세요! 드디어 직접 뵙네요."},
       {who:"Sujin", v:"rounded", en:"You too. Thank you for having us today.", ko:"저도요. 오늘 초대해 주셔서 감사해요."}
@@ -1231,9 +1231,9 @@ const PACKS = {
       {en:"I'll have this one, please.", ko:"이걸로 할게요."}
     ],
     dialogue: [
-      {who:"Front desk", v:"glassy", en:"Good evening. Do you have a reservation?", ko:"안녕하세요. 예약하셨나요?"},
+      {who:"Front desk", v:"buttery", en:"Good evening. Do you have a reservation?", ko:"안녕하세요. 예약하셨나요?"},
       {who:"Sujin", v:"rounded", en:"Yes, I have a reservation under Lee for three nights.", ko:"네, 이(Lee) 이름으로 3박 예약했어요."},
-      {who:"Front desk", v:"glassy", en:"Here's your key. Breakfast is from seven to ten.", ko:"열쇠 여기 있어요. 조식은 7시부터 10시까지예요."},
+      {who:"Front desk", v:"buttery", en:"Here's your key. Breakfast is from seven to ten.", ko:"열쇠 여기 있어요. 조식은 7시부터 10시까지예요."},
       {who:"Sujin", v:"rounded", en:"Thank you. Could I get a late check-out on Sunday?", ko:"감사해요. 일요일에 늦게 체크아웃할 수 있을까요?"}
     ],
     quiz: [
@@ -1599,17 +1599,22 @@ function voiceScore(v, lang){
 }
 function bestVoice(lang, filter){ if (!_voices.length) loadVoices(); let best = null, bs = -1; for (const v of _voices) { if (filter && !filter(v)) continue; const sc = voiceScore(v, lang); if (sc > bs) { bs = sc; best = v; } } return bs >= 0 ? best : null; }
 function pickVoice(lang){ return bestVoice(lang) || null; }
-function stopSpeak(){ speakToken++; try { TTS && TTS.stop(); } catch(e){} try { if (window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel(); } catch(e){} }
+let LAST_CANCEL = 0;
+function stopSpeak(){ speakToken++; LAST_CANCEL = Date.now(); try { TTS && TTS.stop(); } catch(e){} try { if (window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel(); } catch(e){} }
 /* browser speech with the usual Chrome/Safari pitfalls handled: paused engine, lost onend, GC'd utterance */
 /* voices load late in Chrome: without waiting, an English line falls to the system default (a Korean voice on Korean devices) and comes out as Konglish */
 function voicesReady(){ if (!("speechSynthesis" in window)) return Promise.resolve(); loadVoices(); if (_voices.length) return Promise.resolve();
   return new Promise(r => { const t = setTimeout(() => { loadVoices(); r(); }, 1500); try { speechSynthesis.addEventListener("voiceschanged", function h(){ speechSynthesis.removeEventListener("voiceschanged", h); clearTimeout(t); loadVoices(); r(); }); } catch(e){ clearTimeout(t); r(); } }); }
 if ("speechSynthesis" in window) { try { loadVoices(); speechSynthesis.addEventListener("voiceschanged", loadVoices); } catch(e){} }
+/* phones only allow speech after a tap: speak a silent line on the first touch so later lines (video, alerts) can play */
+(() => { if (!("speechSynthesis" in window)) return; const un = () => { document.removeEventListener("pointerdown", un, true); document.removeEventListener("touchend", un, true); try { loadVoices(); const u = new SpeechSynthesisUtterance(" "); u.volume = 0; u.lang = "en-US"; speechSynthesis.speak(u); speechSynthesis.resume(); } catch(e){} };
+  document.addEventListener("pointerdown", un, true); document.addEventListener("touchend", un, true); })();
 function browserSay(text, lang, rate, male){
   if (!_voices.length && "speechSynthesis" in window) { const tok = speakToken; return voicesReady().then(() => tok === speakToken ? browserSay2(text, lang, rate, male) : null); }
   return browserSay2(text, lang, rate, male);
 }
 function browserSay2(text, lang, rate, male){
+  const tok0 = speakToken;
   return new Promise(res => {
     if (!("speechSynthesis" in window) || !text) { setTimeout(res, Math.min(4000, 400 + (text||"").length * 55)); return; }
     let done = false; const fin = () => { if (done) return; done = true; clearTimeout(wd); clearInterval(ka); res(); };
@@ -1624,18 +1629,26 @@ function browserSay2(text, lang, rate, male){
       else if (/^en/i.test(lang) && _voices.length) { if (!browserSay2.warned) { browserSay2.warned = 1; toast("이 기기에 영어 음성이 없어 소리를 낼 수 없어요. 기기 설정에서 영어 음성을 받아 주세요."); } fin(); return; }
       if (male && !g) u.pitch = .9;
       u.onend = fin; u.onerror = fin;
-      speechSynthesis.speak(u);
+      /* Android Chrome drops an utterance queued right after cancel() */
+      const gap = 160 - (Date.now() - LAST_CANCEL);
+      if (gap > 0) setTimeout(() => { if (tok0 !== speakToken) { fin(); return; } try { speechSynthesis.speak(u); } catch(e){ fin(); } }, gap); else speechSynthesis.speak(u);
       ka = setInterval(() => { try { if (speechSynthesis.paused) speechSynthesis.resume(); } catch(e){} }, 1000);
     } catch(e){ fin(); }
   });
 }
-/* Claude voices: buttery and glassy read as male, rounded and airy as female */
-const isMaleV = v => v ? (v === "buttery" || v === "glassy") : null;
+/* Claude voices: only buttery reads as male; rounded, airy and glassy read as female */
+const isMaleV = v => v ? v === "buttery" : null;
+/* one engine per session: mixing Claude voices with device voices made the same character change voice mid-scene */
+let TTS_FAILS = 0;
 function speakOne(text, voice, rate){
-  if (TTS) return Promise.race([
-      TTS.speak(text, {voice: voice || "buttery", language:"en", rate: rate || 1}).then(() => true, () => false),
-      new Promise(r => setTimeout(() => r(true), 2500 + text.length * 120))
-    ]).then(ok => ok ? null : browserSay(text, "en-US", .95 * (rate || 1), isMaleV(voice)));
+  if (TTS && TTS_FAILS < 3) {
+    const tok = speakToken;
+    const once = () => tok !== speakToken ? Promise.resolve(true) : Promise.race([
+      TTS.speak(text, {voice: voice || "buttery", language:"en", rate: rate || 1}).then(() => true, e => (e && e.code === "viewer_stopped") ? true : false),
+      new Promise(r => setTimeout(() => r(true), 2500 + text.length * 120))]);
+    /* a stop/pause rejects the reading: never retry it and never read it again with another voice */
+    return once().then(ok => ok || tok !== speakToken ? true : new Promise(r => setTimeout(r, 350)).then(once)).then(ok => { if (tok !== speakToken) return null; if (ok) { TTS_FAILS = 0; return null; } TTS_FAILS++; return null; });
+  }
   return browserSay(text, "en-US", .95 * (rate || 1), isMaleV(voice));
 }
 function micBtn(target){ return DICT ? `<button class="mic" type="button" data-act="mic" data-target="${target}" aria-label="말해서 입력">${ic("mic")}</button>` : ""; }
@@ -2940,7 +2953,7 @@ function vTasks(){
   return `
   <h1>학습</h1>
   <div class="sec-title near"><h2>영상 유닛</h2><span class="muted small flow">준비<i>▸</i>시청<i>▸</i>연습<i>▸</i>과업<i>▸</i>성찰<i>▸</i>복습</span></div>
-  <div class="stack" style="gap:16px">${["meeting", "hotel"].map(unitThumb).join("")}</div>
+  <div class="stack" style="gap:16px">${["meeting", "smalltalk", "reschedule", "hotel", "dinner"].map(unitThumb).join("")}</div>
   <div class="sec-title"><h2>실전 과제</h2></div>
   <p class="small muted">다가오는 일정을 보고 골랐어요. 메일·전화 상대 역할은 AI가 맡아요.</p>
   <div class="card"><div class="row between"><h2>업무</h2><span class="chip brand">${work.length}개</span></div><div class="list">${work.map(taskCard).join("") || `<p class="small muted">학습 대상 업무 일정이 없어요.</p>`}</div></div>
@@ -3179,7 +3192,7 @@ function chime(){
   try { navigator.vibrate && navigator.vibrate([200, 80, 200]); } catch(e){}
 }
 function speakKo(text){
-  if (TTS) return TTS.speak(text, {voice:"glassy", language:"ko"}).then(() => null, () => browserSay(text, "ko-KR", 1));
+  if (TTS) { const tok = speakToken; return TTS.speak(text, {voice:"glassy", language:"ko"}).then(() => null, () => tok === speakToken ? browserSay(text, "ko-KR", 1) : null); }
   return browserSay(text, "ko-KR", 1);
 }
 /* arrival & transfer alerts: pause learning audio, chime, speak, then resume for a pre-alert */
@@ -3948,20 +3961,20 @@ const UNITS = {
     ],
     chapters:[
       {title:"프런트에서 체크인", scene:"lobby", lines:[
-        {who:"Staff", v:"glassy", en:"Good evening! How can I help you?", ko:"안녕하세요! 무엇을 도와드릴까요?"},
+        {who:"Staff", v:"buttery", en:"Good evening! How can I help you?", ko:"안녕하세요! 무엇을 도와드릴까요?"},
         {who:"Guest", v:"rounded", en:"Hi, I have a reservation under Kim.", ko:"안녕하세요, 김으로 예약했어요."},
-        {who:"Staff", v:"glassy", en:"Yes, Ms. Kim. Two nights in a double room.", ko:"네, 김 고객님. 더블룸 2박이시네요."},
+        {who:"Staff", v:"buttery", en:"Yes, Ms. Kim. Two nights in a double room.", ko:"네, 김 고객님. 더블룸 2박이시네요."},
         {who:"Guest", v:"rounded", en:"Could I get a room on a higher floor?", ko:"높은 층 방으로 받을 수 있을까요?"},
-        {who:"Staff", v:"glassy", en:"Sure. Your room is 812, on the eighth floor.", ko:"물론이죠. 8층 812호입니다."}]},
+        {who:"Staff", v:"buttery", en:"Sure. Your room is 812, on the eighth floor.", ko:"물론이죠. 8층 812호입니다."}]},
       {title:"객실에서 프런트로 전화", scene:"room", lines:[
-        {who:"Staff", v:"glassy", en:"Front desk. How can I help you?", ko:"프런트입니다. 무엇을 도와드릴까요?"},
+        {who:"Staff", v:"buttery", en:"Front desk. How can I help you?", ko:"프런트입니다. 무엇을 도와드릴까요?"},
         {who:"Guest", v:"rounded", en:"Hi, this is Room 812. The air conditioning isn't working.", ko:"812호예요. 에어컨이 작동하지 않아요."},
-        {who:"Staff", v:"glassy", en:"I'm so sorry about that.", ko:"정말 죄송합니다."},
+        {who:"Staff", v:"buttery", en:"I'm so sorry about that.", ko:"정말 죄송합니다."},
         {who:"Guest", v:"rounded", en:"Could you send someone up?", ko:"사람을 보내 주실 수 있나요?"},
-        {who:"Staff", v:"glassy", en:"Of course. Someone will be there in ten minutes.", ko:"물론이죠. 10분 안에 직원이 갈 거예요."}]},
+        {who:"Staff", v:"buttery", en:"Of course. Someone will be there in ten minutes.", ko:"물론이죠. 10분 안에 직원이 갈 거예요."}]},
       {title:"문제 해결과 인사", scene:"room", lines:[
         {who:"Guest", v:"rounded", en:"Thank you for your help.", ko:"도와주셔서 감사해요."},
-        {who:"Staff", v:"glassy", en:"You're welcome. Enjoy your stay!", ko:"천만에요. 즐거운 시간 보내세요!"}]}
+        {who:"Staff", v:"buttery", en:"You're welcome. Enjoy your stay!", ko:"천만에요. 즐거운 시간 보내세요!"}]}
     ],
     order:[
       {prompt:"객실 에어컨이 고장 났어요. 직원에게 사람을 보내 달라고 요청해 보세요.", answer:["Could","you","send","someone","up","?"], extra:["down","sent"], why:"Could you + 동사원형은 정중한 요청이에요. send someone up은 ‘(방으로) 사람을 올려 보내다’라는 덩어리 표현이라 직원이 바로 이해해요."},
@@ -3996,7 +4009,7 @@ const UNITS = {
            {id:"m2", name:"소연", ago:"어제", text:"Shall we get started? Today I'd like to cover two things.", dur:"0:07", likes:9, comments:[]}]
   }
 };
-CONVOS.hotelFront = {mode:"call", name:"Front desk", org:"호텔 프런트 · 직원 (AI)", voice:"glassy",
+CONVOS.hotelFront = {mode:"call", name:"Front desk", org:"호텔 프런트 · 직원 (AI)", voice:"buttery",
   role:"a polite front desk staff member at a hotel. The learner (Ms. Kim) is a guest.",
   situation:"First the guest checks in (reservation under Kim, two nights, maybe asks for a higher floor). Then she calls from Room 812 because something in the room is broken. Help her and confirm.",
   goal:"예약 확인하기 · 높은 층 요청하기 · 객실 문제 알리기",
@@ -4014,6 +4027,101 @@ EMAILS.latecheckout = {
   hints:["I'm staying in Room 812 until tomorrow.","Would it be possible to check out at 2 p.m.?","My flight leaves in the evening.","Thank you for your help."],
   goodReply:"Dear Ms. Kim,\n\nThank you for your email. A late check-out at 2 p.m. is possible at no extra charge.\nPlease let us know if you need a taxi to the airport.\n\nKind regards,\nRiverside Hotel",
   missingReply:{0:"Dear guest,\n\nThank you for your email. Could you tell us your room number?\n\nKind regards,\nRiverside Hotel", 1:"Dear Ms. Kim,\n\nThank you. What time would you like to check out?\n\nKind regards,\nRiverside Hotel", 2:"Dear Ms. Kim,\n\nWe can check if a late check-out is possible. What time do you need?\n\nKind regards,\nRiverside Hotel", 3:"Dear Ms. Kim,\n\nA 2 p.m. check-out is possible. Is there anything else we can help with?\n\nKind regards,\nRiverside Hotel"}
+};
+
+UNITS.smalltalk = {
+  title:"회의 전 가볍게 안부 나누기", area:"회의", level:"A2", mins:12, kind:"en-meeting",
+  cando:"화상 회의가 시작되기 전, 해외 동료와 짧은 안부와 스몰토크를 자연스럽게 주고받을 수 있어요.",
+  targets:[
+    {en:"How's your week going so far?", ko:"이번 주 지금까지 어떻게 지내요?"},
+    {en:"It's been pretty busy, but good.", ko:"좀 바빴지만 괜찮았어요."},
+    {en:"How's the weather over there?", ko:"거기 날씨는 어때요?"},
+    {en:"Did you do anything fun last weekend?", ko:"지난 주말에 재밌는 거 했어요?"},
+    {en:"Let's wait a minute for the others.", ko:"다른 분들 1분만 기다려요."}
+  ],
+  chapters:[
+    {title:"먼저 들어온 두 사람", scene:"call", lines:[
+      {who:"Alex", v:"buttery", en:"Hi! Can you see my screen okay?", ko:"안녕하세요! 제 화면 잘 보여요?"},
+      {who:"Sujin", v:"rounded", en:"Yes, I can. Hi Alex! How's your week going so far?", ko:"네, 잘 보여요. 안녕하세요 알렉스! 이번 주 지금까지 어떻게 지내요?"},
+      {who:"Alex", v:"buttery", en:"It's been pretty busy, but good. How about you?", ko:"좀 바빴지만 괜찮았어요. 수진 씨는요?"},
+      {who:"Sujin", v:"rounded", en:"Same here. How's the weather over there?", ko:"저도 그래요. 거기 날씨는 어때요?"}]},
+    {title:"주말 이야기와 회의 시작", scene:"call", lines:[
+      {who:"Alex", v:"buttery", en:"Hot and sunny, as always. Did you do anything fun last weekend?", ko:"늘 그렇듯 덥고 맑아요. 지난 주말에 재밌는 거 했어요?"},
+      {who:"Sujin", v:"rounded", en:"I went hiking with friends. It was really nice.", ko:"친구들이랑 등산 갔어요. 정말 좋았어요."},
+      {who:"Alex", v:"buttery", en:"Sounds great! Let's wait a minute for the others.", ko:"좋네요! 다른 분들 1분만 기다려요."},
+      {who:"Sujin", v:"rounded", en:"Sure. Oh, here they come.", ko:"그래요. 아, 다들 들어오네요."}]}
+  ],
+  order:[
+    {prompt:"동료에게 이번 주 어떻게 지내는지 물어보세요.", answer:["How's","your","week","going","so","far","?"], extra:["doing","was"], why:"How's ~ going?은 ‘~은 어떻게 돼 가요?’라는 가장 흔한 안부예요. so far를 붙이면 ‘지금까지’라는 뜻이 더해져요."},
+    {prompt:"다른 참석자를 잠깐 기다리자고 말해 보세요.", answer:["Let's","wait","a","minute","for","the","others","."], extra:["waiting","other"], why:"Let's + 동사원형은 ‘~하자’는 제안이에요. wait for 사람은 ‘~을 기다리다’예요."}
+  ],
+  quiz:{q:"How's your week going so far?", opts:["It's been pretty busy, but good.","I'm going to the week.","Yes, it is far."], a:0, why:"안부 질문에는 It's been ~(지금까지 ~했어요)로 짧게 답하고, but good처럼 긍정적으로 마무리하면 자연스러워요."},
+  convo:"sync", email:"followup",
+  peers:[{id:"s1", name:"다은", ago:"3시간 전", text:"It's been pretty busy, but good. How about you?", dur:"0:05", likes:11, comments:[{name:"현우", text:"How about you? 붙이니까 대화가 이어지네요."}]},
+         {id:"s2", name:"태준", ago:"어제", text:"How's the weather over there? It's freezing here in Seoul.", dur:"0:06", likes:7, comments:[]}]
+};
+UNITS.reschedule = {
+  title:"회의 일정 미루고 다시 잡기", area:"회의", level:"B1", mins:15, kind:"en-meeting",
+  cando:"일정이 겹쳤을 때 회의를 정중하게 미루고, 새 시간을 제안해 확정할 수 있어요.",
+  targets:[
+    {en:"Something came up on my end.", ko:"제 쪽에 일이 좀 생겼어요."},
+    {en:"Could we push it back a little?", ko:"조금 미룰 수 있을까요?"},
+    {en:"Would Thursday at 3 p.m. work for you?", ko:"목요일 오후 3시 괜찮으세요?"},
+    {en:"That works for me.", ko:"저는 좋아요."},
+    {en:"I'll send you an updated invite.", ko:"바뀐 초대장 보내 드릴게요."}
+  ],
+  chapters:[
+    {title:"일정 변경 부탁", scene:"call", lines:[
+      {who:"Sujin", v:"rounded", en:"Hi Alex, about tomorrow's meeting. Something came up on my end.", ko:"알렉스, 내일 회의 말인데요. 제 쪽에 일이 좀 생겼어요."},
+      {who:"Alex", v:"buttery", en:"Oh, no problem. What's going on?", ko:"아, 괜찮아요. 무슨 일이에요?"},
+      {who:"Sujin", v:"rounded", en:"I have a client visit at the same time. Could we push it back a little?", ko:"같은 시간에 고객 방문이 있어요. 조금 미룰 수 있을까요?"},
+      {who:"Alex", v:"buttery", en:"Sure. When are you free?", ko:"그럼요. 언제 시간 돼요?"}]},
+    {title:"새 시간 정하기", scene:"call", lines:[
+      {who:"Sujin", v:"rounded", en:"Would Thursday at 3 p.m. work for you?", ko:"목요일 오후 3시 괜찮으세요?"},
+      {who:"Alex", v:"buttery", en:"Hmm, that's 2 p.m. here in Singapore. That works for me.", ko:"음, 싱가포르는 오후 2시네요. 저는 좋아요."},
+      {who:"Sujin", v:"rounded", en:"Great. I'll send you an updated invite.", ko:"좋아요. 바뀐 초대장 보내 드릴게요."},
+      {who:"Alex", v:"buttery", en:"Thanks. Good luck with the client!", ko:"고마워요. 고객 미팅 잘하세요!"}]}
+  ],
+  order:[
+    {prompt:"회의를 조금 미룰 수 있는지 물어보세요.", answer:["Could","we","push","it","back","a","little","?"], extra:["pull","later"], why:"push something back은 ‘일정을 뒤로 미루다’예요. a little을 붙이면 부탁이 더 부드러워져요."},
+    {prompt:"목요일 오후 3시가 괜찮은지 물어보세요.", answer:["Would","Thursday","at","3","p.m.","work","for","you","?"], extra:["on","is"], why:"Would + 시간 + work for you?는 상대의 일정을 존중하며 시간을 제안하는 정중한 질문이에요."}
+  ],
+  quiz:{q:"Would Thursday at 3 p.m. work for you?", opts:["That works for me.","I work on Thursday.","Yes, I am 3 p.m."], a:0, why:"시간 제안에 동의할 때는 That works for me(저는 좋아요)가 가장 자연스러워요."},
+  convo:"reschedule", email:"followup",
+  peers:[{id:"r1", name:"지은", ago:"5시간 전", text:"Something came up on my end. Could we push it back to Friday?", dur:"0:07", likes:14, comments:[{name:"민호", text:"on my end 표현 처음 알았어요!"}]},
+         {id:"r2", name:"현우", ago:"2일 전", text:"Would Thursday at 3 work for you? I'll send an updated invite.", dur:"0:06", likes:6, comments:[]}]
+};
+UNITS.dinner = {
+  title:"호텔에서 식당 추천받고 예약 부탁하기", area:"여행", level:"A2", mins:15, kind:"travel",
+  cando:"호텔 프런트에 근처 식당을 추천받고, 원하는 시간과 인원으로 예약을 부탁할 수 있어요.",
+  targets:[
+    {en:"Could you recommend a good place for dinner nearby?", ko:"근처에 저녁 먹기 좋은 곳 추천해 주실래요?"},
+    {en:"Something local, not too expensive.", ko:"현지 음식으로, 너무 비싸지 않은 곳이요."},
+    {en:"Could you book a table for two at seven?", ko:"7시에 두 명 자리 예약해 주실 수 있나요?"},
+    {en:"How long does it take to walk there?", ko:"걸어서 얼마나 걸려요?"},
+    {en:"That's perfect, thank you.", ko:"딱 좋아요, 고마워요."}
+  ],
+  chapters:[
+    {title:"프런트에서 추천받기", scene:"lobby", lines:[
+      {who:"Guest", v:"rounded", en:"Hi, could you recommend a good place for dinner nearby?", ko:"안녕하세요, 근처에 저녁 먹기 좋은 곳 추천해 주실래요?"},
+      {who:"Staff", v:"buttery", en:"Of course. What kind of food would you like?", ko:"물론이죠. 어떤 음식을 원하세요?"},
+      {who:"Guest", v:"rounded", en:"Something local, not too expensive.", ko:"현지 음식으로, 너무 비싸지 않은 곳이요."},
+      {who:"Staff", v:"buttery", en:"Then I'd recommend the noodle house across the river.", ko:"그럼 강 건너편 국수집을 추천해요."}]},
+    {title:"예약 부탁하기", scene:"lobby", lines:[
+      {who:"Guest", v:"rounded", en:"Great. Could you book a table for two at seven?", ko:"좋아요. 7시에 두 명 자리 예약해 주실 수 있나요?"},
+      {who:"Staff", v:"buttery", en:"Certainly. You're all set for seven o'clock.", ko:"그럼요. 7시로 예약됐습니다."},
+      {who:"Guest", v:"rounded", en:"How long does it take to walk there?", ko:"걸어서 얼마나 걸려요?"},
+      {who:"Staff", v:"buttery", en:"About ten minutes. I'll give you a map.", ko:"10분 정도요. 지도 드릴게요."},
+      {who:"Guest", v:"rounded", en:"That's perfect, thank you.", ko:"딱 좋아요, 고마워요."}]}
+  ],
+  order:[
+    {prompt:"근처에 저녁 먹을 곳을 추천해 달라고 해 보세요.", answer:["Could","you","recommend","a","good","place","for","dinner","nearby","?"], extra:["recommendation","near"], why:"Could you recommend ~?는 추천을 부탁하는 정중한 표현이에요. nearby는 문장 끝에 붙여 ‘근처에’라는 뜻이 돼요."},
+    {prompt:"7시에 두 명 자리를 예약해 달라고 해 보세요.", answer:["Could","you","book","a","table","for","two","at","seven","?"], extra:["reserve","seat"], why:"식당 자리는 book a table로 말해요. for + 인원, at + 시간 순서로 붙이면 돼요."}
+  ],
+  quiz:{q:"What kind of food would you like?", opts:["Something local, not too expensive.","I would like the kind.","Food is good."], a:0, why:"원하는 음식을 짧게 말할 때는 Something + 형용사로 답하면 돼요. not too expensive로 예산도 함께 알려요."},
+  convo:"restaurant", email:"hotel",
+  peers:[{id:"d1", name:"소연", ago:"1일 전", text:"Could you recommend somewhere local for dinner? Not too pricey.", dur:"0:06", likes:10, comments:[{name:"지은", text:"pricey도 자연스럽네요."}]},
+         {id:"d2", name:"민호", ago:"3일 전", text:"Could you book a table for four at seven thirty?", dur:"0:05", likes:5, comments:[]}]
 };
 const USTEPS = ["준비","시청","연습","과업","성찰","복습"];
 const unitLines = u => u.chapters.flatMap((c, ci) => c.lines.map(l => ({...l, ci})));
