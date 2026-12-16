@@ -960,6 +960,7 @@ nav.tabs button{font-size:12.5px}
 .mp-card b{font-size:17px}
 .mp-ic{flex:none;width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--brand-soft,#EAF2FF);color:var(--brand)}
 .mp-ic.eval{background:#FFF1D6;color:#B45309}
+.mp-card.mp-eval{border:2px solid #F29600;background:#FFFBF2;box-shadow:0 4px 14px rgba(242,150,0,.16)}.mp-card.mp-eval>svg:last-child{color:#B45309}
 .thero{position:relative;overflow:hidden;border-radius:24px;padding:20px 20px 18px;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;color:#13213F;--hb:#CFEAFF;background:linear-gradient(165deg,#86C8FF 0%,#CFEAFF 100%)}
 .thero-noon{--hb:#BFE3FF;background:linear-gradient(165deg,#4FA3FF 0%,#BFE3FF 100%)}
 .thero-dusk{--hb:#E3B4D6;color:#3A1D2E;background:linear-gradient(170deg,#FF9C70 0%,#FFC98F 45%,#E3B4D6 100%)}
@@ -4261,7 +4262,7 @@ function renderOnb(){
         <div class="mp-logo">${document.querySelector("header .brand svg") ? document.querySelector("header .brand svg").outerHTML.replace(/width="28" height="28"/, 'width="72" height="72"').replace(/id="lg/g, 'id="lm').replace(/#lg/g, "#lm") : ""}</div>
         <h1 class="mp-h">SituWay를 어떻게 시작할까요?</h1>
         <button class="mp-card" data-act="obModeApp"><span class="mp-ic">${ic("subway", 26)}</span><span class="stack" style="gap:2px;text-align:left"><b>앱 사용하기</b><span class="muted small">출퇴근길 영어 학습을 바로 시작해요</span></span>${ic("chev", 20)}</button>
-        <button class="mp-card" data-act="obModeEval"><span class="mp-ic eval">${ic("task", 26)}</span><span class="stack" style="gap:2px;text-align:left"><b>사용성 평가 참여하기</b><span class="muted small">평가 참여자·전문가용 · 과업과 설문을 앱 안에서 진행해요</span></span>${ic("chev", 20)}</button>
+        <button class="mp-card mp-eval" data-act="obModeEval"><span class="mp-ic eval">${ic("task", 26)}</span><span class="stack" style="gap:2px;text-align:left"><b>사용성 평가 참여하기</b><span class="muted small">평가 참여자·전문가용 · 과업과 설문을 앱 안에서 진행해요</span></span>${ic("chev", 20)}</button>
       </div></div></div></div>`;
     return;
   }
