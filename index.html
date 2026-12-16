@@ -1404,6 +1404,10 @@ main > .row:has(> h1){justify-content:space-between}
 <div id="layer"></div>
 
 <script>
+/* 개발 단계: Google 로그인·캘린더 연동을 막고 예시 일정으로만 진행해요 (true로 다시 열 수 있어요) */
+const CAL_ON = false;
+const CAL_NOTE = "지금은 개발 중이라 Google 캘린더 연결 대신 정해진 예시 일정으로 진행해요.";
+
 "use strict";
 /* ---------- helpers ---------- */
 const $ = (s, el=document) => el.querySelector(s);
@@ -1849,7 +1853,7 @@ async function gptInit(){
 }
 const FREE_DONE = "이번 무료 체험으로 나눌 수 있는 AI 대화를 모두 사용했어요. 지금부터는 준비된 대화로 이어가요.";
 async function gptCall(messages, opt = {}){
-  if (!GPTON || evNoLogin()) return null;
+  if (!GPTON || !CAL_ON || evNoLogin()) return null;
   if (S.gptUse && S.gptUse.used >= S.gptUse.limit) return null;
   let token; try { token = await gisToken(); } catch(e){ toast("Google 계정으로 로그인하면 AI와 대화할 수 있어요."); return null; }
   try {
@@ -1868,7 +1872,7 @@ function learnerCtx(){
   const L = lvNow(), ev = focusEvent(), recent = (S.exprs || []).slice(-6).map(x => x.en).filter(Boolean);
   return `\n[학습자 맥락]\n- 이름: ${S.profile.name}\n- 직무: ${S.profile.job || "회사원"}\n- 영어 수준: ${L.name}(${L.code}) · 이 수준에 맞는 어휘와 문장 길이로 말해\n${ev ? `- 가장 가까운 영어 일정: ${relDay(ev.start)} ${ev.allDay ? "" : fmtTime(ev.start)} ${ev.title}\n` : ""}${recent.length ? `- 최근 배운 표현: ${recent.join(" / ")} · 자연스러우면 대화에 섞어 써\n` : ""}`;
 }
-function aiPill(){ const p = $("#aiPill"); if (!p) return; const on = !!SAMPLE || (GPTON && !evNoLogin()); p.textContent = on ? "AI 연결됨" : "시연 모드"; p.classList.toggle("on", on); p.title = SAMPLE ? "Claude가 피드백과 대화를 만들어요" : "AI 없이 규칙 기반으로 동작해요"; }
+function aiPill(){ const p = $("#aiPill"); if (!p) return; const on = !!SAMPLE || (GPTON && CAL_ON && !evNoLogin()); p.textContent = on ? "AI 연결됨" : "시연 모드"; p.classList.toggle("on", on); p.title = SAMPLE ? "Claude가 피드백과 대화를 만들어요" : "AI 없이 규칙 기반으로 동작해요"; }
 /* browser dictation (Chrome/Android/Safari): same shape as the Claude capability: start/stop + onFinal/onPartial/onState */
 function browserDict(){
   const SRC = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SRC) return null;
@@ -1899,7 +1903,7 @@ function wireDict(d){
 }
 (function initCaps(){
   const c = window.claude;
-  if (!c || typeof c.use !== "function") { const bd = browserDict(); if (bd) wireDict(bd); gptInit(); setTimeout(() => { if (CONFIG.GOOGLE_CLIENT_ID) loadScript("https://accounts.google.com/gsi/client").catch(() => {}); aiPill(); GC.state = CONFIG.GOOGLE_CLIENT_ID ? "gis" : "ics"; if (S.tab === "calendar" && !$("#layer").innerHTML) render(); }, 50); return; }
+  if (!c || typeof c.use !== "function") { const bd = browserDict(); if (bd) wireDict(bd); gptInit(); setTimeout(() => { if (CAL_ON && CONFIG.GOOGLE_CLIENT_ID) loadScript("https://accounts.google.com/gsi/client").catch(() => {}); aiPill(); GC.state = CONFIG.GOOGLE_CLIENT_ID ? "gis" : "ics"; if (S.tab === "calendar" && !$("#layer").innerHTML) render(); }, 50); return; }
   c.use("sample").then(s => { SAMPLE = s; aiPill(); }).catch(() => aiPill());
   c.use("tts").then(t => { TTS = t; }).catch(()=>{});
   c.use("mcp").then(m => { MCP = m; gcalStatus(); }).catch(() => { GC.state = CONFIG.GOOGLE_CLIENT_ID ? "gis" : "ics"; });
@@ -2745,7 +2749,7 @@ const placeGeo = p => { const g = p && (p.lat ? [p.lat, p.lng] : PLACE_GEO[p.id]
 let LIVE_STATUS = null, ID_TOKEN = null, ID_EXP = 0;
 const liveUsedLocal = () => !!(odStore("situway-live-used") || {}).at;
 const LOCK_SVG = s => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
-const liveReady = () => !!(CONFIG.COUNTER_URL && CONFIG.GOOGLE_CLIENT_ID && CONFIG.ODSAY_KEY && !window.claude);
+const liveReady = () => CAL_ON && !!(CONFIG.COUNTER_URL && CONFIG.GOOGLE_CLIENT_ID && CONFIG.ODSAY_KEY && !window.claude);
 async function counterCall(body){
   const r = await fetch(CONFIG.COUNTER_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(body)});
   return r.json();
@@ -2768,7 +2772,7 @@ function idToken(){
 }
 function liveLockReason(){
   const t = placeById(S.commute.toId), st = LIVE_STATUS;
-  if (!liveReady()) return "공개 링크에서 Google 로그인 후 쓸 수 있어요";
+  if (!liveReady()) return CAL_ON ? "공개 링크에서 Google 로그인 후 쓸 수 있어요" : "개발 중이라 지금은 예상 시간으로 알려 드려요";
   if (!placeGeo(t)) return "이 도착지는 아직 지원하지 않아요";
   if (liveUsedLocal()) return "이 계정은 1회를 사용했어요";
   if (st && st.ok && st.left === 0) return `전체 ${LIVE_LIMIT}회가 모두 사용됐어요`;
@@ -2811,7 +2815,7 @@ function liveBox(){
   const t = placeById(S.commute.toId), st = LIVE_STATUS, used = liveUsedLocal();
   const left = st && st.ok ? st.left : null;
   let state = "ready", note = "";
-  if (!liveReady()) { state = "off"; note = "공개 링크(futuremooooon.github.io)에서 Google 로그인 후 쓸 수 있어요."; }
+  if (!liveReady()) { state = "off"; note = CAL_ON ? "공개 링크(futuremooooon.github.io)에서 Google 로그인 후 쓸 수 있어요." : "개발 중이라 지금은 예상 시간으로 알려 드려요."; }
   else if (!placeGeo(t)) { state = "off"; note = "이 도착지는 아직 실제 안내를 지원하지 않아요."; }
   else if (used) { state = "used"; note = "이 기기에서 이미 1회를 사용했어요."; }
   else if (left === 0) { state = "full"; note = "전체 20회가 모두 사용됐어요."; }
@@ -3292,7 +3296,7 @@ function vCalendar(){
   <div class="row between"><h1>일정</h1><button class="btn sm brand" data-act="addEvent">${ic("plus", 20)} 일정 추가</button></div>
   <div class="cal-sticky"><div class="segctl" role="tablist">${[["list","목록"],["day","일"],["week","주"],["month","월"]].map(([v, l]) => `<button role="tab" aria-selected="${CAL.view === v}" data-act="calView" data-v="${v}">${l}</button>`).join("")}</div></div>
   ${CAL.view !== "list" ? calViewBody() : ""}${CAL.view !== "list" ? "" : `
-  ${S.events.some(e => e.demo) ? `<button class="demo-note" data-act="gcalSet">${ic("cal", 16)}<span>지금 보이는 일정은 시연 데이터예요. <b>설정에서 Google 캘린더를 연결</b>하면 실제 일정으로 바뀌어요.</span></button>` : ""}
+  ${S.events.some(e => e.demo) ? `${CAL_ON ? `<button class="demo-note" data-act="gcalSet">${ic("cal", 16)}<span>지금 보이는 일정은 시연 데이터예요. <b>설정에서 Google 캘린더를 연결</b>하면 실제 일정으로 바뀌어요.</span></button>` : `<div class="demo-note">${ic("cal", 16)}<span>${CAL_NOTE}</span></div>`}` : ""}
   ${keys.map(k => `<div class="dayhead">${fmtDay(k)} · ${relDay(k)}</div><div class="card"><div class="list">${days[k].sort((a, b) => new Date(a.start) - new Date(b.start)).map(e => e.block ? `
     <div class="ev"><div class="time">${e.plan.skip ? "–" : fmtTime(e.start)}</div><div class="stack" style="gap:2px"><span class="small" style="color:${e.plan.skip ? "var(--muted)" : "var(--accent-ink)"};font-weight:600">${ic("phone", 18)} ${esc(e.title)}</span><span class="xs muted">${e.plan.moved ? `${fmtTime(e.plan.base)} → ${fmtTime(e.plan.time)} · ${esc(e.plan.reason)}` : e.plan.skip ? esc(e.plan.reason) : "SituWay 학습 캘린더"}</span></div></div>` : `
     <div class="ev ${e.target ? "learn" : ""}"><div class="time">${e.allDay ? "종일" : fmtTime(e.start)}</div><div class="stack" style="gap:6px">
@@ -3977,7 +3981,7 @@ function convoPrompt(c){
 }
 async function openConvo(scen){
   const c = CONVOS[scen];
-  if (!SAMPLE && GPTON && !evNoLogin() && !(GIS_TOKEN && Date.now() < GIS_EXP)) { try { await gisToken(); } catch(e){} }
+  if (!SAMPLE && GPTON && CAL_ON && !evNoLogin() && !(GIS_TOKEN && Date.now() < GIS_EXP)) { try { await gisToken(); } catch(e){} }
   CV = {scen, c, msgs:[], si:0, ended:false, start:Date.now(), busy:true};
   renderConvo();
   const first = await askText([{role:"user", content:convoPrompt(c)}], () => c.script[0]);
@@ -4132,7 +4136,7 @@ function openAddEvent(kind){
   AEK = kind || AEK || "event";
   const d = new Date(); d.setDate(d.getDate() + (AEK === "leave" ? 0 : 30));
   const dv = x => `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`;
-  const gRow = `<label class="checkrow"><input type="checkbox" id="aeG" ${gcConnected() || /ready/.test(GC.state) ? "checked" : ""} ${calWritable() ? "" : "disabled"}> <span>Google 캘린더에도 추가하기${calWritable() ? "" : " (Google 계정 연결 시 사용 가능)"}</span></label>`;
+  const gRow = !CAL_ON ? "" : `<label class="checkrow"><input type="checkbox" id="aeG" ${gcConnected() || /ready/.test(GC.state) ? "checked" : ""} ${calWritable() ? "" : "disabled"}> <span>Google 캘린더에도 추가하기${calWritable() ? "" : " (Google 계정 연결 시 사용 가능)"}</span></label>`;
   const cats = [["auto", "자동 분류 (제목으로)"], ["en-meeting", "영어 회의"], ["en-call", "영어 통화"], ["trip", "해외 출장"], ["leave", "연차·휴가"], ["work", "국내 업무"]];
   const cur = AEK === "leave" ? "leave" : (AECAT || "auto");
   const tabs = `<div class="field"><label for="aeCat">카테고리</label><select class="input" id="aeCat" data-change="aeCat">${cats.map(([k, l]) => `<option value="${k}" ${cur === k ? "selected" : ""}>${l}</option>`).join("")}</select></div>`;
@@ -4170,11 +4174,11 @@ function intgCard(){
   const row = (icon, name, on, txt, sub) => `<div class="intg"><span class="intg-ic ${on ? "on" : ""}">${ic(icon, 18)}</span><span class="stack" style="gap:1px;flex:1;min-width:0"><b class="small">${name}</b>${sub ? `<span class="xs muted">${sub}</span>` : ""}</span><span class="chip ${on ? "ok" : ""}">${txt}</span></div>`;
   const cal = gcConnected() && /^gis|ready/.test(GC.state) || !!(S.gcalAuto && !/^ics/.test(GC.state));
   const map = live && !!KK.ok, route = live && !!sv.kakao;
-  const ai = !!SAMPLE || GPTON;
+  const ai = !!SAMPLE || (GPTON && CAL_ON);
   const tts = !!TTS || "speechSynthesis" in window, stt = !!DICT;
   const geo = "geolocation" in navigator && live;
   const items = [
-    row("cal", "Google 캘린더", cal, cal ? "자동 연동" : "연결 안 됨", cal ? (S.gEmail ? esc(S.gEmail) + " · " : "") + (S.gcalLast ? agoTxt(S.gcalLast) + " 업데이트" : "") : "위의 Google 캘린더 칸에서 연결해요"),
+    !CAL_ON ? row("cal", "캘린더", false, "예시 일정", "개발 중이라 정해진 예시 일정으로 진행해요") : row("cal", "Google 캘린더", cal, cal ? "자동 연동" : "연결 안 됨", cal ? (S.gEmail ? esc(S.gEmail) + " · " : "") + (S.gcalLast ? agoTxt(S.gcalLast) + " 업데이트" : "") : "위의 Google 캘린더 칸에서 연결해요"),
     row("pin", "지도", map, map ? "카카오맵" : live ? "불러오는 중" : "그림 지도", map ? "실제 지도에 경로를 그려요" : live ? "" : "배포된 사이트에서 카카오맵으로 바뀌어요"),
     row("bus", "대중교통·자동차 경로", route, route ? "실제 경로" : "예상 경로", route ? "카카오맵·카카오모빌리티 · ODsay 보조" : live ? "서버 연결을 확인하는 중이에요" : "배포된 사이트에서 실제 경로로 바뀌어요"),
     row("chat", "AI 대화·피드백", ai, SAMPLE ? "Claude" : GPTON ? "GPT" : "준비된 대화", ai ? (GPTON && !SAMPLE ? "Google 계정으로 로그인하면 써요" : "") : "AI 대신 준비된 대본으로 대화해요"),
@@ -4222,7 +4226,7 @@ const NICK_B = ["펭귄", "수달", "판다", "고양이", "다람쥐", "토끼"
 function fitName(){ const n = $("#obName"); if (!n) return; n.style.fontSize = ""; let f = parseFloat(getComputedStyle(n).fontSize); while (n.scrollWidth > n.clientWidth && f > 11.5) { f -= 0.5; n.style.fontSize = f + "px"; } }
 function randNick(prev){ let n; do { n = NICK_A[Math.random() * NICK_A.length | 0] + " " + NICK_B[Math.random() * NICK_B.length | 0]; } while (n === prev); return n; }
 const OBS = ["welcome", "level", "cal", "done"];
-const OB_LBL = {welcome:"이름", level:"수준", cal:"캘린더", done:"출발"};
+const OB_LBL = {welcome:"이름", level:"수준", cal:CAL_ON ? "캘린더" : "일정", done:"출발"};
 const LV_TXT = {A1:"첫걸음", A2:"기초 소통", B1:"일상 업무", B2:"회의·토론", C1:"발표·협상"};
 const LV_IC = {A1:"sprout", A2:"chat", B1:"mail", B2:"users", C1:"present"};
 const LVS = ["A1", "A2", "B1", "B2", "C1"];
@@ -4306,6 +4310,15 @@ function renderOnb(){
       <div class="lvq-h" role="button" tabindex="0" data-act="lvqGo" aria-label="내 수준을 잘 모르겠다면 10문항으로 추천받기"><span class="lvq-ic"><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><circle cx="14" cy="18" r="12" fill="#F25C54"/><circle cx="14" cy="18" r="9" fill="#fff"/><circle cx="14" cy="18" r="6" fill="#F25C54"/><circle cx="14" cy="18" r="3" fill="#fff"/><circle cx="14" cy="18" r="1.4" fill="#F25C54"/><path d="M14 18L27 5" stroke="#3A3F47" stroke-width="2" stroke-linecap="round"/><path d="M27 5l-4.5.6M27 5l-.6 4.5M24.6 3.2l2.4 1.8 1.8 2.4" stroke="#3182F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></span><span class="lvq-t"><span>내 수준을 잘 모르겠다면?</span><b>10문항으로 추천받기</b></span><span class="lvq-arrow">${ic("chev", 20)}</span></div>
       <div class="stack lvq" style="gap:14px">${CANDO.map((c, i) => `<div class="card" style="gap:12px;padding:16px"><b style="word-break:keep-all"><span class="qno">Q${i + 1}.</span> ${c}</b><div class="seg-picker" style="grid-template-columns:repeat(3,1fr)">${[["잘함", 2], ["보통", 1], ["부족", 0]].map(([l, v]) => `<button data-act="obLv" data-i="${i}" data-v="${v}" aria-pressed="${OB.lv[i] === v}">${l}</button>`).join("")}</div></div>`).join("")}</div>`;
     foot = `<button class="btn primary block xl" data-act="obNext" id="lvNext" ${lvChosen() ? "" : "disabled"}>다음</button>`;
+  } else if (k === "cal" && !CAL_ON) {
+    body = `<h1 class="oneline">일정은 예시로 준비했어요</h1><p class="muted lead" style="word-break:keep-all">${CAL_NOTE}</p>
+      <div class="benefits">
+        <b class="ben-h">예시 일정으로 이렇게 학습해요</b>
+        <div class="ben">${ic("chat", 18)}<span><b>영어 회의 전에 미리 연습해요</b><br>회의가 있는 날 출근길에 진행 상황 보고, 질문 표현을 추천해요.</span></div>
+        <div class="ben">${ic("plane", 18)}<span><b>출장·여행지에 맞춰 준비해요</b><br>출장·여행 일정에 맞춰 공항·호텔·식당 표현을 골라 줘요.</span></div>
+        <div class="ben">${ic("cal", 18)}<span><b>일정 탭에서 직접 추가할 수도 있어요</b><br>앱 안에 일정을 넣으면 그 일정에 맞춰 추천이 바뀌어요.</span></div>
+      </div>`;
+    foot = `<button class="btn primary xl" data-act="obNext">다음</button>`;
   } else if (k === "cal") {
     const st = GC.state;
     body = `<h1 class="oneline">Google 캘린더를 연결할까요?</h1><p class="muted lead">영어 회의·출장·연차 일정을 찾아서,<br>그 일정에서 쓸 말을 출퇴근길에 미리 준비해요.</p>
@@ -4327,7 +4340,7 @@ function renderOnb(){
     body = `<div class="celebrate" style="padding-top:10px"><div class="bounce">${mascot(120, "cheer", lv)}</div><h1>${esc(OB.name || "반가워요")}님,<br>준비가 끝났어요</h1></div>
       <div class="card" style="gap:12px">
         <div class="row" style="gap:12px">${tile("target", "target", 44)}<div class="stack" style="gap:0"><span class="muted small">시작 수준</span><b>${LV_TXT[lv]}</b></div></div>
-        <div class="row" style="gap:12px">${tile(GC.lastSync ? "plan" : "pack", "cal", 44)}<div class="stack" style="gap:0"><span class="muted small">Google 캘린더</span><b>${GC.lastSync ? "연결됨" : "나중에 연결"}</b></div></div>
+        <div class="row" style="gap:12px">${tile(GC.lastSync ? "plan" : "pack", "cal", 44)}<div class="stack" style="gap:0"><span class="muted small">${CAL_ON ? "Google 캘린더" : "일정"}</span><b>${!CAL_ON ? "예시 일정으로 시작" : GC.lastSync ? "연결됨" : "나중에 연결"}</b></div></div>
         <div class="row" style="gap:12px">${tile("bus", "bus", 44)}<div class="stack" style="gap:0"><span class="muted small">출퇴근 경로</span><b>매일 ‘출근하기’에서 정해요</b></div></div>
       </div>`;
     foot = `<button class="btn primary block xl" data-act="obFinish">시작하기</button>`;
@@ -4421,7 +4434,7 @@ const loadScript = src => new Promise((res, rej) => { const x = document.createE
 const evNoLogin = () => typeof EVS !== "undefined" && EVS && EVS.role === "learner";
 async function gisToken(){
   if (GIS_TOKEN && Date.now() < GIS_EXP) return GIS_TOKEN;
-  if (evNoLogin()) throw {code:"eval"};
+  if (!CAL_ON || evNoLogin()) throw {code:"off"};
   if (!(window.google && google.accounts && google.accounts.oauth2)) await loadScript("https://accounts.google.com/gsi/client");
   return new Promise((res, rej) => {
     /* remember which Google account was used, so later renewals skip the account chooser (login_hint) */
@@ -4479,8 +4492,9 @@ async function importIcs(file){
   const i = $("#icsIn"); if (i) i.value = ""; rerenderGc();
 }
 const pickIcs = () => { let i = $("#icsIn"); if (!i) { i = document.createElement("input"); i.type = "file"; i.id = "icsIn"; i.accept = ".ics,text/calendar"; i.hidden = true; i.dataset.change = "ics"; document.body.appendChild(i); } i.click(); };
-const calWritable = () => !!MCP || !!CONFIG.GOOGLE_CLIENT_ID;
+const calWritable = () => CAL_ON && (!!MCP || !!CONFIG.GOOGLE_CLIENT_ID);
 async function gcalSync(quiet){
+  if (!CAL_ON) { if (!quiet) toast(CAL_NOTE); return; }
   if (!MCP) { if (CONFIG.GOOGLE_CLIENT_ID) return gisSync(quiet); if (!quiet) pickIcs(); return; }
   GC.busy = true; if (!quiet) rerenderGc();
   try {
@@ -4517,6 +4531,7 @@ async function gcalCreate(title, d){
    token is renewed only on the 일정 tab tap (gesture); otherwise sync waits silently. */
 const gcConnected = () => !!(S.gcalAuto || S.gcalLast) && !/^ics/.test(GC.state);
 function gcalAuto(gesture){
+  if (!CAL_ON) return;
   if (!gcConnected() || GC.busy) return;
   if (S.gcalLast && Date.now() - S.gcalLast < 10 * 60e3) return;
   if (!MCP && !(GIS_TOKEN && Date.now() < GIS_EXP) && !gesture) return;
@@ -4528,6 +4543,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) gcal
 const agoTxt = t => { const m = Math.round((Date.now() - t) / 60e3); return m < 1 ? "방금" : m < 60 ? m + "분 전" : fmtTime(t); };
 function rerenderGc(){ if (OB && OBS[OB.i] === "cal") renderOnb(); else if (!$("#layer").innerHTML) render(); else refreshSet(); }
 function gcalCard(){
+  if (!CAL_ON) return `<div class="card"><div class="row" style="gap:12px">${tile("plan", "cal", 52)}<div class="stack" style="gap:2px;flex:1"><b class="evtitle">예시 일정으로 진행 중</b><span class="muted small" style="word-break:keep-all">${CAL_NOTE} 회의·출장·여행 예시 일정에 맞춰 학습을 추천해요.</span></div></div></div>`;
   const st = GC.state, ics = /^ics/.test(st), on = gcConnected();
   if (on) return `<div class="card"><div class="row" style="gap:12px">${tile("plan", "cal", 52)}<div class="stack" style="gap:2px;flex:1"><b class="evtitle">Google 캘린더 <span class="chip ok">자동 연동</span></b><span class="muted small">${GC.busy ? "일정을 맞추는 중…" : S.gcalLast ? agoTxt(S.gcalLast) + " 업데이트 · 일정이 바뀌면 자동으로 반영돼요" : "연동됨"}</span></div><button class="icon-btn" data-act="gcalSync" aria-label="지금 새로고침" ${GC.busy ? "disabled" : ""}>${ic("refresh", 20)}</button></div>${GC.msg ? `<p class="muted small">${esc(GC.msg)}</p>` : ""}</div>`;
   return `<div class="card">
@@ -5377,7 +5393,7 @@ function evUpHTML(){
     : `<p class="xs" id="evUpSt" style="color:#E0384A">드라이브 저장 실패 (${esc(u.why)}) <button class="btn sm" data-ev="upNow">다시 저장</button></p>`;
 }
 const EV_TASKS = {
-  T1:{name:"첫 실행과 시작 설정", scen:"SituWay를 처음 실행했다고 생각하고, 이름을 입력하고 수준 진단을 마친 뒤 홈 화면까지 가 보세요. 캘린더 연결은 건너뛰어도 됩니다.", crit:"도움 없이 홈 화면 도달 + 홈에서 ‘오늘의 추천’ 위치를 말로 짚기", lim:120},
+  T1:{name:"첫 실행과 시작 설정", scen:"SituWay를 처음 실행했다고 생각하고, 이름을 입력하고 수준 진단을 마친 뒤 홈 화면까지 가 보세요.", crit:"도움 없이 홈 화면 도달 + 홈에서 ‘오늘의 추천’ 위치를 말로 짚기", lim:120},
   "T2-A":{name:"출근길 학습 시작(지하철)", scen:"오늘은 지하철로 출근합니다. 가운데 출근 버튼을 눌러 출발지와 회사를 정하고, 지하철 경로로 출근길 학습을 시작해 보세요. 구간이 끝나면 나오는 ‘도착하셨나요?’ 질문에도 답해 보세요.", crit:"출근 버튼 → 출발·도착 입력 → 지하철 경로 선택 → 이동 중 학습 진입 → 체크포인트 응답", lim:150},
   "T2-B":{name:"출근길 학습 시작(버스)", scen:"오늘은 버스로 출근합니다. 출발지와 회사를 정하고, 버스 경로로 출근길 학습을 시작한 뒤 표현 카드를 3장 넘겨 보세요.", crit:"버스 포함 경로 선택 → 이동 중 학습 진입 → 카드 3장 넘김", lim:180},
   "T2-C":{name:"퇴근길 AI 프리토킹(운전)", scen:"운전해서 퇴근 중이라고 가정합니다(실제 운전 중에는 하지 않아요). 화면을 최소한으로 보면서 AI와 영어로 두 번 이상 주고받은 뒤 대화를 끝내 보세요.", crit:"학습 → AI 프리토킹 → 운전 모드 진입 → 2회 이상 응답 → 대화 종료", lim:240},
