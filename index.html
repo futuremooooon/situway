@@ -675,7 +675,9 @@ header.top .icon-btn svg{width:28px;height:28px}
 .rec.done{background:#EEF0F3;border-color:transparent;color:var(--muted)}
 .rec.done .evtitle{color:#6B7684}
 .rec.done .muted{color:#8B95A1}
-.rec.done .qicon{filter:grayscale(1);opacity:.55}
+.rec-kind{font-size:13px;font-weight:700;color:var(--brand-text)}
+.rec.done .rec-kind{color:#8B95A1}
+.rec.done .qicon,.rec.done .thumb{filter:grayscale(1);opacity:.55}
 .rec.done > svg:last-child{opacity:.45}
 .rec-done{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;margin-top:4px;font-size:13.5px;font-weight:700;color:#4E5968;background:#fff;border-radius:8px;padding:4px 9px 4px 7px}
 .rec-done svg{stroke:#1B9E5A;stroke-width:3}
@@ -4797,8 +4799,8 @@ function renderUnit(){
   } else if (step === 3) {
     const cv = CONVOS[u.convo], em = EMAILS[u.email];
     body = `<div class="card"><span class="chip blue">과업</span><h2>배운 표현을 실제 상황처럼 써 봐요</h2><p class="muted">둘 중 하나만 해도 다음 단계로 갈 수 있어요.</p></div>
-      <button class="rec${U.tasks.convo ? " done" : ""}" data-act="uTask" data-t="convo">${tile("call", "phone", 56)}<span class="stack" style="gap:2px;flex:1;text-align:left"><b class="evtitle">말하기 · AI ${esc(cv.name)}와 역할극</b><span class="muted">${esc(cv.goal)}</span>${U.tasks.convo ? `<span class="rec-done">${ic("check2", 15)}완료했어요 · 다시 할 수 있어요</span>` : ""}</span>${ic("chev", 22)}</button>
-      <button class="rec${U.tasks.email ? " done" : ""}" data-act="uTask" data-t="email">${tile("email", "mail", 56)}<span class="stack" style="gap:2px;flex:1;text-align:left"><b class="evtitle">쓰기 · ${esc(em.title)}</b><span class="muted">답장과 피드백을 바로 받아요</span>${U.tasks.email ? `<span class="rec-done">${ic("check2", 15)}완료했어요 · 다시 할 수 있어요</span>` : ""}</span>${ic("chev", 22)}</button>`;
+      <button class="rec${U.tasks.convo ? " done" : ""}" data-act="uTask" data-t="convo">${thumb("chat", null, 56)}<span class="stack" style="gap:2px;flex:1;text-align:left"><span class="rec-kind">롤플레이</span><b class="evtitle">AI ${esc(cv.name)}와 대화하기</b><span class="muted">${esc(cv.goal)}</span>${U.tasks.convo ? `<span class="rec-done">${ic("check2", 15)}완료했어요 · 다시 할 수 있어요</span>` : ""}</span>${ic("chev", 22)}</button>
+      <button class="rec${U.tasks.email ? " done" : ""}" data-act="uTask" data-t="email">${thumb("email", null, 56)}<span class="stack" style="gap:2px;flex:1;text-align:left"><span class="rec-kind">메일 발송</span><b class="evtitle">${esc(em.title)}</b><span class="muted">답장과 피드백을 바로 받아요</span>${U.tasks.email ? `<span class="rec-done">${ic("check2", 15)}완료했어요 · 다시 할 수 있어요</span>` : ""}</span>${ic("chev", 22)}</button>`;
     foot = nextBtn("다음 단계: 성찰", U.tasks.convo || U.tasks.email ? "" : "disabled");
   } else if (step === 4) {
     body = `<div class="card"><h2>목표를 얼마나 해냈나요?</h2><p class="muted">${esc(u.cando)}</p>
