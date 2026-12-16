@@ -1175,7 +1175,17 @@ main > .row:has(> h1){justify-content:space-between}
 .exselrow{gap:12px;align-items:center}
 .exsel{width:auto;min-width:150px;font-weight:700}
 .excard-top .exbtns{display:flex;gap:8px;flex:none}
-.exsave{height:44px;padding:0 14px 0 11px;border-radius:22px;border:0;display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;background:var(--surface-2);color:var(--muted)}
+.cv-left{margin:0;text-align:center;font-size:13.5px;color:#B0B0B8}
+.cv-left b{color:#F2F2F3;font-variant-numeric:tabular-nums}
+.phasebox{display:flex;align-items:center;gap:10px;background:var(--brand-soft,#EAF2FF);border-radius:14px;padding:10px 12px;margin:4px 0}
+.phasechip{flex:none;font-size:13px;font-weight:800;color:#fff;background:var(--brand);border-radius:8px;padding:5px 9px}
+.evlearn{margin-top:4px;display:flex;flex-direction:column;gap:8px}
+.evlearn-sw{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--surface-2);border-radius:12px;padding:8px 10px 8px 12px}
+.evlearn-act{display:flex;flex-wrap:wrap;gap:6px}
+.evlearn-act .btn{gap:4px}
+.bmico{width:44px;height:44px;flex:none;border-radius:50%;border:0;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.bmico.on{color:var(--brand)}
+.exsave{width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;background:var(--surface-2);color:var(--muted)}
 .exsave.on{background:var(--brand-soft,#EAF2FF);color:var(--brand)}
 .exctl{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
 .exrow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px}
@@ -1632,7 +1642,6 @@ const BADGES = [
   {k:"firstCommute", name:"첫 출근길", tile:"bus", icon:"bus", test:s => s.stats.commute >= 1, n:s => s.stats.commute, goal:1, how:"출퇴근길 학습을 한 번 끝까지 해 보세요.", go:"출퇴근 경로 열기"},
   {k:"mail", name:"첫 답장 받기", tile:"mail", icon:"mail", test:s => s.stats.email >= 1, n:s => s.stats.email, goal:1, how:"영어 메일을 써서 AI 상대에게 답장을 받아 보세요.", go:"메일 쓰러 가기"},
   {k:"call", name:"첫 AI 통화", tile:"phone", icon:"phone", test:s => s.stats.call >= 1, n:s => s.stats.call, goal:1, how:"AI와 영어 전화 연습을 한 번 해 보세요.", go:"전화 연습하러 가기"},
-  {k:"used3", name:"실전 사용 3회", tile:"target", icon:"target", test:s => s.stats.used >= 3, n:s => s.stats.used, goal:3, how:"배운 표현을 실제 업무·여행에서 쓰고 ‘실제로 씀’으로 표시해 보세요.", go:"내 표현 보러 가기"},
   {k:"reflect3", name:"아쉬운 한마디 수집가", tile:"chat", icon:"chat", test:s => s.stats.reflect >= 3, n:s => s.stats.reflect, goal:3, how:"하고 싶었는데 못 한 말을 세 번 기록해 보세요.", go:"아쉬운 한마디 기록하기"},
   {k:"travel", name:"여행 준비 시작", tile:"plan", icon:"plane", test:s => Object.keys(s.travelPlans || {}).length >= 1, n:s => Object.keys(s.travelPlans || {}).length, goal:1, how:"캘린더의 여행·출장 일정으로 여행 준비를 시작해 보세요.", go:"여행 준비하러 가기"}
 ];
@@ -2267,7 +2276,7 @@ function openLocal(key, evId){
   sheet(`${C.name} 현지 표현`, `
     <p class="small muted">${ev ? `${dLabel(ev.start)} ${esc(ev.title)} 일정에 맞춰 골랐어요. ` : ""}${C.lang}</p>
     <div class="card"><h3>알아 두면 좋은 점</h3><ul class="small" style="margin:0;padding-left:18px;display:grid;gap:6px">${C.tips.map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>
-    <div class="card"><h3>바로 쓰는 표현</h3><div class="list">${C.phrases.map(x => `<div class="expr"><div class="t" style="flex:1;min-width:0"><div class="en">${esc(x.en)}</div><div class="small muted">${esc(x.ko)}</div></div><button class="play catplay ex-say" data-act="say" data-text="${esc(x.en)}" aria-label="듣기">${ic("spk", 20)}</button><button class="btn sm ghost" data-act="saveExpr" data-en="${esc(x.en)}" data-ko="${esc(x.ko)}" data-src="현지 표현 · ${esc(C.name)}">저장</button></div>`).join("")}</div></div>`,
+    <div class="card"><h3>바로 쓰는 표현</h3><div class="list">${C.phrases.map(x => `<div class="expr"><div class="t" style="flex:1;min-width:0"><div class="en">${esc(x.en)}</div><div class="small muted">${esc(x.ko)}</div></div><button class="play catplay ex-say" data-act="say" data-text="${esc(x.en)}" aria-label="듣기">${ic("spk", 20)}</button>${exBmBtn(x.en, x.ko, `현지 표현 · ${C.name}`)}</div>`).join("")}</div></div>`,
     `<div class="foot-row">${bmBtn("local", key + "|" + (evId || ""))}<button class="btn primary" style="flex:1" data-act="localDone" data-k="local-${esc(evId)}">학습 완료</button></div>`);
 }
 function recommendations(){
@@ -2897,7 +2906,6 @@ function openLvMap(tab){
       ${xr("email", "메일·통화 과제", "목표를 달성하면 +15 · 끝까지만 하면 +5", "+15")}
       ${xr("bus", "출퇴근 길 학습", "경로를 따라 이동 중 학습을 마치면", "+10")}
       ${xr("pack", "오늘의 퀘스트", "퀘스트 3개를 모두 채우고 보상을 받으면", "+10")}
-      ${xr("chat", "실제로 썼어요", "내 표현을 실제 업무에서 처음 써 봤다고 기록하면", "+5")}
       ${xr("cards", "아쉬운 한마디 기록", "일정이 끝난 뒤 아쉬웠던 한마디을 기록하면", "+5")}
       ${xr("audio", "필수 표현 연습", "대화·카드·퀴즈를 끝까지 하면 +5 · 절반 넘게 하면 +2", "+5")}
       ${xr("trip", "현지 표현", "여행 현지 표현을 처음 학습 완료하면", "+5")}
@@ -2918,7 +2926,6 @@ function badgeGo(k){
   closeSheet();
   if (k === "firstCommute") return openCommute();
   if (k === "reflect3") return openReflect();
-  if (k === "used3") return setTab("exprs");
   const r = byType({mail:"email", call:"call", travel:"plan"}[k]);
   if (r) return A.runTask({dataset:{k:r.k}});
   setTab(k === "travel" ? "calendar" : "tasks");
@@ -2956,7 +2963,7 @@ function vToday(){
     <div class="stats">
       <button class="stat-tap" data-act="weekLog"><span class="stat-v">${weekLogs().length}<small>/${tgt}회</small></span><span class="stat-k">이번 주 목표</span></button>
       <button class="stat-tap" data-act="timeLog"><span class="stat-v">${weekLogs().reduce((a, x) => a + x.min, 0)}<small>분</small></span><span class="stat-k">학습 시간</span></button>
-      <button class="stat-tap" data-act="usedLog"><span class="stat-v">${used}<small>번</small></span><span class="stat-k">실전 사용</span></button>
+      <button class="stat-tap" data-act="reviewGo"><span class="stat-v">${hard}<small>개</small></span><span class="stat-k">복습할 표현</span></button>
     </div>
   </div>
   ${S.resume ? `<button class="rec" data-act="resume">${thumb("video", "이어서")}<span class="stack" style="gap:2px;flex:1;text-align:left"><span class="muted">이어서 하기</span><b class="evtitle">${esc(S.resume.label)}</b></span>${ic("chev", 22)}</button>` : ""}
@@ -3070,7 +3077,7 @@ function openCalEv(id){
   if (!e) return;
   const K = KIND[e.kind];
   sheet(esc(e.title), `<div class="card"><div class="row" style="gap:8px"><span class="chip ${K.chip}">${K.label}</span><span class="small muted">${e.allDay ? fmtDay(e.start) + " 종일" : fmtDay(e.start) + " " + fmtTime(e.start) + (e.end ? "–" + fmtTime(e.end) : "")}</span></div>
-    ${K.pack ? `<div class="row wrap" style="gap:6px;margin-top:12px"><button class="toggle" data-act="calEvTarget" data-id="${e.id}" aria-pressed="${!!e.target}">${e.target ? "학습 대상" : "학습 안 함"}</button>${e.target ? `<button class="btn sm" data-act="pack" data-ev="${e.id}">필수 표현</button><button class="btn sm ghost" data-act="goalFromEvent" data-id="${e.id}">목표로</button>` : ""}</div>` : `<p class="small muted" style="margin:12px 0 0">국내 업무 일정은 학습 추천에 쓰지 않고, 연습 전화 시간을 정할 때만 참고해요.</p>`}</div>`);
+    ${K.pack ? `<div style="margin-top:12px">${evLearnCtl(e, "calEvTarget")}</div>` : `<p class="small muted" style="margin:12px 0 0">국내 업무 일정은 학습 추천에 쓰지 않고, 연습 전화 시간을 정할 때만 참고해요.</p>`}</div>`);
 }
 
 function vCalendar(){
@@ -3092,10 +3099,8 @@ function vCalendar(){
     <div class="ev ${e.target ? "learn" : ""}"><div class="time">${e.allDay ? "종일" : fmtTime(e.start)}</div><div class="stack" style="gap:6px">
       <div class="title" style="font-weight:600">${esc(e.title)}</div>
       <div class="row wrap" style="gap:6px"><span class="chip ${KIND[e.kind].chip}">${KIND[e.kind].label}</span>
-        ${KIND[e.kind].pack ? `<button class="toggle" data-act="toggleTarget" data-id="${e.id}" aria-pressed="${!!e.target}">${e.target ? "학습 대상" : "학습 안 함"}</button>` : ""}
-        ${e.target && KIND[e.kind].pack ? `<button class="btn sm" data-act="pack" data-ev="${e.id}">필수 표현</button>` : ""}
-        ${e.target ? `<button class="btn sm ghost" data-act="goalFromEvent" data-id="${e.id}">목표로</button>` : ""}
       </div>
+      ${KIND[e.kind].pack ? evLearnCtl(e, "toggleTarget") : ""}
       ${!e.confirmed && KIND[e.kind].pack ? `<div class="note">이 일정, ${e.kind === "travel" ? "여행 준비 과제를 받을까요?" : "영어로 진행하나요?"} <button class="btn sm" data-act="confirmKind" data-id="${e.id}" data-v="1">맞아요</button> <button class="btn sm ghost" data-act="confirmKind" data-id="${e.id}" data-v="0">아니에요</button></div>` : ""}
     </div></div>`).join("")}</div></div>`).join("")}`}
   `;
@@ -3256,7 +3261,7 @@ function exprCat(x){
 }
 function vExprs(){
   const f = S.exprFilter || "all";
-  const list = S.exprs.filter(x => f === "all" || (f === "review" ? x.review : x.used > 0));
+  const list = S.exprs.filter(x => f !== "review" || x.review);
   const counts = Object.keys(CAT).reduce((a, k) => (a[k] = S.exprs.filter(x => exprCat(x) === k).length, a), {});
   const cf = S.exprCat || "all";
   const shown = list.filter(x => cf === "all" || exprCat(x) === cf);
@@ -3269,16 +3274,14 @@ function vExprs(){
   ${bms.length ? `<div class="card"><div class="list">${bms.map(b => `<button class="bmitem" data-act="bmOpen" data-id="${esc(b.id)}">${b.kind === "unit" && UNITS[b.key] ? `<span class="bmthumb">${unitCover(b.key)}</span>` : thumb(b.kind === "unit" ? "video" : "trip", "", 56)}<span class="stack" style="gap:2px;min-width:0;text-align:left;flex:1"><span class="catlabel" style="--cc:var(--brand);--cb:var(--brand-soft,#EAF2FF)">${b.kind === "unit" ? "영상" : "현지 표현"}</span><b>${esc(b.title)}</b><span class="xs muted">${esc(b.sub || "")}</span></span>${ic("chev", 20)}</button>`).join("")}</div></div>`
     : `<div class="card stack" style="align-items:center;text-align:center;gap:8px;padding:28px 16px">${mascot(64, "happy")}<b>아직 북마크한 ${mt === "video" ? "영상이" : "콘텐츠가"} 없어요</b><span class="small muted">${mt === "video" ? "영상 유닛에서 북마크 버튼을 누르면 여기 모여요." : "현지 표현에서 북마크 버튼을 누르면 여기 모여요."}</span></div>`}`;
   return tabsH + `
-  <div class="seg-picker exfilter" role="group" aria-label="표현 필터">${[["all","전체"],["review","복습할 표현"],["used","써 본 표현"]].map(([k, l]) => `<button data-act="exprFilter" data-f="${k}" aria-pressed="${f === k}">${l}</button>`).join("")}</div>
+  <div class="seg-picker exfilter" role="group" aria-label="표현 필터">${[["all","전체"],["review","복습할 표현"]].map(([k, l]) => `<button data-act="exprFilter" data-f="${k}" aria-pressed="${f === k}">${l}</button>`).join("")}</div>
   <div class="row between exselrow"><span class="small muted">${shown.length}개 표현</span><select class="input sm exsel" data-change="exprCat" aria-label="상황별 보기">${[["all", "전체 상황", S.exprs.length], ...Object.entries(CAT).map(([k, v]) => [k, v.label, counts[k]])].map(([k, l, n]) => `<option value="${k}" ${cf === k ? "selected" : ""}>${l} (${n})</option>`).join("")}</select></div>
   <div class="exlist">${shown.map(x => { const c = CAT[exprCat(x)]; return `
     <div class="excard" style="--cc:${c.c};--cb:${c.bg}">
-      <div class="excard-top"><span class="row" style="gap:6px;flex-wrap:wrap"><span class="catlabel">${c.label}</span></span><span class="exbtns"><button class="exsave on" data-act="exUnsave" data-id="${x.id}" aria-pressed="true" aria-label="저장됨 · 누르면 My에서 빼기">${icFill("bmark", 18)}<span>저장됨</span></button><button class="play catplay ex-say" data-act="say" data-text="${esc(x.en)}" aria-label="듣기">${ic("spk", 20)}</button></span></div>
+      <div class="excard-top"><span class="row" style="gap:6px;flex-wrap:wrap"><span class="catlabel">${c.label}</span></span><span class="exbtns"><button class="exsave on" data-act="exUnsave" data-id="${x.id}" aria-pressed="true" aria-label="북마크 해제">${icFill("bmark", 22)}</button><button class="play catplay ex-say" data-act="say" data-text="${esc(x.en)}" aria-label="듣기">${ic("spk", 20)}</button></span></div>
       <div class="en">${esc(x.en)}</div><div class="muted">${esc(x.ko)}</div><div class="muted small">${esc(x.src.replace(/^[^·]*·\s*/, ""))}</div>
       <div class="exctl">
-        <div class="exrow"><span class="lb"><b>실제로 써 봤나요?</b><span>${x.used ? "써 본 표현으로 기록됐어요" : "써 봤다면 표시해 주세요"}</span></span><span class="useseg" role="group" aria-label="사용 여부"><button data-act="used" data-id="${x.id}" data-v="0" aria-pressed="${!x.used}">아직</button><button data-act="used" data-id="${x.id}" data-v="1" aria-pressed="${!!x.used}">${x.used ? ic("check2", 14) + " " : ""}써 봤어요${x.used || x.bonus ? "" : ` <small>+5</small>`}</button></span></div>
         <div class="exrow"><span class="lb"><b>복습 반복</b><span>${x.review ? "복습할 표현에서 계속 보여요" : "복습 목록에서 빠져 있어요"}</span></span><button class="switch rv" role="switch" aria-checked="${!!x.review}" aria-label="복습 반복" data-act="exReview" data-id="${x.id}"><i></i></button></div>
-        ${x.used && x.review ? `<div class="exnudge">써 본 표현이에요. 이제 익숙하다면 복습 반복을 꺼도 돼요.</div>` : ""}
       </div>
     </div>`; }).join("") || `<div class="card"><p class="muted" style="margin:0">이 조건에 맞는 표현이 없어요.</p></div>`}</div>`;
 }
@@ -3288,7 +3291,7 @@ function vGoals(){
   const L = lvNow();
   return `
   <div class="row between"><h1>목표</h1><button class="btn sm brand" data-act="newGoal">${ic("plus", 20)} 새 목표</button></div>
-  <div class="card"><div class="lvl">${mascot(60)}<div class="stack" style="flex:1;gap:6px"><div class="row" style="gap:6px;flex-wrap:wrap">${lvTitle(L)}</div><div class="xpbar"><span style="width:${(L.ready ? 1 : L.lvPct) * 100}%"></span></div><div class="row between" style="gap:8px;align-items:baseline">${lvNextLine(L, "xs muted")}${lvFrac(L)}</div><span class="xs muted">실제로 써 본 표현은 +5 XP</span></div></div></div>
+  <div class="card"><div class="lvl">${mascot(60)}<div class="stack" style="flex:1;gap:6px"><div class="row" style="gap:6px;flex-wrap:wrap">${lvTitle(L)}</div><div class="xpbar"><span style="width:${(L.ready ? 1 : L.lvPct) * 100}%"></span></div><div class="row between" style="gap:8px;align-items:baseline">${lvNextLine(L, "xs muted")}${lvFrac(L)}</div></div></div></div>
   <div class="card"><div class="row between"><h2>배지</h2><span class="small muted">${Object.keys(S.badges).length}/${BADGES.length}</span></div>
     <div class="badges">${BADGES.map(b => `<button class="badge ${S.badges[b.k] ? "" : "locked"}" data-act="badge" data-k="${b.k}">${tile(b.tile, b.icon, 56, 26).replace('class="qicon"', 'class="qicon medal"')}<span>${b.name}</span></button>`).join("")}</div></div>
   <div class="card">
@@ -3388,10 +3391,9 @@ function openPack(evId){
   const ev = evById(evId) || focusEvent(); const pk = packOf(ev); const ph = phaseOf(ev);
   sheet(esc(pk.title), `
     ${ev ? `<div class="kv"><dt>일정</dt><dd>${esc(ev.title)}</dd><dt>시각</dt><dd>${fmtDay(ev.start)} ${fmtTime(ev.start)} · ${dLabel(ev.start)}</dd></div>` : ""}
-    <div class="steps">${["준비","인출","실전","성찰"].map((s, i) => `<div class="${i < ph ? "done" : i === ph ? "on" : ""}">${s}</div>`).join("")}</div>
-    <p class="small muted">준비(D-1 이동 중 듣기) → 인출(당일 카드·퀴즈) → 실전(실제 ${pk.area}) → 성찰(퇴근길 아쉬운 한마디 기록)</p>
+    ${(() => { const P4 = [["준비", "일정 전에 이동하면서 핵심 표현을 들어 두세요."], ["인출", "오늘 카드·퀴즈로 표현을 떠올려 보세요."], ["실전", `실제 ${pk.area}에서 표현을 써 보세요.`], ["성찰", "퇴근길에 아쉬운 한마디를 기록해 보세요."]], q = P4[Math.max(0, Math.min(3, ph))]; return `<div class="phasebox"><span class="phasechip">${q[0]} 단계</span><span class="small">${q[1]}</span></div>`; })()}
     <div class="card"><div class="row between"><h3>핵심 표현</h3><button class="btn sm" data-act="sayAll" data-pack="${KIND[ev.kind].pack}">${ic("spk", 20)} 모두 듣기</button></div>
-    <div class="list">${pk.exprs.map(x => `<div class="expr"><div class="t" style="flex:1;min-width:0"><div class="en">${esc(x.en)}</div><div class="small muted">${esc(x.ko)}</div></div><button class="play catplay ex-say" data-act="say" data-text="${esc(x.en)}" aria-label="듣기">${ic("spk", 20)}</button><button class="btn sm ghost" data-act="saveExpr" data-en="${esc(x.en)}" data-ko="${esc(x.ko)}" data-src="필수 표현 · ${esc(pk.area)}">저장</button></div>`).join("")}</div></div>
+    <div class="list">${pk.exprs.map(x => `<div class="expr"><div class="t" style="flex:1;min-width:0"><div class="en">${esc(x.en)}</div><div class="small muted">${esc(x.ko)}</div></div><button class="play catplay ex-say" data-act="say" data-text="${esc(x.en)}" aria-label="듣기">${ic("spk", 20)}</button>${exBmBtn(x.en, x.ko, `필수 표현 · ${pk.area}`)}</div>`).join("")}</div></div>
     <div class="card"><h3>요약 카드 (일정 5분 전)</h3><p class="small">${pk.exprs.slice(0, 3).map(x => esc(x.en)).join("<br>")}</p></div>
   `, `<button class="btn" data-act="practice" data-f="podcast" data-ev="${ev.id}">${ic("spk", 20)} 듣기</button><button class="btn" data-act="practice" data-f="cards" data-ev="${ev.id}">${ic("card", 20)} 카드</button><button class="btn brand" data-act="practice" data-f="quiz" data-ev="${ev.id}">${ic("quiz", 20)} 퀴즈</button>`);
 }
@@ -3765,7 +3767,9 @@ function renderConvo(){
   const bar = im === "mic"
     ? `<div class="cv-bar mic"><button class="cv-mode" data-act="cvMode" aria-label="채팅 모드로 바꾸기" title="채팅 모드">${ic("kbd", 22)}</button><button class="cv-bigmic mic" data-act="mic" data-target="cvIn" aria-label="말하기">${ic("mic", 34)}</button><span class="cv-mlabel">눌러서 말하기</span></div><input type="hidden" id="cvIn">`
     : `<div class="cv-bar"><button class="cv-mode" data-act="cvMode" aria-label="마이크 모드로 바꾸기" title="마이크 모드">${ic("mic", 22)}</button><input class="input" id="cvIn" placeholder="채팅으로도 입력 가능해요" autocomplete="off" enterkeyhint="send"><button class="cv-send" data-act="cvSend" aria-label="보내기">${ic("send", 22)}</button></div>`;
-  const foot = drive ? `<button class="btn ${CV.done ? "primary" : ""}" data-act="cvEnd">${CV.done ? "피드백 보기" : "대화 종료 후 피드백 보기"}</button>` : CV.done ? `<div class="stack" style="width:100%;gap:6px"><p class="cv-done">대화가 끝났어요. 피드백을 받아 보세요.</p><button class="btn primary" data-act="cvEnd">피드백 받기</button></div>` : `
+  const cvLeft = Math.max(0, CV_MIN - (Date.now() - CV.start));
+  if (drive && cvLeft > 0 && !CVTICK) CVTICK = setInterval(() => { const el = $("#cvLeft"); if (!CV) { clearInterval(CVTICK); CVTICK = null; return; } const l = Math.max(0, CV_MIN - (Date.now() - CV.start)); if (l <= 0) { clearInterval(CVTICK); CVTICK = null; renderConvo(); return; } if (el) el.textContent = mmss(l); }, 1000);
+  const foot = drive ? (cvLeft > 0 ? `<div class="stack" style="width:100%;gap:8px"><p class="cv-left">피드백은 5분 이상 대화하면 볼 수 있어요 · <b id="cvLeft">${mmss(cvLeft)}</b> 남음</p><button class="btn ghost" data-act="cvQuit">피드백 없이 대화 끝내기</button></div>` : `<button class="btn primary" data-act="cvEnd">대화 종료 후 피드백 보기</button>`) : CV.done ? `<div class="stack" style="width:100%;gap:6px"><p class="cv-done">대화가 끝났어요. 피드백을 받아 보세요.</p><button class="btn primary" data-act="cvEnd">피드백 받기</button></div>` : `
     <div class="stack" style="width:100%;gap:6px">${bar}
     <p class="xs" id="micHint" style="opacity:.75;text-align:center;min-height:1em" aria-live="polite"></p>
     ${call ? "" : `<button class="btn ghost" data-act="cvEnd">역할극 끝내기</button>`}</div>`;
@@ -3788,6 +3792,8 @@ async function cvSend(){
   if (CV.si >= c.script.length || turns >= 8 || /\b(bye|goodbye|drive safe|see you|talk to you (soon|then|later)|have a (great|good|nice) (day|evening|night))\b/i.test(ai)) CV.done = true;
   renderConvo(); speakOne(ai, c.voice);
 }
+const CV_MIN = 5 * 60 * 1000; let CVTICK = null;
+const mmss = ms => { const t = Math.ceil(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
 async function cvEnd(){
   if (!CV) return; stopSpeak(); const c = CV.c; const mine = CV.msgs.filter(m => m.role === "user").map(m => m.content);
   const secs = Math.round((Date.now() - CV.start) / 1000); LASTCV = CV.scen;
@@ -3917,7 +3923,6 @@ function openAddEvent(kind){
 function openWeeklyReview(){
   const used = S.exprs.filter(x => x.used > 0), stuck = S.exprs.filter(x => /성찰/.test(x.src));
   sheet("주간 회고", `
-    <div class="card"><h3>이번 주 실제로 쓴 표현</h3>${used.length ? `<ul class="small" style="margin:0;padding-left:18px">${used.map(x => `<li>${esc(x.en)} <span class="muted">· ${x.used}번</span></li>`).join("")}</ul>` : `<p class="small muted">아직 없어요. 표현을 실제로 쓰면 ‘썼어요’를 눌러 주세요.</p>`}</div>
     <div class="card"><h3>아쉬웠던 한마디</h3>${stuck.length ? `<ul class="small" style="margin:0;padding-left:18px">${stuck.map(x => `<li>${esc(x.ko)} → ${esc(x.en)}</li>`).join("")}</ul>` : `<p class="small muted">기록이 없어요.</p>`}</div>
     <div class="card"><h3>다음 주 목표</h3><div class="row" style="gap:8px"><button class="btn sm" data-act="weekAdj" data-d="-1">−</button><span class="mono">주 <span id="wkT">${S.weekly.target}</span>회</span><button class="btn sm" data-act="weekAdj" data-d="1">+</button></div>
     <p class="small muted">바쁜 주라면 최소 모드로 바꿔도 목표가 이어져요.</p></div>
@@ -4805,6 +4810,7 @@ const A = {
   timeLog: () => openTimeLog(),
   usedLog: () => openUsedLog(),
   usedGo: () => { closeSheet(); setTab("exprs"); },
+  reviewGo: () => { S.myTab = "expr"; S.exprFilter = "review"; S.exprCat = "all"; setTab("exprs"); },
   badge: t => openBadge(t.dataset.k),
   badgeGo: t => badgeGo(t.dataset.k),
   lvGoals: () => { closeSheet(); setTab("goals"); },
@@ -4869,7 +4875,9 @@ const A = {
   pSeg: () => { stopSpeak(); P.playing = false; if (P.i >= P.segs.length - 1 || P.done) { finishPlayer(); return; } arriveSeg(); },
   say: t => { stopSpeak(); speakOne(t.dataset.text, t.dataset.voice); },
   sayAll: async t => { stopSpeak(); const tok = speakToken; for (const x of PACKS[t.dataset.pack].exprs) { if (tok !== speakToken) return; await speakOne(x.en); } },
-  saveExpr: t => { addExpr(t.dataset.en, t.dataset.ko, t.dataset.src, true); toast("내 표현에 저장했어요."); },
+  saveExpr: t => { const en = t.dataset.en, ko = t.dataset.ko, src = t.dataset.src, k = S.exprs.findIndex(x => x.en === en);
+    if (k >= 0) { S.exprs.splice(k, 1); save(); toast("북마크를 해제했어요."); } else { addExpr(en, ko, src, true); toast("My 표현에 북마크했어요."); }
+    t.outerHTML = exBmBtn(en, ko, src); },
   mic: t => micClick(t.dataset.target),
   reflect: () => doReflect(),
   saveReflect: () => { if (!RF) return; S.stats.reflect++; Q().reflect = 1; addExpr(RF.en, RF.ko, "성찰 · " + (focusEvent() ? focusEvent().title : "오늘") + "에서 아쉬운 한마디", true); RF = null; closeSheet(); toast("저장했어요. 내일 출근길 카드에 나와요."); gain(5, "아쉬운 한마디 기록"); },
@@ -4923,6 +4931,7 @@ const A = {
   convo: t => openConvo(t.dataset.c),
   cvSend: () => cvSend(),
   cvEnd: () => cvEnd(),
+  cvQuit: () => { stopSpeak(); if (CVTICK) { clearInterval(CVTICK); CVTICK = null; } CV = null; closeSheet(); toast("대화를 마쳤어요. 다음엔 5분 이상 대화하고 피드백을 받아 보세요."); },
   saveCvfb: () => { CVFB.forEach(x => addExpr(x.en, x.ko, "AI 대화 피드백", true)); toast("표현을 저장했어요."); closeSheet(); },
   phoneDay: t => { const d = t.dataset.d; S.phone.days = S.phone.days.includes(d) ? S.phone.days.filter(x => x !== d) : [...S.phone.days, d].sort((a, b) => DOW.indexOf(a) - DOW.indexOf(b)); save(); render(); refreshSet(); },
   toggleTarget: t => { const e = evById(t.dataset.id); e.target = !e.target; save(); render(); },
@@ -4984,9 +4993,9 @@ const A = {
     const first = !x.bonus; x.bonus = true; save(); render(); if (first) gain(5, "실전 보너스"); else toast("써 본 표현으로 기록했어요."); },
   exReview: t => { const x = S.exprs.find(e => e.id === t.dataset.id); if (!x) return; x.review = !x.review; save(); render(); toast(x.review ? "복습할 표현에 넣었어요." : "복습 목록에서 뺐어요."); },
   exUnsave: t => { const x = S.exprs.find(e => e.id === t.dataset.id); if (!x) return;
-    sheet("저장 해제", `<div class="card stack" style="gap:6px"><b style="font-size:17px">${esc(x.en)}</b><span class="muted small">${esc(x.ko)}</span></div><p class="small muted" style="margin:4px 2px 0">My에서 이 표현을 뺄까요? 써 봤어요·복습 기록도 함께 지워지고, 받은 경험치는 그대로 남아요.</p>`,
-      `<div class="exconfirm"><button class="btn" data-act="close">계속 저장</button><button class="btn danger-soft" data-act="exUnsaveGo" data-id="${x.id}">My에서 빼기</button></div>`); },
-  exUnsaveGo: t => { const i = S.exprs.findIndex(e => e.id === t.dataset.id); if (i < 0) return; const x = S.exprs.splice(i, 1)[0]; if (x.used) S.stats.used = Math.max(0, (S.stats.used || 0) - 1); save(); closeSheet(); render(); toast("My에서 뺐어요."); },
+    sheet("북마크 해제", `<div class="card stack" style="gap:6px"><b style="font-size:17px">${esc(x.en)}</b><span class="muted small">${esc(x.ko)}</span></div><p class="small muted" style="margin:4px 2px 0">My에서 이 표현을 뺄까요? 복습 설정도 함께 지워져요. 다시 북마크하면 언제든 저장할 수 있어요.</p>`,
+      `<div class="exconfirm"><button class="btn" data-act="close">그대로 두기</button><button class="btn danger-soft" data-act="exUnsaveGo" data-id="${x.id}">북마크 해제</button></div>`); },
+  exUnsaveGo: t => { const i = S.exprs.findIndex(e => e.id === t.dataset.id); if (i < 0) return; const x = S.exprs.splice(i, 1)[0]; if (x.used) S.stats.used = Math.max(0, (S.stats.used || 0) - 1); save(); closeSheet(); render(); toast("북마크를 해제했어요."); },
   acceptPlan: () => { S.travelPlans[TP.ev] = TP.items; const ev = evById(TP.ev); if (!S.goals.some(g => g.eventId === TP.ev)) S.goals.push({id:"g" + uid(), title:`${ev.title.replace(/연차\s*[-·]?\s*/, "")}에서 숙소·식당 문제를 혼자 해결하기`, eventId:TP.ev, subs:GOAL_TPL.travel.map(t => ({t, s:0}))}); save(); closeSheet(); setTab("tasks"); toast("여행 과제를 받았어요."); checkBadges(); render(); },
   profEdit: () => { PROFEDIT = {focus:S.profile.focus}; refreshSet(); setTimeout(() => { const i = $("#stName"); if (i) i.focus(); }, 50); },
   profCancel: () => { PROFEDIT = false; refreshSet(); },
@@ -5010,6 +5019,11 @@ function toggleBm(kind, key, title, sub){ S.bookmarks = S.bookmarks || []; const
   if (S.bookmarks.some(b => b.id === id)) { S.bookmarks = S.bookmarks.filter(b => b.id !== id); save(); toast("북마크를 해제했어요."); return false; }
   S.bookmarks.unshift({id, kind, key, title, sub, at:Date.now()}); save(); toast("북마크했어요. My의 콘텐츠 탭에서 다시 볼 수 있어요."); return true; }
 const bmBtn = (kind, key) => { const on = isBm(kind, key); return `<button class="btn sq bm ${on ? "on" : ""}" data-act="bm" data-kind="${kind}" data-key="${esc(key)}" aria-pressed="${on}" aria-label="${on ? "북마크 해제" : "북마크"}">${(on ? icFill : ic)("bmark", 22)}</button>`; };
+const exBmBtn = (en, ko, src) => { const on = S.exprs.some(x => x.en === en); return `<button class="bmico ${on ? "on" : ""}" data-act="saveExpr" data-en="${esc(en)}" data-ko="${esc(ko)}" data-src="${esc(src)}" aria-pressed="${on}" aria-label="${on ? "북마크 해제" : "북마크"}">${(on ? icFill : ic)("bmark", 22)}</button>`; };
+const evLearnCtl = (e, act) => `<div class="evlearn">
+  <div class="evlearn-sw"><span class="stack" style="gap:1px;min-width:0"><b class="small">이 일정에 맞춰 학습하기</b><span class="xs muted">${e.target ? "맞춤 표현·과제를 추천해요" : "꺼져 있어요"}</span></span><button class="switch" role="switch" aria-checked="${!!e.target}" aria-label="이 일정에 맞춰 학습하기" data-act="${act}" data-id="${e.id}"><i></i></button></div>
+  ${e.target ? `<div class="evlearn-act"><button class="btn sm" data-act="pack" data-ev="${e.id}">${ic("card", 16)} 필수 표현 보기</button><button class="btn sm" data-act="goalFromEvent" data-id="${e.id}">${ic("target", 16)} 학습 목표 만들기</button></div>` : ""}
+</div>`;
 function addExpr(en, ko, src, review, quiet){ if (S.exprs.some(x => x.en === en)) return; S.exprs.unshift({id:uid(), en, ko, src, used:0, review:!!review}); save(); }
 
 document.addEventListener("click", e => {
