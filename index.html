@@ -3150,7 +3150,7 @@ function taskCard(r){
   const evName = ev ? ev.title.replace(/^연차\s*·\s*/, "") : "";
   const sg = r.type === "local" && /싱가포르|singapore/i.test(r.title + (r.ev ? r.ev.title : ""));
   const img = sg ? TASKIMG.pack : TASKIMG[r.scen] || TASKIMG[r.type];
-  return `<div class="taskc ${done ? "done" : ""} ${img ? "has-img" : ""}">${img ? `<span class="taskc-img"><img src="${img}" alt="" loading="lazy"><span class="taskc-kind">${{email:"메일", call:"통화", chat:"대화", pack:"상황 팩", local:"현지 표현", plan:"여행 준비"}[r.type] || "과제"}</span></span>` : thumb(th, null, 60)}
+  return `<div class="taskc ${done ? "done" : ""} ${img ? "has-img" : ""}">${img ? `<span class="taskc-img"><img src="${img}" alt="" loading="lazy"><span class="taskc-kind">${{email:"메일 작성", call:"통화 연습", chat:"대화 연습", pack:"상황 팩", local:"현지 표현", plan:"여행 준비"}[r.type] || "과제"}</span></span>` : thumb(th, null, 60)}
     <div class="taskc-b">${evName ? `<span class="taskc-ev">${esc(evName)}</span>` : ""}<b class="taskc-t">${esc(r.title)}</b>${done ? `<span class="done-tag">${ic("check2", 14)} 학습 완료</span>` : ""}
       <span class="taskc-d">${esc(desc)}</span>
       ${(() => { const x = sg ? ["Can I get a kopi, less sweet?", "코피(싱가포르식 커피) 덜 달게 주세요."] : TASK_EX[r.scen] || TASK_EX[r.type]; return x ? `<span class="taskc-ex"><button class="taskc-say" data-act="say" data-text="${esc(x[0])}" aria-label="예시 듣기">${ic("spk", 16)}</button><span><em>예시</em> ${esc(x[0])}<small>${esc(x[1])}</small></span></span>` : ""; })()}
