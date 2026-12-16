@@ -120,6 +120,7 @@ body:not(.eval-on) #evalPanel{top:0}
 .ev4 button{height:auto;min-height:48px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:1px}
 .ev4 button span{font-size:11px;font-weight:500;color:var(--muted);line-height:1.2}
 .evlab .input{font-weight:400}
+.evdid{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:14px;background:var(--surface,#fff);border:1px solid var(--line,#E3E8EF);border-left:4px solid #2F7CF6}.evdid b{font-size:16px}.evdid .small{color:var(--muted,#5B6577);word-break:keep-all;line-height:1.5}.evdid-k{font-size:12px;font-weight:700;color:#2F7CF6}.evdone.gave{background:#F1F3F6;color:#3C4656}
 .evfoot{display:flex;gap:8px;margin-top:6px}.evfoot .btn{flex:1}
 .evfoot.col{flex-direction:column}
 .evscale{display:flex;flex-wrap:wrap;gap:6px}
@@ -5545,7 +5546,8 @@ function evPanelHTML(){
       : `<p class="small muted">읽고 나서 시작을 누르면 시간이 재지고 앱으로 돌아가요. 막히면 위쪽 바를 눌러 이 안내를 다시 볼 수 있어요.</p>
         <div class="evfoot col"><button class="btn primary" data-ev="tStart">과업 시작</button>${T.opt ? `<button class="btn ghost" data-ev="tSkip">시간이 없어 건너뛸게요</button>` : ""}</div>`}`; }
   if (k === "seq") { const c = evCur();
-    return `${c.auto ? `<div class="evdone">${ic("check2", 22)}<span class="stack" style="gap:1px"><b>과업 완료!</b><span class="small">${esc(EV_TASKS[c.id].name)} · ${evMMSS(evElapsed(c))}</span></span></div>` : `<p class="evp-step">${c.id} ${esc(EV_TASKS[c.id].name)} · ${c.status === "gaveup" ? "그만함" : "완료"}</p>`}<h2 class="evp-h">방금 과업은 어땠나요?</h2>
+    return `${c.status === "gaveup" ? `<div class="evdone gave">${ic("next", 20)}<span class="stack" style="gap:1px"><b>다음 과업으로 넘어가요</b><span class="small">걸린 시간 ${evMMSS(evElapsed(c))}</span></span></div>` : `<div class="evdone">${ic("check2", 22)}<span class="stack" style="gap:1px"><b>과업 완료!</b><span class="small">걸린 시간 ${evMMSS(evElapsed(c))}</span></span></div>`}
+      <div class="evdid"><span class="evdid-k">방금 한 과업 · ${EVS.ti + 1} / ${EVS.tasks.length}</span><b>${c.id} ${esc(EV_TASKS[c.id].name)}</b><span class="small">${esc(EV_TASKS[c.id].scen)}</span></div><h2 class="evp-h">방금 과업은 어땠나요?</h2>
       <div class="evitems">
         <div class="evitem"><span class="evq"><b>1.</b> 전반적으로 이 과업은 얼마나 어려웠나요, 쉬웠나요?</span>${evScale("seq", 7, c.seq)}<div class="evends"><span>매우 어려움</span><span>매우 쉬움</span></div></div>
         ${EV_ASQ.map((q, i) => `<div class="evitem"><span class="evq"><b>${i + 2}.</b> ${q}</span>${evScale("a" + i, 7, (c.asq || [])[i])}<div class="evends"><span>전혀 그렇지 않다</span><span>매우 그렇다</span></div></div>`).join("")}
