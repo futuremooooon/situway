@@ -1044,9 +1044,9 @@ select.input.sm{height:40px;min-height:40px;padding:0 34px 0 12px;border-radius:
 .uc-split{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr}
 .uc-split img{width:100%;height:100%;object-fit:cover;object-position:50% 25%}
 .uc-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,14,30,.82) 0%,rgba(10,14,30,.55) 45%,rgba(10,14,30,0) 75%)}
-.uc-hook{position:absolute;left:14px;top:38px;display:flex;flex-direction:column;gap:2px;max-width:62%}
-.uc-hook b{font-size:24px;line-height:1.15;font-weight:900;color:#fff;letter-spacing:-.02em;text-shadow:0 2px 6px rgba(0,0,0,.35);word-break:keep-all}
-.uc-hook em{font-style:normal;background:var(--uc);padding:0 6px;border-radius:6px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.uc-hook{position:absolute;left:14px;top:40px;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:6px;max-width:66%}
+.uc-hook b{font-size:27px;line-height:1.3;font-weight:900;color:#fff;letter-spacing:-.02em;text-shadow:0 2px 6px rgba(0,0,0,.35);word-break:keep-all}
+.uc-hook em{font-style:normal;background:var(--uc);padding:1px 7px;border-radius:0;text-shadow:none;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .uc-say{position:absolute;left:14px;bottom:14px;max-width:70%;background:#fff;color:#191F28;font-weight:800;font-size:14px;line-height:1.3;padding:7px 11px;border-radius:14px 14px 14px 4px;box-shadow:0 4px 12px rgba(0,0,0,.25);border-left:4px solid var(--uc)}
 .uc-shade.soft{background:linear-gradient(90deg,rgba(10,14,30,.62) 0%,rgba(10,14,30,.25) 38%,rgba(10,14,30,0) 60%)}
 .uc-r .uc-hook{left:auto;right:12px;align-items:flex-end;text-align:right;top:30px}
@@ -1054,7 +1054,7 @@ select.input.sm{height:40px;min-height:40px;padding:0 34px 0 12px;border-radius:
 .uc-r .uc-say{left:auto;right:56px}
 .uc-shift .uc-blur{filter:blur(14px) saturate(1.1);transform:scale(1.15)}
 .uc-shift .uc-main{left:var(--ush);width:100%;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14%);mask-image:linear-gradient(90deg,transparent 0,#000 14%)}
-.uc-shift .uc-hook b:first-child{background:rgba(15,20,40,.72);padding:0 6px;border-radius:6px;align-self:flex-start}
+.uc-shift .uc-hook b:first-child{background:rgba(15,20,40,.72);padding:1px 7px;border-radius:0;align-self:flex-start}
 .uc-shift .uc-hook b{text-shadow:none}
 .jumpbar{position:sticky;top:-4px;z-index:6;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:8px 16px;background:var(--bg);box-shadow:0 1px 0 var(--line)}
 .jumpbar::-webkit-scrollbar{display:none}
@@ -1080,7 +1080,7 @@ select.input.sm{height:40px;min-height:40px;padding:0 34px 0 12px;border-radius:
 .ltdots i{width:6px;height:6px;border-radius:3px;background:var(--line)}
 .ltdots i.on{width:18px;background:var(--ink)}
 .rec-th{position:relative;flex:none;display:inline-flex}
-.rec-kind{position:absolute;top:-6px;left:-6px;background:#fff;color:var(--brand,#3182F6);font-size:11px;font-weight:700;line-height:1;padding:4px 7px;border-radius:999px;box-shadow:0 1px 4px rgba(0,0,0,.14)}
+.rec-kind{position:absolute;top:5px;left:5px;background:#fff;color:var(--brand,#3182F6);font-size:11px;font-weight:700;line-height:1;padding:4px 7px;border-radius:999px;box-shadow:0 1px 4px rgba(0,0,0,.14)}
 </style>
 </head>
 <body>
@@ -1422,7 +1422,7 @@ function seed(){
     done:{},
     exprs:[
       {id:uid(), en:"Shall we get started?", ko:"시작할까요?", src:"상황 팩 · 회의", used:2, review:false},
-      {id:uid(), en:"Could we push it back a little?", ko:"조금 미룰 수 있을까요?", src:"성찰 · 지난주 회의에서 막힌 말", used:0, review:true},
+      {id:uid(), en:"Could we push it back a little?", ko:"조금 미룰 수 있을까요?", src:"성찰 · 지난주 회의에서 아쉬운 한마디", used:0, review:true},
       {id:uid(), en:"Could you walk us through the numbers?", ko:"수치를 하나씩 설명해 주시겠어요?", src:"상황 팩 · 회의", used:0, review:true}
     ],
     resume:null,
@@ -1506,13 +1506,13 @@ function Q(){ const d = sod(new Date()).toISOString(); if (!S.quest || S.quest.d
 function questList(){ const q = Q(); return [
   {k:"commute", tile:"bus", icon:"bus", title:"출근길 학습 끝내기", prog:Math.min(1, q.commute), label:q.commute ? "완료" : "0/1", xp:30},
   {k:"cards", tile:"cards", icon:"card", title:"표현 카드 5장 넘기기", prog:Math.min(1, q.cards / 5), label:Math.min(5, q.cards) + "/5", xp:10},
-  {k:"reflect", tile:"chat", icon:"chat", title:"오늘 막힌 말 1개 기록하기", prog:Math.min(1, q.reflect), label:q.reflect ? "완료" : "0/1", xp:15}]; }
+  {k:"reflect", tile:"chat", icon:"chat", title:"오늘 아쉬운 한마디 1개 기록하기", prog:Math.min(1, q.reflect), label:q.reflect ? "완료" : "0/1", xp:15}]; }
 const BADGES = [
   {k:"firstCommute", name:"첫 출근길", tile:"bus", icon:"bus", test:s => s.stats.commute >= 1, n:s => s.stats.commute, goal:1, how:"출퇴근길 학습을 한 번 끝까지 해 보세요.", go:"출퇴근 경로 열기"},
   {k:"mail", name:"첫 답장 받기", tile:"mail", icon:"mail", test:s => s.stats.email >= 1, n:s => s.stats.email, goal:1, how:"영어 메일을 써서 AI 상대에게 답장을 받아 보세요.", go:"메일 쓰러 가기"},
   {k:"call", name:"첫 AI 통화", tile:"phone", icon:"phone", test:s => s.stats.call >= 1, n:s => s.stats.call, goal:1, how:"AI와 영어 전화 연습을 한 번 해 보세요.", go:"전화 연습하러 가기"},
   {k:"used3", name:"실전 사용 3회", tile:"target", icon:"target", test:s => s.stats.used >= 3, n:s => s.stats.used, goal:3, how:"배운 표현을 실제 업무·여행에서 쓰고 ‘실제로 씀’으로 표시해 보세요.", go:"내 표현 보러 가기"},
-  {k:"reflect3", name:"막힌 말 수집가", tile:"chat", icon:"chat", test:s => s.stats.reflect >= 3, n:s => s.stats.reflect, goal:3, how:"하고 싶었는데 못 한 말을 세 번 기록해 보세요.", go:"막힌 말 기록하기"},
+  {k:"reflect3", name:"아쉬운 한마디 수집가", tile:"chat", icon:"chat", test:s => s.stats.reflect >= 3, n:s => s.stats.reflect, goal:3, how:"하고 싶었는데 못 한 말을 세 번 기록해 보세요.", go:"아쉬운 한마디 기록하기"},
   {k:"travel", name:"여행 준비 시작", tile:"plan", icon:"plane", test:s => Object.keys(s.travelPlans || {}).length >= 1, n:s => Object.keys(s.travelPlans || {}).length, goal:1, how:"캘린더의 여행·출장 일정으로 여행 준비를 시작해 보세요.", go:"여행 준비하러 가기"}
 ];
 function checkBadges(){ BADGES.forEach(b => { if (!S.badges[b.k] && b.test(S)) { S.badges[b.k] = Date.now(); setTimeout(() => toast("새 배지를 받았어요: " + b.name), 1500); } }); save(); }
@@ -1690,9 +1690,9 @@ function speakOne(text, voice, rate){
     const tok = speakToken;
     const once = () => tok !== speakToken ? Promise.resolve(true) : Promise.race([
       TTS.speak(text, {voice: voice || "buttery", language:"en", rate: rate || 1}).then(() => true, e => (e && e.code === "viewer_stopped") ? true : false),
-      new Promise(r => setTimeout(() => r(true), 2500 + text.length * 120))]);
+      new Promise(r => setTimeout(() => { if (tok === speakToken) TTS_FAILS = 3; r(tok !== speakToken); }, 4000 + text.length * 150))]);
     /* a stop/pause rejects the reading: never retry it and never read it again with another voice */
-    return once().then(ok => ok || tok !== speakToken ? true : new Promise(r => setTimeout(r, 350)).then(once)).then(ok => { if (tok !== speakToken) return null; if (ok) { TTS_FAILS = 0; return null; } TTS_FAILS++; return null; });
+    return once().then(ok => ok || tok !== speakToken || TTS_FAILS >= 3 ? ok : new Promise(r => setTimeout(r, 350)).then(once)).then(ok => { if (tok !== speakToken) return null; if (ok) { TTS_FAILS = 0; return null; } TTS_FAILS++; return TTS_FAILS >= 3 ? browserSay(text, "en-US", .95 * (rate || 1), isMaleV(voice)) : null; });
   }
   return browserSay(text, "en-US", .95 * (rate || 1), isMaleV(voice));
 }
@@ -2081,7 +2081,7 @@ function defaultTravelPlan(ev){
     {d:7, type:"call", scen:"restaurant", title:"식당 예약 전화", why:"현지 식당은 전화 예약이 많아요."},
     {d:3, type:"cards", title:"공항·교통 표현 카드", why:"출퇴근길 짧은 구간에 넘기며 익혀요."},
     {d:1, type:"chat", scen:"order", title:"식당에서 주문하기 역할극", why:"출발 전날 실제 주문을 리허설해요."},
-    {d:-2, type:"review", title:"여행 회고: 써 본 말과 막힌 말", why:"귀국 후 기록이 다음 학습이 돼요."}
+    {d:-2, type:"review", title:"여행 회고: 써 본 말과 아쉬운 한마디", why:"귀국 후 기록이 다음 학습이 돼요."}
   ];
 }
 /* ---------- calendar rules: when the practice call rings ---------- */
@@ -2758,7 +2758,7 @@ function openLvMap(tab){
       ${xr("bus", "출퇴근 길 학습", "경로를 따라 이동 중 학습을 마치면", "+10")}
       ${xr("pack", "오늘의 퀘스트", "퀘스트 3개를 모두 채우고 보상을 받으면", "+10")}
       ${xr("chat", "실제로 썼어요", "내 표현을 실제 업무에서 처음 써 봤다고 기록하면", "+5")}
-      ${xr("cards", "막힌 말 기록", "일정이 끝난 뒤 막혔던 말을 기록하면", "+5")}
+      ${xr("cards", "아쉬운 한마디 기록", "일정이 끝난 뒤 아쉬웠던 한마디을 기록하면", "+5")}
       ${xr("audio", "상황 팩 연습", "대화·카드·퀴즈를 끝까지 하면 +5 · 절반 넘게 하면 +2", "+5")}
       ${xr("trip", "현지 표현", "여행 현지 표현을 처음 학습 완료하면", "+5")}
     </ul></div>`;
@@ -2831,7 +2831,7 @@ function vToday(){
   `;
 }
 function openReflect(){
-  sheet("오늘 막힌 말", `
+  sheet("오늘 아쉬운 한마디", `
     <div class="mascot-say">회의나 통화에서 하고 싶었는데 못 한 말, 한국어로 편하게 말해 주세요.</div>
     <div class="input-row"><input class="input" id="reflectIn" placeholder="예: 그 일정 조금만 미룰 수 있냐고 묻고 싶었어요">${micBtn("reflectIn")}</div>
     <p class="muted" id="micHint" aria-live="polite"></p>
@@ -3037,8 +3037,8 @@ function vTasks(){
   const cur = LTABS.some(x => x[0] === S.ltab) ? S.ltab : "jv";
   const idx = LTABS.findIndex(x => x[0] === cur);
   const panel = {
-    jv: `<div class="sec-title near"><h2>영상 유닛</h2><span class="muted small flow">준비<i>▸</i>시청<i>▸</i>연습<i>▸</i>과업<i>▸</i>성찰<i>▸</i>복습</span></div>
-      <div class="stack" style="gap:16px">${["meeting", "smalltalk", "reschedule", "hotel", "dinner"].map(unitThumb).join("")}</div>`,
+    jv: `<p class="small muted" style="margin:0">업무 장면을 보고 준비<span class="flow">▸</span>시청<span class="flow">▸</span>연습<span class="flow">▸</span>과업<span class="flow">▸</span>성찰<span class="flow">▸</span>복습 6단계로 따라 말해요.</p>
+      <div class="stack" style="gap:16px">${["meeting", "smalltalk", "reschedule", "hotel"].map(unitThumb).join("")}</div>`,
     jt: `<p class="small muted" style="margin:0">다가오는 업무 일정을 보고 골랐어요. 메일·전화 상대 역할은 AI가 맡아요.</p>
       <div class="card"><div class="row between"><h2>업무</h2><span class="chip brand">${work.length}개</span></div><div class="list">${work.map(taskCard).join("") || `<p class="small muted">학습 대상 업무 일정이 없어요.</p>`}</div></div>`,
     jr: `<p class="small muted" style="margin:0">연차·여행 일정에 맞춰 현지에서 바로 쓰는 표현을 골랐어요.</p>
@@ -3197,7 +3197,7 @@ function openPack(evId){
   sheet(esc(pk.title), `
     ${ev ? `<div class="kv"><dt>일정</dt><dd>${esc(ev.title)}</dd><dt>시각</dt><dd>${fmtDay(ev.start)} ${fmtTime(ev.start)} · ${dLabel(ev.start)}</dd></div>` : ""}
     <div class="steps">${["준비","인출","실전","성찰"].map((s, i) => `<div class="${i < ph ? "done" : i === ph ? "on" : ""}">${s}</div>`).join("")}</div>
-    <p class="small muted">준비(D-1 이동 중 듣기) → 인출(당일 카드·퀴즈) → 실전(실제 ${pk.area}) → 성찰(퇴근길 막힌 말 기록)</p>
+    <p class="small muted">준비(D-1 이동 중 듣기) → 인출(당일 카드·퀴즈) → 실전(실제 ${pk.area}) → 성찰(퇴근길 아쉬운 한마디 기록)</p>
     <div class="card"><div class="row between"><h3>핵심 표현</h3><button class="btn sm" data-act="sayAll" data-pack="${KIND[ev.kind].pack}">${ic("spk", 20)} 모두 듣기</button></div>
     <div class="list">${pk.exprs.map(x => `<div class="expr"><div class="t" style="flex:1;min-width:0"><div class="en">${esc(x.en)}</div><div class="small muted">${esc(x.ko)}</div></div><button class="play catplay ex-say" data-act="say" data-text="${esc(x.en)}" aria-label="듣기">${ic("spk", 20)}</button><button class="btn sm ghost" data-act="saveExpr" data-en="${esc(x.en)}" data-ko="${esc(x.ko)}" data-src="상황 팩 · ${esc(pk.area)}">저장</button></div>`).join("")}</div></div>
     <div class="card"><h3>요약 카드 (일정 5분 전)</h3><p class="small">${pk.exprs.slice(0, 3).map(x => esc(x.en)).join("<br>")}</p></div>
@@ -3347,7 +3347,7 @@ function renderPlayerKeep(){ const sb = $("#sb"); const st = sb ? sb.scrollTop :
 let sheetNoStop = false;
 function savePlayerResume(){ if (!P) return; S.resume = {label:(P.label || "이동 중 학습") + " · " + P.segs[P.i].label, segs:P.segs, i:P.i, ev:P.ev}; save(); }
 /* learning log: what was studied, where, how long — powers the 이번 주 학습 / 학습 시간 sheets */
-const LOGK = {commute:["이동 중 학습", "bus"], unit:["영상 유닛", "play"], call:["AI 전화", "phone"], email:["AI 메일", "mail"], cards:["표현 카드", "card"], reflect:["막힌 말 기록", "chat"]};
+const LOGK = {commute:["이동 중 학습", "bus"], unit:["영상 유닛", "play"], call:["AI 전화", "phone"], email:["AI 메일", "mail"], cards:["표현 카드", "card"], reflect:["아쉬운 한마디 기록", "chat"]};
 function logInit(){
   if (Array.isArray(S.log)) return S.log;
   const w = weekStart(new Date()), at = (d, h, m) => { const x = addDays(w, d); x.setHours(h, m, 0, 0); return x.getTime(); };
@@ -3410,7 +3410,7 @@ function finishPlayer(){
   if (!xp) { closeSheet(); render(); toast(`${what} +5 XP를 받아요.`); return; }
   sheet(real ? "학습 완료" : "연습 완료", `
     <div class="celebrate"><div class="bounce">${mascot(120, "cheer")}</div><div class="bigxp">+${xp} XP</div><h2>${real ? `이동 중 ${mins}분 학습 완료` : xp < 5 ? "절반 넘게 했어요" : "연습 완료"}</h2>${!real && xp < 5 ? `<p class="small muted">${what} +5 XP예요.</p>` : ""}<p class="small muted">${esc(pk.title)}${real || score ? ` · 퀴즈 정답 ${score}개` : ""}${hard ? ` · 어려웠던 카드 ${hard}개는 내 표현에 넣었어요` : ""}</p></div>
-    ${ev ? `<div class="card"><h3>다음 단계</h3><p class="small">${relDay(ev.start)} ${fmtTime(ev.start)} <b>${esc(ev.title)}</b> 5분 전에 요약 카드가 와요. 일정이 끝나면 ‘막힌 말’을 기록해 주세요.</p></div>` : ""}
+    ${ev ? `<div class="card"><h3>다음 단계</h3><p class="small">${relDay(ev.start)} ${fmtTime(ev.start)} <b>${esc(ev.title)}</b> 5분 전에 요약 카드가 와요. 일정이 끝나면 ‘아쉬운 한마디’을 기록해 주세요.</p></div>` : ""}
     <p class="small muted">이번 주 학습 ${S.weekly.done}/${S.weekly.minimal ? 1 : S.weekly.target}회</p>`, `<button class="btn primary" data-act="close">계속하기</button>`);
 }
 
@@ -3531,9 +3531,9 @@ function renderConvo(){
       ${DICT ? `<button class="drive-mic mic" data-act="mic" data-target="cvIn" aria-label="말하기">${ic("mic", 56)}</button>` : ""}
       <p class="small" id="micHint" style="text-align:center;opacity:.8" aria-live="polite"></p>
     </div>
-    ${CV.done ? `<p class="cv-done">대화가 끝났어요. 아래 버튼으로 피드백을 받아요.</p>` : `<div class="input-row"><input class="input" id="cvIn" placeholder="${DICT ? "말한 내용이 여기 들어가요" : "음성 입력이 없는 환경: 영어로 입력"}" autocomplete="off"><button class="btn primary" data-act="cvSend">보내기</button></div>`}`
+    ${CV.done ? `<p class="cv-done">대화가 끝났어요. 아래 버튼으로 피드백을 받아요.</p>` : `<div class="input-row"><input class="input" id="cvIn" placeholder="${DICT ? "말한 내용이 여기 들어가요" : "음성이 어려우면 채팅으로 입력하세요"}" autocomplete="off"><button class="btn primary" data-act="cvSend">보내기</button></div>`}`
   : `<div class="bubbles">${bubbles}${CV.busy ? `<div class="bub ai">…</div>` : ""}</div>`;
-  const foot = drive ? `<button class="btn ${CV.done ? "primary" : ""}" data-act="cvEnd">${CV.done ? "피드백 받기" : "대화 끝내기 · 주차 후 피드백"}</button>` : CV.done ? `<div class="stack" style="width:100%;gap:6px"><p class="cv-done">대화가 끝났어요. 피드백을 받아 보세요.</p><button class="btn primary" data-act="cvEnd">피드백 받기</button></div>` : `
+  const foot = drive ? `<button class="btn ${CV.done ? "primary" : ""}" data-act="cvEnd">${CV.done ? "피드백 보기" : "대화 종료 후 피드백 보기"}</button>` : CV.done ? `<div class="stack" style="width:100%;gap:6px"><p class="cv-done">대화가 끝났어요. 피드백을 받아 보세요.</p><button class="btn primary" data-act="cvEnd">피드백 받기</button></div>` : `
     <div class="stack" style="width:100%;gap:6px"><div class="input-row"><input class="input" id="cvIn" placeholder="영어로 답해 보세요" autocomplete="off">${micBtn("cvIn")}<button class="btn primary" data-act="cvSend">보내기</button></div>
     <p class="xs" id="micHint" style="opacity:.75" aria-live="polite"></p>
     <button class="btn ${call ? "" : "ghost"}" style="${call ? "background:#F04452;border-color:#F04452;color:#fff" : ""}" data-act="cvEnd">${call ? ic("hang", 18) + " 통화 종료" : "역할극 끝내기"}</button></div>`;
@@ -3686,7 +3686,7 @@ function openWeeklyReview(){
   const used = S.exprs.filter(x => x.used > 0), stuck = S.exprs.filter(x => /성찰/.test(x.src));
   sheet("주간 회고", `
     <div class="card"><h3>이번 주 실제로 쓴 표현</h3>${used.length ? `<ul class="small" style="margin:0;padding-left:18px">${used.map(x => `<li>${esc(x.en)} <span class="muted">· ${x.used}번</span></li>`).join("")}</ul>` : `<p class="small muted">아직 없어요. 표현을 실제로 쓰면 ‘썼어요’를 눌러 주세요.</p>`}</div>
-    <div class="card"><h3>막혔던 말</h3>${stuck.length ? `<ul class="small" style="margin:0;padding-left:18px">${stuck.map(x => `<li>${esc(x.ko)} → ${esc(x.en)}</li>`).join("")}</ul>` : `<p class="small muted">기록이 없어요.</p>`}</div>
+    <div class="card"><h3>아쉬웠던 한마디</h3>${stuck.length ? `<ul class="small" style="margin:0;padding-left:18px">${stuck.map(x => `<li>${esc(x.ko)} → ${esc(x.en)}</li>`).join("")}</ul>` : `<p class="small muted">기록이 없어요.</p>`}</div>
     <div class="card"><h3>다음 주 목표</h3><div class="row" style="gap:8px"><button class="btn sm" data-act="weekAdj" data-d="-1">−</button><span class="mono">주 <span id="wkT">${S.weekly.target}</span>회</span><button class="btn sm" data-act="weekAdj" data-d="1">+</button></div>
     <p class="small muted">바쁜 주라면 최소 모드로 바꿔도 목표가 이어져요.</p></div>
   `, `<button class="btn brand" data-act="closeReview">회고 완료</button>`);
@@ -4319,7 +4319,7 @@ function renderUnit(){
   let body = "", foot = "";
   const nextBtn = (label, extra = "") => `<button class="btn primary block xl" data-act="uNext" ${extra}>${label}</button>`;
   if (step === 0) {
-    body = `<div class="card"><span class="chip blue">이 유닛을 마치면</span><h2>${esc(u.cando)}</h2><div class="row wrap" style="gap:6px"><span class="chip">${u.area}</span><span class="chip">${u.level}</span><span class="chip">약 ${u.mins}분</span></div></div>
+    body = `<div class="card"><span class="chip blue">이 유닛을 마치면</span><h2>${esc(u.cando)}</h2><div class="row wrap" style="gap:6px"><span class="chip">${u.area}</span><span class="chip">난이도 ${u.level}</span><span class="chip">약 ${u.mins}분</span></div></div>
       <div class="sec-title"><h2>과업에 필요한 표현 ${u.targets.length}개</h2></div>
       <p class="muted">이미 아는 표현은 ‘알아요’를 눌러 건너뛰어요.</p>
       <div class="stack" style="gap:10px">${u.targets.map((t, i) => { const k = U.known.includes(i); return `<div class="tcard col ${k ? "known" : ""}"><div class="t" style="min-width:0"><div class="en">${esc(t.en)}</div><div class="muted">${esc(t.ko)}</div></div><div class="tc-acts"><button class="btn sm tc-say" data-act="say" data-text="${esc(t.en)}">${ic("spk", 16)} 음성 듣기</button><button class="btn sm tc-know ${k ? "on" : "brand"}" data-act="uKnow" data-i="${i}" aria-pressed="${k}">${k ? "✓ 알아요" : "알아요"}</button></div></div>`; }).join("")}</div>`;
@@ -4327,7 +4327,7 @@ function renderUnit(){
   } else if (step === 1) {
     body = `<div class="yt-wrap" id="ytWrap">${playerHTML()}</div>
       <div class="yt-info"><h2 class="yt-title">${esc(u.title)}</h2>
-        <div class="yt-meta"><span class="yt-av">${mascot(40, "happy", undefined, u.area)}</span><div class="stack" style="gap:0;flex:1"><b>SituWay ${esc(u.area)}</b><span class="muted small">${u.level} · ${u.chapters.length}개 구간 · ${fmtClock(unitTotal(u))}</span></div>${bmBtn("unit", U.id)}</div>
+        <div class="yt-meta"><span class="yt-av">${mascot(40, "happy", undefined, u.area)}</span><div class="stack" style="gap:0;flex:1"><b>SituWay ${esc(u.area)}</b><span class="muted small">난이도 ${u.level} · ${u.chapters.length}개 구간 · ${fmtClock(unitTotal(u))}</span></div>${bmBtn("unit", U.id)}</div>
         <div class="yt-chaps">${u.chapters.map((c, i) => `<button class="yt-chapcard ${lines[U.li].ci === i ? "on" : ""}" data-act="ytChap" data-i="${i}"><span class="mono small">${fmtClock(u.chapters.slice(0, i).flatMap(x => x.lines).reduce((a, l) => a + lineDur(l), 0))}</span><b>${i + 1}. ${esc(c.title)}</b></button>`).join("")}</div>
         <div class="yt-tabs" role="tablist"><button role="tab" data-act="ytTab" data-t="script" aria-selected="${U.tab === "script"}">스크립트</button><button role="tab" data-act="ytTab" data-t="targets" aria-selected="${U.tab === "targets"}">핵심 표현</button></div>
         <div id="ytPanel">${ytPanel()}</div></div>`;
@@ -4409,11 +4409,23 @@ function ytRotate(){
   try { if (want) screen.orientation.lock("landscape").then(() => { w.classList.remove("yt-rot"); ytRefresh(); }, fallback); else { screen.orientation.unlock(); fallback(); } } catch(e){ fallback(); }
 }
 document.addEventListener("fullscreenchange", () => { if (U && U.fs && !(document.fullscreenElement || document.webkitFullscreenElement) && !$("#ytWrap.yt-rot")) { const w = $("#ytWrap"); if (w && w.classList.contains("yt-fs") && document.fullscreenEnabled) ytFullscreen(false); } });
+let KEEP_A = null;
+function silentWav(){ const n = 8000, b = new ArrayBuffer(44 + n), d = new DataView(b), w = (o, t) => [...t].forEach((c, i) => d.setUint8(o + i, c.charCodeAt(0)));
+  w(0, "RIFF"); d.setUint32(4, 36 + n, true); w(8, "WAVE"); w(12, "fmt "); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, 8000, true); d.setUint32(28, 8000, true); d.setUint16(32, 1, true); d.setUint16(34, 8, true); w(36, "data"); d.setUint32(40, n, true);
+  for (let i = 0; i < n; i++) d.setUint8(44 + i, 128);
+  return URL.createObjectURL(new Blob([b], {type:"audio/wav"})); }
+/* called inside the user's tap: wakes the audio session so speech is heard on phones */
+function audioWake(){
+  try { if (!KEEP_A) { KEEP_A = new Audio(silentWav()); KEEP_A.loop = true; KEEP_A.setAttribute("playsinline", ""); KEEP_A.volume = 0.01; }
+    const p = KEEP_A.play(); if (p && p.catch) p.catch(() => {}); } catch(e){}
+  try { if ("speechSynthesis" in window && !TTS) { loadVoices(); speechSynthesis.resume(); if (!speechSynthesis.speaking) { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; u.lang = "en-US"; speechSynthesis.speak(u); } } } catch(e){}
+}
+function audioSleep(){ try { KEEP_A && KEEP_A.pause(); } catch(e){} }
 async function ytPlay(){
   if (!U || U.playing) return;
   const lines = unitLines(U.u);
   if (U.li >= lines.length - 1 && U.ended) { U.li = 0; U.ended = false; }
-  U.playing = true; U.showCtl = false; stopSpeak(); const tok = speakToken;
+  U.playing = true; U.showCtl = false; stopSpeak(); if (U.sound) audioWake(); const tok = speakToken;
   clearInterval(ytTimer); ytTimer = setInterval(() => { if (U && U.playing) { U.el = Date.now() - U.t0; ytRefresh(); } }, 200);
   while (U && U.playing && tok === speakToken && U.li < lines.length) {
     const l = lines[U.li]; U.t0 = Date.now(); U.el = 0; ytRefresh();
@@ -4424,8 +4436,9 @@ async function ytPlay(){
     U.li++;
   }
   if (U) { U.playing = false; U.showCtl = true; clearInterval(ytTimer); ytRefresh(); }
+  audioSleep();
 }
-function ytPause(){ if (!U) return; U.playing = false; U.showCtl = true; stopSpeak(); clearInterval(ytTimer); ytRefresh(); }
+function ytPause(){ if (!U) return; audioSleep(); U.playing = false; U.showCtl = true; stopSpeak(); clearInterval(ytTimer); ytRefresh(); }
 function ytJump(i){ const was = U.playing; ytPause(); U.li = Math.max(0, Math.min(unitLines(U.u).length - 1, i)); U.el = 0; U.ended = false; ytRefresh(); if (was) ytPlay(); }
 function unitFinish(){
   S.weekly.done++; S.weekLog.minutes += U.u.mins; logStudy("unit", "영상 유닛 · " + U.u.title, U.u.mins); U.done = true; U.step = 5;
@@ -4488,7 +4501,7 @@ function unitCover(id){
 }
 function unitThumb(id){
   const u = UNITS[id], pr = unitProg(id);
-  return `<button class="yt-card" data-act="unit" data-u="${id}"><span class="yt-thumb">${unitCover(id)}<span class="yt-lv">${u.level}</span><span class="yt-dur mono">${fmtClock(unitTotal(u))}</span>${pr.step > 0 || pr.done ? `<span class="yt-watch" style="width:${pr.done ? 100 : pr.step / 6 * 100}%"></span>` : ""}</span>
+  return `<button class="yt-card" data-act="unit" data-u="${id}"><span class="yt-thumb">${unitCover(id)}<span class="yt-lv">난이도 ${u.level}</span><span class="yt-dur mono">${fmtClock(unitTotal(u))}</span>${pr.step > 0 || pr.done ? `<span class="yt-watch" style="width:${pr.done ? 100 : pr.step / 6 * 100}%"></span>` : ""}</span>
     <span class="yt-cmeta"><span class="yt-av">${mascot(40, "happy", undefined, u.area)}</span><span class="stack" style="gap:2px;text-align:left;min-width:0"><b class="evtitle">${esc(u.title)}</b><span class="muted small">준비부터 복습까지의 6단계 학습 · 약 ${u.mins}분${pr.done ? " · 완료" : pr.step ? " · " + (pr.step + 1) + "단계부터" : ""}</span></span></span></button>`;
 }
 
@@ -4575,7 +4588,7 @@ const A = {
   saveExpr: t => { addExpr(t.dataset.en, t.dataset.ko, t.dataset.src, true); toast("내 표현에 저장했어요."); },
   mic: t => micClick(t.dataset.target),
   reflect: () => doReflect(),
-  saveReflect: () => { if (!RF) return; S.stats.reflect++; Q().reflect = 1; addExpr(RF.en, RF.ko, "성찰 · " + (focusEvent() ? focusEvent().title : "오늘") + "에서 막힌 말", true); RF = null; closeSheet(); toast("저장했어요. 내일 출근길 카드에 나와요."); gain(5, "막힌 말 기록"); },
+  saveReflect: () => { if (!RF) return; S.stats.reflect++; Q().reflect = 1; addExpr(RF.en, RF.ko, "성찰 · " + (focusEvent() ? focusEvent().title : "오늘") + "에서 아쉬운 한마디", true); RF = null; closeSheet(); toast("저장했어요. 내일 출근길 카드에 나와요."); gain(5, "아쉬운 한마디 기록"); },
   liveOpen: () => { closeSheet(); setTimeout(openLive, 30); },
   liveReal: () => liveReal(),
   liveKey: () => { const v = ($("#lvKey").value || "").trim(); if (!v) return; try { localStorage.setItem("situway-odsay-key", v); } catch(e){} toast("키를 저장했어요."); renderLive(); },
@@ -4592,7 +4605,7 @@ const A = {
   liveNext: () => liveAdvance(),
   liveStop: () => liveStop(false),
   bm: t => { const kind = t.dataset.kind, key = t.dataset.key; let title = "", sub = "";
-    if (kind === "unit") { const u = UNITS[key]; title = u ? u.title : key; sub = u ? `영상 유닛 · ${u.area} · ${u.level}` : "영상 유닛"; }
+    if (kind === "unit") { const u = UNITS[key]; title = u ? u.title : key; sub = u ? `영상 유닛 · ${u.area} · 난이도 ${u.level}` : "영상 유닛"; }
     else if (kind === "local") { const [c, e] = key.split("|"), C = COUNTRY[c], ev = evById(e); title = C ? `${C.name} 현지 표현` : key; sub = ev ? `${dLabel(ev.start)} ${ev.title}` : "현지 표현"; }
     const on = toggleBm(kind, key, title, sub);
     t.classList.toggle("on", on); t.setAttribute("aria-pressed", String(on)); t.innerHTML = (on ? icFill : ic)("bmark", 22); },
