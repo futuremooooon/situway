@@ -2907,7 +2907,6 @@ function commuteBody(){
       ${r ? `<div class="stack" style="gap:10px">${S.commute.mode === "car" ? optRow("C") : optRow("A") + (R.B !== R.A ? optRow("B") : "")}</div>
       ${S.commute.mode !== "car" && R.C.real ? `<button class="carline" data-act="mode" data-m="car">${ic("car", 18)}<span>자동차로 가면 <b>약 ${R.C.total}분</b> · ${R.C.km}km</span><span class="xs muted">지금 교통 기준</span></button>` : ""}
       <p class="xs muted rsrc">${R.real ? (R.src === "kakao" ? "실제 대중교통 경로 · 카카오맵" : "실제 대중교통 경로 · ODsay") : R.est ? (R.fail ? "실제 경로를 불러오지 못했어요 · 거리로 계산한 예상 시간이에요" : realOn() ? "실제 경로를 불러오는 중이에요… 지금은 거리로 계산한 예상 시간이에요" : "거리로 계산한 예상 시간이에요 · 실제 경로는 배포된 사이트에서 보여요") : realOn() ? "실제 경로를 불러오는 중이에요…" : "시연용 경로예요 · 실제 경로는 배포된 사이트에서 보여요"}${R.C.real ? " · 자동차 카카오모빌리티" : ""}</p>
-      ${rk !== "C" ? `<div class="seg-picker two" role="group" aria-label="지금 상태">${[["stand", "서서 가요"], ["sit", "앉아서 가요"]].map(([k, l]) => `<button data-act="posture" data-p="${k}" aria-pressed="${posture === k}">${l}</button>`).join("")}</div>` : ""}
       <div class="rdetail-h"><b>이동 순서</b><span class="small muted">타고 있을 땐 듣고, 걸을 땐 쉬어요</span></div><div class="rsteps">${steps2}</div>
       ${ev ? `<div class="studyfor"><span class="sf-v"><span class="sf-k">이동하며 배울 것</span><b>${esc(pack.title)}</b><span class="muted">${relDay(ev.start)} ${fmtTime(ev.start)} ${esc(ev.title)}에서 쓸 표현</span></span></div>` : ""}
       <button class="alert-toggle" data-act="alerts" aria-pressed="${S.alerts !== false}">${ic("bell", 20)} <span>내릴 때·갈아탈 때 이어폰으로 알림</span><b>${S.alerts !== false ? "켜짐" : "꺼짐"}</b></button>
@@ -5588,7 +5587,7 @@ document.addEventListener("input", e => { if (e.target.id === "evPid" && EVP && 
   if (k.startsWith("pn")) R.pnote[+k.slice(2)] = v; else if (k.startsWith("vn_")) R.vnote[k.slice(3)] = v; else R[k] = v; evSave(); });
 function evEntry(){ evOpen({k:"entry", d:{role:null, pid:"", c1:false, c2:false, c3:false, prof:null}}); }
 
-S.tab = "today"; try { history.replaceState({tab:"today"}, "", location.pathname + location.search + "#today"); } catch(e){}
+S.tab = "today"; if (S.commute) S.commute.posture = "stand"; try { history.replaceState({tab:"today"}, "", location.pathname + location.search + "#today"); } catch(e){}
 window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (TABS.some(t => t[0] === h) && h !== S.tab) { S.tab = h; render(); } });
 render();
 /* ?demo in the address skips the setup steps with sample answers (for reviewing screens) */
