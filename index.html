@@ -1172,6 +1172,24 @@ main > .row:has(> h1){justify-content:space-between}
 .usetog{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .usetog small{font-size:12px;color:#B26B00;font-weight:700}
 .usetog.on{background:var(--ok-soft);border-color:transparent;color:var(--ok)}
+.excard-top .exbtns{display:flex;gap:8px;flex:none}
+.exsave{height:44px;padding:0 14px 0 11px;border-radius:22px;border:0;display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;background:var(--surface-2);color:var(--muted)}
+.exsave.on{background:var(--brand-soft,#EAF2FF);color:var(--brand)}
+.exctl{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.exrow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px}
+.exrow .lb{display:flex;flex-direction:column;gap:1px;min-width:0}
+.exrow .lb b{font-size:14px}
+.exrow .lb span{font-size:12px;color:var(--muted)}
+.useseg{display:inline-flex;flex:none;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px}
+.useseg button{height:34px;padding:0 12px;border:0;border-radius:9px;background:transparent;font:inherit;font-size:14px;font-weight:700;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.useseg button small{font-size:11px;color:#B26B00}
+.useseg button[aria-pressed="true"][data-v="0"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.useseg button[aria-pressed="true"][data-v="1"]{background:var(--ok-soft);color:var(--ok)}
+.switch.rv[aria-checked="true"]{background:#F59E0B}
+.exnudge{font-size:12.5px;color:#B45309;background:rgba(255,184,0,.14);border-radius:10px;padding:8px 10px}
+.exconfirm{display:flex;gap:8px;width:100%}
+.exconfirm .btn{flex:1}
+.btn.danger-soft{color:#D92D20;background:#FEECEB;border-color:transparent}
 .yt-seekfx{position:absolute;top:0;bottom:0;width:42%;display:flex;align-items:center;justify-content:center;gap:6px;color:#fff;font-weight:700;font-size:14px;pointer-events:none;z-index:5;animation:ytSeek .65s ease-out forwards}
 .yt-seekfx.l{left:0;background:radial-gradient(ellipse at 0% 50%,rgba(255,255,255,.28),transparent 70%)}
 .yt-seekfx.r{right:0;background:radial-gradient(ellipse at 100% 50%,rgba(255,255,255,.28),transparent 70%)}
@@ -3249,13 +3267,17 @@ function vExprs(){
   ${bms.length ? `<div class="card"><div class="list">${bms.map(b => `<button class="bmitem" data-act="bmOpen" data-id="${esc(b.id)}">${b.kind === "unit" && UNITS[b.key] ? `<span class="bmthumb">${unitCover(b.key)}</span>` : thumb(b.kind === "unit" ? "video" : "trip", "", 56)}<span class="stack" style="gap:2px;min-width:0;text-align:left;flex:1"><span class="catlabel" style="--cc:var(--brand);--cb:var(--brand-soft,#EAF2FF)">${b.kind === "unit" ? "영상" : "현지 표현"}</span><b>${esc(b.title)}</b><span class="xs muted">${esc(b.sub || "")}</span></span>${ic("chev", 20)}</button>`).join("")}</div></div>`
     : `<div class="card stack" style="align-items:center;text-align:center;gap:8px;padding:28px 16px">${mascot(64, "happy")}<b>아직 북마크한 ${mt === "video" ? "영상이" : "콘텐츠가"} 없어요</b><span class="small muted">${mt === "video" ? "영상 유닛에서 북마크 버튼을 누르면 여기 모여요." : "현지 표현에서 북마크 버튼을 누르면 여기 모여요."}</span></div>`}`;
   return tabsH + `
-  <div class="seg-picker exfilter" role="group" aria-label="표현 필터">${[["all","전체"],["review","복습할 표현"],["used","실제로 쓴 표현"]].map(([k, l]) => `<button data-act="exprFilter" data-f="${k}" aria-pressed="${f === k}">${l}</button>`).join("")}</div>
+  <div class="seg-picker exfilter" role="group" aria-label="표현 필터">${[["all","전체"],["review","복습할 표현"],["used","써 본 표현"]].map(([k, l]) => `<button data-act="exprFilter" data-f="${k}" aria-pressed="${f === k}">${l}</button>`).join("")}</div>
   <div class="catrow" role="group" aria-label="상황별">${[["all", "전체", null], ...Object.entries(CAT).map(([k, v]) => [k, v.label, v])].map(([k, l, v]) => `<button class="catchip" data-act="exprCat" data-c="${k}" aria-pressed="${cf === k}" style="${v ? `--cc:${v.c};--cb:${v.bg}` : ""}">${v ? `<i></i>` : ""}${l}${k !== "all" ? ` <span>${counts[k]}</span>` : ""}</button>`).join("")}</div>
   <div class="exlist">${shown.map(x => { const c = CAT[exprCat(x)]; return `
     <div class="excard" style="--cc:${c.c};--cb:${c.bg}">
-      <div class="excard-top"><span class="row" style="gap:6px;flex-wrap:wrap">${x.review ? `<span class="rvchip">복습할 표현</span>` : ""}<span class="catlabel">${c.label}</span></span><button class="play catplay ex-say" data-act="say" data-text="${esc(x.en)}" aria-label="듣기">${ic("spk", 20)}</button></div>
+      <div class="excard-top"><span class="row" style="gap:6px;flex-wrap:wrap"><span class="catlabel">${c.label}</span></span><span class="exbtns"><button class="exsave on" data-act="exUnsave" data-id="${x.id}" aria-pressed="true" aria-label="저장됨 · 누르면 My에서 빼기">${icFill("bmark", 18)}<span>저장됨</span></button><button class="play catplay ex-say" data-act="say" data-text="${esc(x.en)}" aria-label="듣기">${ic("spk", 20)}</button></span></div>
       <div class="en">${esc(x.en)}</div><div class="muted">${esc(x.ko)}</div><div class="muted small">${esc(x.src.replace(/^[^·]*·\s*/, ""))}</div>
-      <div class="exact"><button class="usetog ${x.used ? "on" : ""}" data-act="used" data-id="${x.id}" aria-pressed="${!!x.used}">${x.used ? `${ic("check2", 16)} 사용 완료` : `써 봤어요${x.bonus ? "" : ` <small>+5 XP</small>`}`}</button></div>
+      <div class="exctl">
+        <div class="exrow"><span class="lb"><b>실제로 써 봤나요?</b><span>${x.used ? "써 본 표현으로 기록됐어요" : "써 봤다면 표시해 주세요"}</span></span><span class="useseg" role="group" aria-label="사용 여부"><button data-act="used" data-id="${x.id}" data-v="0" aria-pressed="${!x.used}">아직</button><button data-act="used" data-id="${x.id}" data-v="1" aria-pressed="${!!x.used}">${x.used ? ic("check2", 14) + " " : ""}써 봤어요${x.used || x.bonus ? "" : ` <small>+5</small>`}</button></span></div>
+        <div class="exrow"><span class="lb"><b>복습 반복</b><span>${x.review ? "복습할 표현에서 계속 보여요" : "복습 목록에서 빠져 있어요"}</span></span><button class="switch rv" role="switch" aria-checked="${!!x.review}" aria-label="복습 반복" data-act="exReview" data-id="${x.id}"><i></i></button></div>
+        ${x.used && x.review ? `<div class="exnudge">써 본 표현이에요. 이제 익숙하다면 복습 반복을 꺼도 돼요.</div>` : ""}
+      </div>
     </div>`; }).join("") || `<div class="card"><p class="muted" style="margin:0">이 조건에 맞는 표현이 없어요.</p></div>`}</div>`;
 }
 function vGoals(){
@@ -4953,10 +4975,16 @@ const A = {
   cvMode: () => { if (!CV) return; const m = CV.voice ? "chat" : "mic"; if (micOn && DICT) DICT.stop().catch(() => {}); CV.inMode = m; S.cvInMode = m; save(); renderConvo(); if (m === "chat") { const i = $("#cvIn"); if (i) i.focus(); } },
   myTab: t => { S.myTab = t.dataset.t; save(); render(); const m = document.querySelector("main"); if (m) m.scrollTop = 0; },
   jump: t => setLtab(t.dataset.to),
-  used: t => { const x = S.exprs.find(e => e.id === t.dataset.id); if (!x) return;
-    if (x.used) { x.used = 0; x.bonus = true; S.stats.used = Math.max(0, (S.stats.used || 0) - 1); save(); render(); toast("사용 완료를 취소했어요."); return; }
-    x.used = 1; x.review = false; S.stats.used++; if (/started|agenda|update|walk us/i.test(x.en)) bumpSub("g1", 0, 2);
-    const first = !x.bonus; x.bonus = true; save(); render(); if (first) gain(5, "실전 보너스"); else toast("사용 완료로 표시했어요."); },
+  used: t => { const x = S.exprs.find(e => e.id === t.dataset.id); if (!x) return; const v = t.dataset.v === "1";
+    if (!v) { if (!x.used) return; x.used = 0; x.bonus = true; S.stats.used = Math.max(0, (S.stats.used || 0) - 1); save(); render(); toast("‘아직’으로 바꿨어요."); return; }
+    if (x.used) return;
+    x.used = 1; S.stats.used++; if (/started|agenda|update|walk us/i.test(x.en)) bumpSub("g1", 0, 2);
+    const first = !x.bonus; x.bonus = true; save(); render(); if (first) gain(5, "실전 보너스"); else toast("써 본 표현으로 기록했어요."); },
+  exReview: t => { const x = S.exprs.find(e => e.id === t.dataset.id); if (!x) return; x.review = !x.review; save(); render(); toast(x.review ? "복습할 표현에 넣었어요." : "복습 목록에서 뺐어요."); },
+  exUnsave: t => { const x = S.exprs.find(e => e.id === t.dataset.id); if (!x) return;
+    sheet("저장 해제", `<div class="card stack" style="gap:6px"><b style="font-size:17px">${esc(x.en)}</b><span class="muted small">${esc(x.ko)}</span></div><p class="small muted" style="margin:4px 2px 0">My에서 이 표현을 뺄까요? 써 봤어요·복습 기록도 함께 지워지고, 받은 경험치는 그대로 남아요.</p>`,
+      `<div class="exconfirm"><button class="btn" data-act="close">계속 저장</button><button class="btn danger-soft" data-act="exUnsaveGo" data-id="${x.id}">My에서 빼기</button></div>`); },
+  exUnsaveGo: t => { const i = S.exprs.findIndex(e => e.id === t.dataset.id); if (i < 0) return; const x = S.exprs.splice(i, 1)[0]; if (x.used) S.stats.used = Math.max(0, (S.stats.used || 0) - 1); save(); closeSheet(); render(); toast("My에서 뺐어요."); },
   acceptPlan: () => { S.travelPlans[TP.ev] = TP.items; const ev = evById(TP.ev); if (!S.goals.some(g => g.eventId === TP.ev)) S.goals.push({id:"g" + uid(), title:`${ev.title.replace(/연차\s*[-·]?\s*/, "")}에서 숙소·식당 문제를 혼자 해결하기`, eventId:TP.ev, subs:GOAL_TPL.travel.map(t => ({t, s:0}))}); save(); closeSheet(); setTab("tasks"); toast("여행 과제를 받았어요."); checkBadges(); render(); },
   profEdit: () => { PROFEDIT = {focus:S.profile.focus}; refreshSet(); setTimeout(() => { const i = $("#stName"); if (i) i.focus(); }, 50); },
   profCancel: () => { PROFEDIT = false; refreshSet(); },
