@@ -1130,8 +1130,17 @@ main > .row:has(> h1){justify-content:space-between}
 .drive-modebar{justify-content:center}
 .drive-modebar .cv-mode{width:auto;padding:0 16px;gap:8px;display:inline-flex;align-items:center;font:inherit;font-size:14px;font-weight:600}
 .cv-hang{height:42px !important;padding:0 18px !important;font-size:15.5px !important;gap:6px !important}
-.cv-bar .cv-bigmic.mic{width:96px;height:96px}
+.cv-bar .cv-bigmic.mic{width:82px;height:82px}
 .cv-bar.mic{padding:10px 0 6px}
+.mconds{background:#F4F8FF;border:1px solid #D9E7FF;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.mconds ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.mconds li{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink)}
+.mconds li i{flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid #B8C4D6;display:grid;place-items:center;color:transparent}
+.mconds li.ok i{background:#12B886;border-color:#12B886;color:#fff}
+.mconds li.ok span{color:var(--muted);text-decoration:line-through}
+.mconds-n{font-weight:800;color:var(--brand,#3182F6)}
+.mhints{display:flex;flex-wrap:wrap;gap:6px}
+.mhint{border:1px solid #D9E7FF;background:#fff;color:#1B64DA;border-radius:999px;padding:6px 10px;font:inherit;font-size:13px;text-align:left;cursor:pointer}
 </style>
 </head>
 <body>
@@ -3509,12 +3518,24 @@ function renderEmail(){
       <div class="mfield"><span class="mlab">받는사람</span><span class="mrcpt">${mailAvatar(sc.who)}${esc(sc.addr)}</span></div>
       <div class="mfield"><span class="mlab">제목</span>${EM.thread.length ? `<span class="mval">Re: ${esc(subj)}</span>` : `<input class="minput" id="emSubj" placeholder="${esc(sc.subj)}" value="${esc(EM.subj)}" data-input="emSubj" autocomplete="off">`}</div>
       <textarea class="mbody" id="emBody" placeholder="${esc(EM.thread.length ? "답장 쓰기 (영어)" : sc.ph + "\n\n(영어로 써 주세요)")}" data-change="emDraft">${esc(EM.thread.length ? "" : (S.drafts && S.drafts[EM.scen]) || "")}</textarea></div>` : "";
+  const draft0 = EM.thread.length ? "" : ((S.drafts && S.drafts[EM.scen]) || "");
+  const conds = EM.composing && !EM.thread.length && sc.checks ? `<section class="mconds">
+      <div class="row between"><b>이 내용을 넣어 보세요</b><span class="mconds-n" id="emCondN">${sc.checks.filter(c => c.re.test(draft0)).length}/${sc.checks.length}</span></div>
+      <ul>${sc.checks.map((c, i) => `<li data-i="${i}" class="${c.re.test(draft0) ? "ok" : ""}"><i>${ic("check2", 14)}</i><span>${esc(c.label)}</span></li>`).join("")}</ul>
+      <b class="xs muted">막히면 눌러서 넣기</b>
+      <div class="mhints">${sc.hints.map(h => `<button class="mhint" data-act="emIns" data-t="${esc(h)}">${esc(h)}</button>`).join("")}</div>
+    </section>` : "";
   const fb = EM.fb ? feedbackHTML(EM.fb) : "";
   const head = EM.thread.length ? `<div class="msubj"><h2>${esc(subj)}</h2><span class="chip">받은편지함</span></div>` : "";
   const foot = EM.composing
     ? `<button class="btn primary" data-act="sendEmail" ${EM.busy ? "disabled" : ""}>${ic("send", 20)} 보내기</button>`
     : `<button class="btn" data-act="close">닫기</button><button class="btn primary" data-act="emReply" ${EM.thread.length >= 6 || EM.busy ? "disabled" : ""}>${ic("reply", 20)} 답장하기</button>`;
-  sheet(EM.thread.length ? "받은편지함" : "메일 쓰기", `${task}${head}<div class="mthread">${thread}${typing}</div>${compose}${fb}`, foot, "mailapp");
+  sheet(EM.thread.length ? "받은편지함" : "메일 쓰기", `${task}${head}<div class="mthread">${thread}${typing}</div>${conds}${compose}${fb}`, foot, "mailapp");
+  const tb = $("#emBody"); if (tb && sc.checks && !EM.thread.length) tb.addEventListener("input", () => emCondSync(sc, tb.value));
+}
+function emCondSync(sc, v){
+  let n = 0; document.querySelectorAll(".mconds li").forEach(li => { const ok = sc.checks[+li.dataset.i].re.test(v); li.classList.toggle("ok", ok); if (ok) n++; });
+  const c = $("#emCondN"); if (c) c.textContent = n + "/" + sc.checks.length;
 }
 function feedbackHTML(r){
   return `<section class="card mfb"><div class="row between"><h3>학습 피드백</h3><span class="chip ${r.achieved ? "ok" : ""}">${r.achieved ? "과제 달성" : "정보가 더 필요해요"}</span></div>
@@ -3613,7 +3634,7 @@ function renderConvo(){
   : `<div class="bubbles">${bubbles}${CV.busy ? `<div class="bub ai">…</div>` : ""}</div>`;
   const im = CV.inMode || S.cvInMode || "mic"; CV.voice = im === "mic";
   const bar = im === "mic"
-    ? `<div class="cv-bar mic"><button class="cv-mode" data-act="cvMode" aria-label="채팅 모드로 바꾸기" title="채팅 모드">${ic("kbd", 22)}</button><button class="cv-bigmic mic" data-act="mic" data-target="cvIn" aria-label="말하기">${ic("mic", 40)}</button><span class="cv-mlabel">눌러서 말하기</span></div><input type="hidden" id="cvIn">`
+    ? `<div class="cv-bar mic"><button class="cv-mode" data-act="cvMode" aria-label="채팅 모드로 바꾸기" title="채팅 모드">${ic("kbd", 22)}</button><button class="cv-bigmic mic" data-act="mic" data-target="cvIn" aria-label="말하기">${ic("mic", 34)}</button><span class="cv-mlabel">눌러서 말하기</span></div><input type="hidden" id="cvIn">`
     : `<div class="cv-bar"><button class="cv-mode" data-act="cvMode" aria-label="마이크 모드로 바꾸기" title="마이크 모드">${ic("mic", 22)}</button><input class="input" id="cvIn" placeholder="채팅으로도 입력 가능해요" autocomplete="off" enterkeyhint="send"><button class="cv-send" data-act="cvSend" aria-label="보내기">${ic("send", 22)}</button></div>`;
   const foot = drive ? `<button class="btn ${CV.done ? "primary" : ""}" data-act="cvEnd">${CV.done ? "피드백 보기" : "대화 종료 후 피드백 보기"}</button>` : CV.done ? `<div class="stack" style="width:100%;gap:6px"><p class="cv-done">대화가 끝났어요. 피드백을 받아 보세요.</p><button class="btn primary" data-act="cvEnd">피드백 받기</button></div>` : `
     <div class="stack" style="width:100%;gap:6px">${bar}
@@ -4802,6 +4823,9 @@ const A = {
   closeReview: () => { closeSheet(); toast(`다음 주 목표 주 ${S.weekly.target}회로 정했어요.`); },
   exprFilter: t => { S.exprFilter = t.dataset.f; render(); },
   exprCat: t => { S.exprCat = t.dataset.c; render(); },
+  emIns: t => { const b = $("#emBody"); if (!b) return; const add = t.dataset.t, v = b.value; const at = b.selectionStart != null && document.activeElement === b ? b.selectionStart : v.length;
+    const pre = v.slice(0, at), sep = !pre || /\n$/.test(pre) ? "" : (/[.!?]\s*$/.test(pre) ? " " : "\n");
+    b.value = pre + sep + add + v.slice(at); b.dispatchEvent(new Event("input", {bubbles:true})); b.dispatchEvent(new Event("change", {bubbles:true})); b.focus(); const p = (pre + sep + add).length; b.setSelectionRange(p, p); },
   cvMode: () => { if (!CV) return; const m = CV.voice ? "chat" : "mic"; if (micOn && DICT) DICT.stop().catch(() => {}); CV.inMode = m; S.cvInMode = m; save(); renderConvo(); if (m === "chat") { const i = $("#cvIn"); if (i) i.focus(); } },
   myTab: t => { S.myTab = t.dataset.t; save(); render(); const m = document.querySelector("main"); if (m) m.scrollTop = 0; },
   jump: t => setLtab(t.dataset.to),
