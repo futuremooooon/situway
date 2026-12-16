@@ -120,7 +120,8 @@ body:not(.eval-on) #evalPanel{top:0}
 .ev4 button{height:auto;min-height:48px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:1px}
 .ev4 button span{font-size:11px;font-weight:500;color:var(--muted);line-height:1.2}
 .evlab .input{font-weight:400}
-.evdone{align-items:flex-start}.evdone>svg{margin-top:3px;flex:none}.evdid-t{font-size:15px;font-weight:700;color:var(--ink,#1B2330);word-break:keep-all;margin-top:4px}.evdid-s{font-size:14px;line-height:1.55;color:var(--ink,#1B2330);word-break:keep-all;opacity:.85}.evdid-s b{font-size:14px;margin-right:4px}.evdone.gave{background:#F1F3F6;color:#3C4656}
+.evdone{align-items:flex-start}.evdone>svg{margin-top:3px;flex:none}.evundo{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;margin-top:8px;border:1.5px solid var(--line,#E3E8EF);border-radius:12px;background:var(--surface,#fff);font:inherit;font-size:14px;font-weight:700;color:var(--ink,#1B2330);cursor:pointer}
+.evdid-t{font-size:15px;font-weight:700;color:var(--ink,#1B2330);word-break:keep-all;margin-top:4px}.evdid-s{font-size:14px;line-height:1.55;color:var(--ink,#1B2330);word-break:keep-all;opacity:.85}.evdid-s b{font-size:14px;margin-right:4px}.evdone.gave{background:#F1F3F6;color:#3C4656}
 .evfoot{display:flex;gap:8px;margin-top:6px}.evfoot .btn{flex:1}
 .evfoot.col{flex-direction:column}
 .evscale{display:flex;flex-wrap:wrap;gap:6px}
@@ -5548,7 +5549,7 @@ function evPanelHTML(){
         <div class="evfoot col"><button class="btn primary" data-ev="tStart">과업 시작</button>${T.opt ? `<button class="btn ghost" data-ev="tSkip">시간이 없어 건너뛸게요</button>` : ""}</div>`}`; }
   if (k === "seq") { const c = evCur();
     return `${(() => { const gave = c.status === "gaveup", nm = `‘${c.id} ${esc(EV_TASKS[c.id].name)}’`;
-        return `<div class="evdone${gave ? " gave" : ""}">${gave ? ic("next", 20) : ic("check2", 22)}<span class="stack" style="gap:4px"><b>${gave ? "다음 과업으로 넘어가요" : "과업 완료!"}</b><span class="small">${EVS.ti + 1} / ${EVS.tasks.length} · 걸린 시간 ${evMMSS(evElapsed(c))}</span><span class="evdid-t">방금 ${nm} 과업을 ${gave ? "넘겼어요" : "끝냈어요"}.</span><span class="evdid-s"><b>과업 설명</b> ${esc(EV_TASKS[c.id].scen)}</span></span></div>`; })()}<h2 class="evp-h">방금 과업은 어땠나요?</h2>
+        return `<div class="evdone${gave ? " gave" : ""}">${gave ? ic("next", 20) : ic("check2", 22)}<span class="stack" style="gap:4px"><b>${gave ? "다음 과업으로 넘어가요" : "과업 완료!"}</b><span class="small">${EVS.ti + 1} / ${EVS.tasks.length} · 걸린 시간 ${evMMSS(evElapsed(c))}</span><span class="evdid-t">방금 ${nm} 과업을 ${gave ? "넘겼어요" : "끝냈어요"}.</span><span class="evdid-s"><b>과업 설명</b> ${esc(EV_TASKS[c.id].scen)}</span></span></div>${c.auto ? "" : `<button class="evundo" data-ev="tUndo">${ic("back", 16)} 잘못 눌렀어요, 과업으로 돌아가기</button>`}`; })()}<h2 class="evp-h">방금 과업은 어땠나요?</h2>
       <div class="evitems">
         <div class="evitem"><span class="evq"><b>1.</b> 전반적으로 이 과업은 얼마나 어려웠나요, 쉬웠나요?</span>${evScale("seq", 7, c.seq)}<div class="evends"><span>매우 어려움</span><span>매우 쉬움</span></div></div>
         ${EV_ASQ.map((q, i) => `<div class="evitem"><span class="evq"><b>${i + 2}.</b> ${q}</span>${evScale("a" + i, 7, (c.asq || [])[i])}<div class="evends"><span>전혀 그렇지 않다</span><span>매우 그렇다</span></div></div>`).join("")}
@@ -5661,6 +5662,7 @@ const EV_ACT = {
   tHelp: () => { const c = evCur(); c.help = (c.help || 0) + 1; c.log.push({a:"(도움 요청)", at:Date.now(), scr:evScreen()}); evSave(); evClose(); toast("도움 요청을 기록했어요."); },
   tDone: () => { const c = evCur(); evPause(false); c.end = Date.now(); c.sigEnd = evSignals(c); c.status = "done"; evSave(); evBar(); evOpen("seq"); render(); },
   tGive: () => { const c = evCur(); evPause(false); c.end = Date.now(); c.sigEnd = evSignals(c); c.status = "gaveup"; evSave(); evBar(); evOpen("seq"); render(); },
+  tUndo: () => { const c = evCur(); if (!c || !c.end) return; c.pausedMs = (c.pausedMs || 0) + Date.now() - c.end; const was = c.status; delete c.end; delete c.sigEnd; delete c.status; delete c.auto; delete c.autoPending; c.log.push({a:was === "gaveup" ? "(넘기기 취소)" : "(완료 취소)", at:Date.now(), scr:"과업 후 질문"}); evSave(); evClose(); render(); toast("과업으로 돌아왔어요. 이어서 해 주세요."); },
   tSkip: () => { const c = evCur(); c.status = "skipped"; evSave(); evNextTask(); },
   pick: t => { const n = t.dataset.n, v = +t.dataset.v;
     if (EVP.k === "seq") { const c = evCur(); if (n === "seq") c.seq = v; else { c.asq = c.asq || []; c.asq[+n.slice(1)] = v; } const nt = $("#evNote"); if (nt) c.note = nt.value; }
