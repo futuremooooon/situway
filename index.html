@@ -1172,6 +1172,11 @@ main > .row:has(> h1){justify-content:space-between}
 .usetog{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .usetog small{font-size:12px;color:#B26B00;font-weight:700}
 .usetog.on{background:var(--ok-soft);border-color:transparent;color:var(--ok)}
+.yt-seekfx{position:absolute;top:0;bottom:0;width:42%;display:flex;align-items:center;justify-content:center;gap:6px;color:#fff;font-weight:700;font-size:14px;pointer-events:none;z-index:5;animation:ytSeek .65s ease-out forwards}
+.yt-seekfx.l{left:0;background:radial-gradient(ellipse at 0% 50%,rgba(255,255,255,.28),transparent 70%)}
+.yt-seekfx.r{right:0;background:radial-gradient(ellipse at 100% 50%,rgba(255,255,255,.28),transparent 70%)}
+@keyframes ytSeek{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
+.cal-sticky{position:sticky;top:-4px;z-index:6;margin:0 -16px;padding:8px 16px;background:var(--bg)}
 </style>
 </head>
 <body>
@@ -3059,7 +3064,7 @@ function vCalendar(){
   const keys = Object.keys(days).sort();
   return `
   <div class="row between"><h1>일정</h1><button class="btn sm brand" data-act="addEvent">${ic("plus", 20)} 일정 추가</button></div>
-  <div class="segctl" role="tablist">${[["list","목록"],["day","일"],["week","주"],["month","월"]].map(([v, l]) => `<button role="tab" aria-selected="${CAL.view === v}" data-act="calView" data-v="${v}">${l}</button>`).join("")}</div>
+  <div class="cal-sticky"><div class="segctl" role="tablist">${[["list","목록"],["day","일"],["week","주"],["month","월"]].map(([v, l]) => `<button role="tab" aria-selected="${CAL.view === v}" data-act="calView" data-v="${v}">${l}</button>`).join("")}</div></div>
   ${CAL.view !== "list" ? calViewBody() : ""}${CAL.view !== "list" ? "" : `
   ${S.events.some(e => e.demo) ? `<button class="demo-note" data-act="gcalSet">${ic("cal", 16)}<span>지금 보이는 일정은 시연 데이터예요. <b>설정에서 Google 캘린더를 연결</b>하면 실제 일정으로 바뀌어요.</span></button>` : ""}
   ${keys.map(k => `<div class="dayhead">${fmtDay(k)} · ${relDay(k)}</div><div class="card"><div class="list">${days[k].sort((a, b) => new Date(a.start) - new Date(b.start)).map(e => e.block ? `
@@ -4609,8 +4614,16 @@ function ytPanel(){
   let acc = 0;
   return `<div class="yt-script">${lines.map((l, i) => { const t0 = acc; acc += lineDur(l); return `${i === 0 || lines[i - 1].ci !== l.ci ? `<div class="yt-sh">${l.ci + 1}. ${esc(u.chapters[l.ci].title)}</div>` : ""}<button class="yt-line ${i === U.li ? "on" : ""}" data-act="ytLine" data-i="${i}"><span class="yt-ts mono">${fmtClock(t0)}</span><span class="stack" style="gap:2px;text-align:left"><span class="muted small">${esc(l.who)}</span><span class="en-line">${markTargets(u, l.en)}</span>${U.cc === "both" || U.cc === "ko" ? `<span class="muted">${esc(l.ko)}</span>` : ""}</span></button>`; }).join("")}</div>`;
 }
+/* don't rebuild the player while a finger is down on it: a rebuild between press and release swallowed taps */
+let YT_HOLD = false, YT_PENDING = false;
+document.addEventListener("pointerdown", e => { if (e.target.closest && e.target.closest("#ytWrap")) YT_HOLD = true; }, true);
+const ytRelease = () => { if (!YT_HOLD) return; setTimeout(() => { YT_HOLD = false; if (YT_PENDING) { YT_PENDING = false; ytRefresh(); } }, 30); };
+document.addEventListener("pointerup", ytRelease, true); document.addEventListener("pointercancel", ytRelease, true);
+let YT_TAP = null;
+function ytFlash(dir){ const v = document.querySelector(".yt-video"); if (!v) return; const f = document.createElement("div"); f.className = "yt-seekfx " + (dir < 0 ? "l" : "r"); f.innerHTML = dir < 0 ? `${ic("prev", 26)}<span>이전 문장</span>` : `<span>다음 문장</span>${ic("next", 26)}`; v.appendChild(f); setTimeout(() => f.remove(), 650); }
 function ytRefresh(){
   if (!U || U.step !== 1) return;
+  if (YT_HOLD) { YT_PENDING = true; return; }
   const w = $("#ytWrap");
   if (w) {
     const keep = shotOf(U.li) && w.querySelector("#ytScene.shots");
@@ -4688,7 +4701,13 @@ const UNIT_ACTS = {
   uGo: t => { ytPause(); U.step = +t.dataset.i; saveUnitProg(); renderUnit(); },
   uNext: () => { ytPause(); if (U.step === 2 && U.u.order[U.oi]) { U.oi++; U.picked = []; U.checked = false; U.pool = null; renderUnit(); return; } if (U.step >= 5) { unitFinish(); return; } U.step++; saveUnitProg(); renderUnit(); const sb = $("#sb"); if (sb) sb.scrollTop = 0; },
   uKnow: t => { const i = +t.dataset.i; U.known = U.known.includes(i) ? U.known.filter(x => x !== i) : [...U.known, i]; saveUnitProg(); renderUnit(); },
-  ytTap: (t, e) => { if (e.target.closest("button")) return; if (U.menu) { U.menu = false; ytRefresh(); return; } U.showCtl = !U.showCtl; ytRefresh(); },
+  ytTap: (t, e) => { if (e.target.closest("button") || e.target.closest(".yt-menu")) return; if (U.menu) { U.menu = false; ytRefresh(); return; }
+    /* YouTube-style: one tap shows or hides the controls; a double tap on the left or right half goes back or forward */
+    const r = t.getBoundingClientRect(), side = (e.clientX - r.left) < r.width / 2 ? -1 : 1, now = Date.now();
+    if (YT_TAP && now - YT_TAP.at < 320 && YT_TAP.side === side) { clearTimeout(YT_TAP.tm); YT_TAP = {at:now, side, tm:0}; ytJump(U.li + side); if (!U.playing) ytPlay(); ytFlash(side); return; }
+    if (YT_TAP) clearTimeout(YT_TAP.tm);
+    YT_TAP = {at:now, side, tm:setTimeout(() => { YT_TAP = null; U.showCtl = !U.showCtl; ytRefresh();
+      clearTimeout(ytCtlTimer); if (U.showCtl && U.playing) ytCtlTimer = setTimeout(() => { if (U && U.playing && !U.menu) { U.showCtl = false; ytRefresh(); } }, 3000); }, 260)}; },
   ytPlay: () => { if (U.playing) ytPause(); else ytPlay(); },
   ytSeek: t => ytJump(U.li + (+t.dataset.d)),
   ytLine: t => { ytJump(+t.dataset.i); if (!U.playing) ytPlay(); },
