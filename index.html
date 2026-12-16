@@ -5466,7 +5466,7 @@ function evMetrics(c){
   const cnt = {}; L.forEach(x => { const k = evTapKey(x); cnt[k] = (cnt[k] || 0) + 1; });
   const rep = Object.entries(cnt).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]);
   let rapid = 0; for (let i = 1; i < L.length; i++) if (evTapKey(L[i]) === evTapKey(L[i - 1]) && L[i].at - L[i - 1].at < 1500) rapid++;
-  const sig = evSignals(c), met = sig.filter(x => x[1]).length;
+  const sig = c.sigEnd || evSignals(c), met = sig.filter(x => x[1]).length;
   return {dur, clicks:taps.length, dead:L.length - taps.length, backs, repeats:rep.reduce((s, [, n]) => s + n - 1, 0), rapid, topRepeat:rep[0] ? `${rep[0][0]} (${rep[0][1]}번)` : "", repeatList:rep.slice(0, 10).map(([k, n]) => ({place:k, count:n})), screenSec, first:taps[0] ? `${taps[0].scr} · ${taps[0].a}` : "", longest:longest ? `${longest[0]} (${longest[1]}초)` : "", auto:sig.length ? `${met}/${sig.length}` : "", autoPass:sig.length && met === sig.length, over:dur > EV_TASKS[c.id].lim};
 }
 
@@ -5475,7 +5475,7 @@ function evAutoCheck(){
   const c = evCur(); if (!c || !c.start || c.end || c.autoPending || c.pauseAt) return;
   const sig = evSignals(c); if (!sig.length || !sig.every(x => x[1])) return;
   c.autoPending = true;
-  setTimeout(() => { const c2 = evCur(); if (c2 !== c || c.end) return; c.end = Date.now(); c.status = "done"; c.auto = true; delete c.autoPending; evSave(); evBar(); evOpen({k:"seq", auto:true}); }, 1500);
+  setTimeout(() => { const c2 = evCur(); if (c2 !== c || c.end) return; c.end = Date.now(); c.sigEnd = evSignals(c); c.status = "done"; c.auto = true; delete c.autoPending; evSave(); evBar(); evOpen({k:"seq", auto:true}); }, 1500);
 }
 /* ---------- 상단 바 ---------- */
 function evBar(){
@@ -5581,7 +5581,7 @@ function evResult(){
       interview:EV_INT.map((q, i) => ({question:q, answer:R.iq[i] || ""})), clickLog:EVS.log || []}; }
   const sv = EVS.survey, ueq = sv.ueq.map(v => v == null ? null : v - 4);
   return {...base, consent:EVS.consent, background:EVS.bg || {},
-    tasks:EVS.tasks.map(c => { const m = c.start ? evMetrics(c) : null; return {id:c.id, name:EV_TASKS[c.id].name, status:c.status || "not_started", seconds:m && m.dur, overLimit:m && m.over, backs:m && m.backs, clicks:m && m.clicks, deadTaps:m && m.dead, repeats:m && m.repeats, rapidRepeats:m && m.rapid, topRepeat:m && m.topRepeat, repeatList:m ? m.repeatList : [], screenSeconds:m ? m.screenSec : {}, firstTap:m && m.first, longestScreen:m && m.longest, autoCheck:m && m.auto, signals:c.start ? evSignals(c).map(([t, ok]) => ({t, ok})) : [], seq:c.seq ?? null, asq:c.asq || [], asqMean:evAvg(c.asq || []), note:c.note || "", log:c.log, nav:c.nav || []}; }),
+    tasks:EVS.tasks.map(c => { const m = c.start ? evMetrics(c) : null; return {id:c.id, name:EV_TASKS[c.id].name, status:c.status || "not_started", seconds:m && m.dur, overLimit:m && m.over, backs:m && m.backs, clicks:m && m.clicks, deadTaps:m && m.dead, repeats:m && m.repeats, rapidRepeats:m && m.rapid, topRepeat:m && m.topRepeat, repeatList:m ? m.repeatList : [], screenSeconds:m ? m.screenSec : {}, firstTap:m && m.first, longestScreen:m && m.longest, autoCheck:m && m.auto, signals:c.start ? (c.sigEnd || evSignals(c)).map(([t, ok]) => ({t, ok})) : [], seq:c.seq ?? null, asq:c.asq || [], asqMean:evAvg(c.asq || []), note:c.note || "", log:c.log, nav:c.nav || []}; }),
     scores:{sus:evSUS(sv.sus), ueqPragmatic:ueq.slice(0, 4).every(v => v != null) ? Math.round((ueq.slice(0, 4).reduce((s, v) => s + v, 0) / 4) * 100) / 100 : null, ueqHedonic:ueq.slice(4).every(v => v != null) ? Math.round((ueq.slice(4).reduce((s, v) => s + v, 0) / 4) * 100) / 100 : null, tamPU:evAvg(sv.tam.slice(0, 4)), tamPEOU:evAvg(sv.tam.slice(4)), use:EV_USE.map((q, i) => ({item:q, v:(sv.use || [])[i] ?? null}))},
     open:EV_OPEN.map((q, i) => ({question:q, answer:(sv.open || [])[i] || ""})),
     raw:sv};
@@ -5628,7 +5628,7 @@ const EV_ACT = {
   close: () => evClose(),
   menu: () => { const c = evCur(); evOpen({k:"menu"}); if (c && c.start && !c.end) evPause(true); },
   stopAsk: () => { EVP.stopAsk = true; evPanel(); },
-  stop: () => { const c = evCur(); if (c && c.start && !c.end) { evPause(false); c.end = Date.now(); c.status = "stopped"; } EVS.tasks.forEach(t => { if (!t.status) t.status = "not_started"; }); EVS.phase = "done"; EVS.endedAt = Date.now(); evSave(); evBar(); evOpen("done"); evUpload(); },
+  stop: () => { const c = evCur(); if (c && c.start && !c.end) { evPause(false); c.end = Date.now(); c.sigEnd = evSignals(c); c.status = "stopped"; } EVS.tasks.forEach(t => { if (!t.status) t.status = "not_started"; }); EVS.phase = "done"; EVS.endedAt = Date.now(); evSave(); evBar(); evOpen("done"); evUpload(); },
   role: t => { EVP.d.role = t.dataset.v; evPanel(); },
   prof: t => { EVP.d.prof = t.dataset.v; evPanel(); },
   chk: t => { EVP.d[t.dataset.v] = !EVP.d[t.dataset.v]; evPanel(); },
@@ -5637,8 +5637,8 @@ const EV_ACT = {
   task: () => evOpen("task"), seq: () => evOpen("seq"), survey: () => evOpen("survey"), done: () => { if (EVS.role === "expert") EVS.endedAt = Date.now(), evSave(); evOpen("done"); },
   tStart: () => { const c = evCur(); c.start = Date.now(); c.log = []; evSave(); evBar(); evClose(); if (c.id === "T2-A" || c.id === "T2-B") render(); },
   tHelp: () => { const c = evCur(); c.help = (c.help || 0) + 1; c.log.push({a:"(도움 요청)", at:Date.now(), scr:evScreen()}); evSave(); evClose(); toast("진행자에게 도움을 요청했어요. 진행자가 도와드릴게요."); },
-  tDone: () => { const c = evCur(); evPause(false); c.end = Date.now(); c.status = "done"; evSave(); evBar(); evOpen("seq"); render(); },
-  tGive: () => { const c = evCur(); evPause(false); c.end = Date.now(); c.status = "gaveup"; evSave(); evBar(); evOpen("seq"); render(); },
+  tDone: () => { const c = evCur(); evPause(false); c.end = Date.now(); c.sigEnd = evSignals(c); c.status = "done"; evSave(); evBar(); evOpen("seq"); render(); },
+  tGive: () => { const c = evCur(); evPause(false); c.end = Date.now(); c.sigEnd = evSignals(c); c.status = "gaveup"; evSave(); evBar(); evOpen("seq"); render(); },
   tSkip: () => { const c = evCur(); c.status = "skipped"; evSave(); evNextTask(); },
   pick: t => { const n = t.dataset.n, v = +t.dataset.v;
     if (EVP.k === "seq") { const c = evCur(); if (n === "seq") c.seq = v; else { c.asq = c.asq || []; c.asq[+n.slice(1)] = v; } const nt = $("#evNote"); if (nt) c.note = nt.value; }
