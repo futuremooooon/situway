@@ -2201,7 +2201,7 @@ function geoBox(points){ const ys = points.map(p => p[0]), xs = points.map(p => 
 async function realRoutesFetch(f, t, key, tries = 0){
   if (!realOn() || REALRT[key] !== undefined) return;
   await realRoutesFetch0(f, t, key);
-  if (REALRT[key] === null) { if (tries < 1) { delete REALRT[key]; setTimeout(() => realRoutesFetch(f, t, key, tries + 1), 1500); } else { REALRT[key] = false; RCACHE.k = ""; refreshCm(); } }
+  if (REALRT[key] === null) { if (tries < 3) { delete REALRT[key]; setTimeout(() => realRoutesFetch(f, t, key, tries + 1), 1500 * (tries + 1)); } else { REALRT[key] = false; RCACHE.k = ""; refreshCm(); } }
 }
 async function realRoutesFetch0(f, t, key){
   const saved = rtStore("t:" + key); if (saved && Date.now() - saved.t < 3 * 864e5) { REALRT[key] = saved.v; RCACHE.k = ""; refreshCm(); return; }
