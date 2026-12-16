@@ -1153,6 +1153,10 @@ main > .row:has(> h1){justify-content:space-between}
 .evg-d{flex:none;font-size:13px;font-weight:800;background:var(--bg);border-radius:8px;padding:4px 8px}
 .evg-why{margin:4px 0 0;font-size:13px;color:var(--muted)}
 .evgroup .taskc-ev{display:none}
+.mhintbar{display:flex;flex-direction:column;gap:8px;padding:0 16px 14px}
+.mhint-btn{align-self:flex-start;border:1px dashed #C9D6EA;background:#F7FAFF;color:#1B64DA;border-radius:999px;padding:7px 12px;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
+.mhint-btn span{font-weight:500;color:var(--muted)}
+.mhint-btn:disabled{color:var(--muted);border-color:var(--line);background:transparent;cursor:default}
 </style>
 </head>
 <body>
@@ -3537,6 +3541,7 @@ const nowClock = () => { const d = new Date(), h = d.getHours(); return (h < 12 
 function mailAvatar(name, me){ return `<span class="mav ${me ? "me" : ""}">${esc((name || "?")[0].toUpperCase())}</span>`; }
 function renderEmail(){
   const sc = EMAILS[EM.scen], me = S.profile.name || "나";
+  if (EM.hintsLeft == null) { EM.hintsLeft = 3; EM.shown = []; }
   const subj = EM.thread.length ? EM.thread[0].subj : "";
   const task = `<details class="mtask"><summary><span class="chip blue">과제</span><span class="mtask-t">${esc(sc.title)}</span><span class="muted small">보기</span></summary><p>${esc(sc.brief)}</p><b class="small">쓸 수 있는 표현</b><ul>${sc.hints.map(h => `<li>${esc(h)}</li>`).join("")}</ul></details>`;
   const thread = EM.thread.map(m => `<article class="mmsg ${m.me ? "" : "in"}">
@@ -3547,13 +3552,12 @@ function renderEmail(){
       <div class="mfield"><span class="mlab">보낸사람</span><span class="mval">${esc(me)} &lt;me@situway.app&gt;</span></div>
       <div class="mfield"><span class="mlab">받는사람</span><span class="mrcpt">${mailAvatar(sc.who)}${esc(sc.addr)}</span></div>
       <div class="mfield"><span class="mlab">제목</span>${EM.thread.length ? `<span class="mval">Re: ${esc(subj)}</span>` : `<input class="minput" id="emSubj" placeholder="${esc(sc.subj)}" value="${esc(EM.subj)}" data-input="emSubj" autocomplete="off">`}</div>
-      <textarea class="mbody" id="emBody" placeholder="${esc(EM.thread.length ? "답장 쓰기 (영어)" : sc.ph + "\n\n(영어로 써 주세요)")}" data-change="emDraft">${esc(EM.thread.length ? "" : (S.drafts && S.drafts[EM.scen]) || "")}</textarea></div>` : "";
+      <textarea class="mbody" id="emBody" placeholder="${esc(EM.thread.length ? "답장 쓰기 (영어)" : sc.ph + "\n\n(영어로 써 주세요)")}" data-change="emDraft">${esc(EM.thread.length ? "" : (S.drafts && S.drafts[EM.scen]) || "")}</textarea>
+      ${!EM.thread.length && sc.hints ? `<div class="mhintbar" id="emHint">${emHintHTML(sc)}</div>` : ""}</div>` : "";
   const draft0 = EM.thread.length ? "" : ((S.drafts && S.drafts[EM.scen]) || "");
   const conds = EM.composing && !EM.thread.length && sc.checks ? `<section class="mconds">
       <div class="row between"><b>이 내용을 넣어 보세요</b><span class="mconds-n" id="emCondN">${sc.checks.filter(c => c.re.test(draft0)).length}/${sc.checks.length}</span></div>
       <ul>${sc.checks.map((c, i) => `<li data-i="${i}" class="${c.re.test(draft0) ? "ok" : ""}"><i>${ic("check2", 14)}</i><span>${esc(c.label)}</span></li>`).join("")}</ul>
-      <b class="xs muted">막히면 눌러서 넣기</b>
-      <div class="mhints">${sc.hints.map(h => `<button class="mhint" data-act="emIns" data-t="${esc(h)}">${esc(h)}</button>`).join("")}</div>
     </section>` : "";
   const fb = EM.fb ? feedbackHTML(EM.fb) : "";
   const head = EM.thread.length ? `<div class="msubj"><h2>${esc(subj)}</h2><span class="chip">받은편지함</span></div>` : "";
@@ -3562,6 +3566,10 @@ function renderEmail(){
     : `<button class="btn" data-act="close">닫기</button><button class="btn primary" data-act="emReply" ${EM.thread.length >= 6 || EM.busy ? "disabled" : ""}>${ic("reply", 20)} 답장하기</button>`;
   sheet(EM.thread.length ? "받은편지함" : "메일 쓰기", `${task}${head}<div class="mthread">${thread}${typing}</div>${conds}${compose}${fb}`, foot, "mailapp");
   const tb = $("#emBody"); if (tb && sc.checks && !EM.thread.length) tb.addEventListener("input", () => emCondSync(sc, tb.value));
+}
+function emHintHTML(sc){
+  return `${EM.shown.length ? `<div class="mhints">${EM.shown.map(i => `<button class="mhint" data-act="emIns" data-t="${esc(sc.hints[i])}">${ic("plus", 14)} ${esc(sc.hints[i])}</button>`).join("")}</div>` : ""}
+    <button class="mhint-btn" data-act="emHint" ${EM.hintsLeft ? "" : "disabled"}>💡 ${EM.hintsLeft ? `힌트 보기 <span>(${EM.hintsLeft}회 남음)</span>` : "힌트를 모두 썼어요"}</button>`;
 }
 function emCondSync(sc, v){
   let n = 0; document.querySelectorAll(".mconds li").forEach(li => { const ok = sc.checks[+li.dataset.i].re.test(v); li.classList.toggle("ok", ok); if (ok) n++; });
@@ -4853,6 +4861,11 @@ const A = {
   closeReview: () => { closeSheet(); toast(`다음 주 목표 주 ${S.weekly.target}회로 정했어요.`); },
   exprFilter: t => { S.exprFilter = t.dataset.f; render(); },
   exprCat: t => { S.exprCat = t.dataset.c; render(); },
+  emHint: () => { if (!EM || !EM.hintsLeft) return; const sc = EMAILS[EM.scen], b = $("#emBody"), v = b ? b.value : "";
+    let i = (sc.checks || []).findIndex((c, k) => !c.re.test(v) && !EM.shown.includes(k) && sc.hints[k]);
+    if (i < 0) i = sc.hints.findIndex((h, k) => !EM.shown.includes(k));
+    if (i < 0) { toast("더 보여 줄 힌트가 없어요."); return; }
+    EM.shown.push(i); EM.hintsLeft--; const h = $("#emHint"); if (h) h.innerHTML = emHintHTML(sc); },
   emIns: t => { const b = $("#emBody"); if (!b) return; const add = t.dataset.t, v = b.value; const at = b.selectionStart != null && document.activeElement === b ? b.selectionStart : v.length;
     const pre = v.slice(0, at), sep = !pre || /\n$/.test(pre) ? "" : (/[.!?]\s*$/.test(pre) ? " " : "\n");
     b.value = pre + sep + add + v.slice(at); b.dispatchEvent(new Event("input", {bubbles:true})); b.dispatchEvent(new Event("change", {bubbles:true})); b.focus(); const p = (pre + sep + add).length; b.setSelectionRange(p, p); },
