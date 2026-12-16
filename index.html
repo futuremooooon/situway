@@ -1056,6 +1056,10 @@ select.input.sm{height:40px;min-height:40px;padding:0 34px 0 12px;border-radius:
 .uc-shift .uc-main{left:var(--ush);width:100%;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14%);mask-image:linear-gradient(90deg,transparent 0,#000 14%)}
 .uc-shift .uc-hook b:first-child{background:rgba(15,20,40,.72);padding:0 6px;border-radius:6px;align-self:flex-start}
 .uc-shift .uc-hook b{text-shadow:none}
+.jumpbar{position:sticky;top:-4px;z-index:6;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:8px 16px;background:var(--bg);box-shadow:0 1px 0 var(--line)}
+.jumpbar::-webkit-scrollbar{display:none}
+.jumpbar .catchip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.jt-anchor{scroll-margin-top:60px}
 </style>
 </head>
 <body>
@@ -2965,19 +2969,32 @@ function taskCard(r){
       <span class="taskc-m">${when ? `<span>${ic("cal", 14)} ${esc(when)}</span>` : ""}${r.min ? `<span>${ic("clock", 14)} ${r.min}분</span>` : ""}</span>
       <span class="taskc-a">${xpv ? `<span class="xp-chip">+${xpv} XP</span>` : ""}<button class="btn sm ${r.type === "plan" ? "primary" : "brand"}" data-act="runTask" data-k="${r.k}">${cta}</button></span></div></div>`;
 }
+let JUMP_LOCK = 0;
+function jumpMark(id){ document.querySelectorAll(".jumpbar .catchip").forEach(b => { b.setAttribute("aria-pressed", String(b.dataset.to === id)); if (b.dataset.to === id) b.scrollIntoView({block:"nearest", inline:"nearest"}); }); }
+document.addEventListener("scroll", e => {
+  const bar = document.querySelector(".jumpbar"); if (!bar || Date.now() < JUMP_LOCK) return;
+  const m = e.target; if (!(m instanceof Element) || !m.contains(bar)) return;
+  const line = bar.getBoundingClientRect().bottom + 12;
+  const secs = [...document.querySelectorAll(".jt-anchor")];
+  let cur = secs[0].id;
+  for (const s of secs) if (s.getBoundingClientRect().top <= line) cur = s.id;
+  if (m.scrollTop + m.clientHeight >= m.scrollHeight - 4) cur = secs[secs.length - 1].id;
+  jumpMark(cur);
+}, true);
 function vTasks(){
   const recs = recommendations();
   const travel = recs.filter(r => r.ev && r.ev.kind === "travel");
   const work = recs.filter(r => !(r.ev && r.ev.kind === "travel"));
   return `
   <h1>학습</h1>
-  <div class="sec-title near"><h2>영상 유닛</h2><span class="muted small flow">준비<i>▸</i>시청<i>▸</i>연습<i>▸</i>과업<i>▸</i>성찰<i>▸</i>복습</span></div>
+  <div class="jumpbar" role="group" aria-label="학습 바로가기">${[["jv","영상"],["jt","실전 과제"],["jr","연차·여행"],["jf","AI 프리토킹"]].map(([k, l], i) => `<button class="catchip" data-act="jump" data-to="${k}" aria-pressed="${i === 0}">${l}</button>`).join("")}</div>
+  <div class="sec-title near jt-anchor" id="jv"><h2>영상 유닛</h2><span class="muted small flow">준비<i>▸</i>시청<i>▸</i>연습<i>▸</i>과업<i>▸</i>성찰<i>▸</i>복습</span></div>
   <div class="stack" style="gap:16px">${["meeting", "smalltalk", "reschedule", "hotel", "dinner"].map(unitThumb).join("")}</div>
-  <div class="sec-title"><h2>실전 과제</h2></div>
+  <div class="sec-title jt-anchor" id="jt"><h2>실전 과제</h2></div>
   <p class="small muted">다가오는 일정을 보고 골랐어요. 메일·전화 상대 역할은 AI가 맡아요.</p>
   <div class="card"><div class="row between"><h2>업무</h2><span class="chip brand">${work.length}개</span></div><div class="list">${work.map(taskCard).join("") || `<p class="small muted">학습 대상 업무 일정이 없어요.</p>`}</div></div>
-  <div class="card"><div class="row between"><h2>연차·여행</h2><span class="chip accent">${travel.length}개</span></div><div class="list">${travel.map(taskCard).join("") || `<p class="small muted">캘린더에 연차나 여행 일정을 넣으면 숙박 예약·식당 주문 같은 과제를 추천해요.</p>`}</div></div>
-  <div class="card">
+  <div class="card jt-anchor" id="jr"><div class="row between"><h2>연차·여행</h2><span class="chip accent">${travel.length}개</span></div><div class="list">${travel.map(taskCard).join("") || `<p class="small muted">캘린더에 연차나 여행 일정을 넣으면 숙박 예약·식당 주문 같은 과제를 추천해요.</p>`}</div></div>
+  <div class="card jt-anchor" id="jf">
     <div class="row between"><h2>AI 프리토킹</h2><span class="chip">자동차 · 퇴근 후</span></div>
     <p class="small muted">운전 중엔 화면 없이 음성으로만 대화해요.</p>
     <button class="btn" data-act="convo" data-c="free">${ic("car", 20)} 운전 모드로 대화하기</button>
@@ -4581,6 +4598,7 @@ const A = {
   closeReview: () => { closeSheet(); toast(`다음 주 목표 주 ${S.weekly.target}회로 정했어요.`); },
   exprFilter: t => { S.exprFilter = t.dataset.f; render(); },
   exprCat: t => { S.exprCat = t.dataset.c; render(); },
+  jump: t => { const el = document.getElementById(t.dataset.to); if (!el) return; JUMP_LOCK = Date.now() + 700; jumpMark(t.dataset.to); if (t.dataset.to === "jv") el.closest("main").scrollTo({top:0, behavior:"smooth"}); else el.scrollIntoView({behavior:"smooth", block:"start"}); },
   used: t => { const x = S.exprs.find(e => e.id === t.dataset.id); x.used++; x.review = false; S.stats.used++; if (/started|agenda|update|walk us/i.test(x.en)) bumpSub("g1", 0, 2); save(); render(); if (x.used === 1) gain(20, "실전 보너스"); else toast("이 표현은 이미 실전 보너스를 받았어요. 계속 써 보세요!"); },
   acceptPlan: () => { S.travelPlans[TP.ev] = TP.items; const ev = evById(TP.ev); if (!S.goals.some(g => g.eventId === TP.ev)) S.goals.push({id:"g" + uid(), title:`${ev.title.replace(/연차\s*[-·]?\s*/, "")}에서 숙소·식당 문제를 혼자 해결하기`, eventId:TP.ev, subs:GOAL_TPL.travel.map(t => ({t, s:0}))}); save(); closeSheet(); setTab("tasks"); toast("여행 과제를 받았어요."); checkBadges(); render(); },
   profEdit: () => { PROFEDIT = {focus:S.profile.focus}; refreshSet(); setTimeout(() => { const i = $("#stName"); if (i) i.focus(); }, 50); },
