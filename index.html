@@ -1021,6 +1021,15 @@ html,body{overflow:hidden;overscroll-behavior:none}
 @supports not (height:100svh){.app{height:100%}}
 nav.tabs{position:fixed;left:50%;right:auto;transform:translateX(-50%);width:100%;max-width:440px;z-index:15}
 .rsteps .rstep .rbody{padding-bottom:14px}
+.foot-row{display:flex;gap:10px;width:100%}
+.btn.sq{width:56px;min-width:56px;padding:0;display:grid;place-items:center;flex:none}
+.btn.bm{color:var(--muted)}
+.btn.bm.on{color:var(--brand);border-color:var(--brand);background:var(--brand-soft)}
+.yt-meta .btn.sq{width:44px;min-width:44px;height:44px;border-radius:12px}
+.bmrow{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 6px;margin:0 -2px 6px;scroll-snap-type:x mandatory}
+.bmcard{flex:0 0 78%;max-width:300px;scroll-snap-align:start;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;border:1px solid var(--line);background:var(--surface);font:inherit;color:var(--ink);text-align:left}
+.bmcard>svg{flex:none;color:var(--brand);margin-left:auto}
+.bmcard b{font-size:15px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 </style>
 </head>
 <body>
@@ -1119,6 +1128,7 @@ const I = {
   fs:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   fsx:'<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
   rot:'<rect x="6" y="3" width="12" height="18" rx="2" transform="rotate(-45 12 12)"/><path d="M3 8a9 9 0 0 1 5-5M21 16a9 9 0 0 1-5 5"/><path d="M8 1v2.5H5.5M16 23v-2.5h2.5"/>',
+  bmark:'<path d="M6 4h12v17l-6-4-6 4z" stroke-linejoin="round"/>',
   cc:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 10.5a2 2 0 1 0 0 3M17 10.5a2 2 0 1 0 0 3"/>',
   gauge:'<path d="M4 17a8 8 0 1 1 16 0M12 13l4-4"/>',
   heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
@@ -1568,7 +1578,8 @@ function pickVoiceG(lang, male){ return bestVoice(lang, v => male ? MALE_V.test(
 const BAD_V = /albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|ralph|kathy|grandma|grandpa|rocko|sandy|shelley|\bflo\b|eddy|reed|espeak|compact/i;
 function voiceScore(v, lang){
   const n = v.name || "", l = (v.lang || "").toLowerCase().replace("_", "-");
-  if (!l.startsWith("en") || BAD_V.test(n)) return -1;
+  const want = lang.toLowerCase().split("-")[0];
+  if (!l.startsWith(want) || BAD_V.test(n)) return -1;
   let sc = 0;
   if (l === lang.toLowerCase()) sc += 20; else if (/en-(gb|au|ca|ie|nz)/.test(l)) sc += 8;
   if (/premium|enhanced|natural|neural|online/i.test(n)) sc += 50;
@@ -1581,7 +1592,15 @@ function bestVoice(lang, filter){ if (!_voices.length) loadVoices(); let best = 
 function pickVoice(lang){ return bestVoice(lang) || null; }
 function stopSpeak(){ speakToken++; try { TTS && TTS.stop(); } catch(e){} try { if (window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel(); } catch(e){} }
 /* browser speech with the usual Chrome/Safari pitfalls handled: paused engine, lost onend, GC'd utterance */
+/* voices load late in Chrome: without waiting, an English line falls to the system default (a Korean voice on Korean devices) and comes out as Konglish */
+function voicesReady(){ if (!("speechSynthesis" in window)) return Promise.resolve(); loadVoices(); if (_voices.length) return Promise.resolve();
+  return new Promise(r => { const t = setTimeout(() => { loadVoices(); r(); }, 1500); try { speechSynthesis.addEventListener("voiceschanged", function h(){ speechSynthesis.removeEventListener("voiceschanged", h); clearTimeout(t); loadVoices(); r(); }); } catch(e){ clearTimeout(t); r(); } }); }
+if ("speechSynthesis" in window) { try { loadVoices(); speechSynthesis.addEventListener("voiceschanged", loadVoices); } catch(e){} }
 function browserSay(text, lang, rate, male){
+  if (!_voices.length && "speechSynthesis" in window) { const tok = speakToken; return voicesReady().then(() => tok === speakToken ? browserSay2(text, lang, rate, male) : null); }
+  return browserSay2(text, lang, rate, male);
+}
+function browserSay2(text, lang, rate, male){
   return new Promise(res => {
     if (!("speechSynthesis" in window) || !text) { setTimeout(res, Math.min(4000, 400 + (text||"").length * 55)); return; }
     let done = false; const fin = () => { if (done) return; done = true; clearTimeout(wd); clearInterval(ka); res(); };
@@ -1591,7 +1610,10 @@ function browserSay(text, lang, rate, male){
     try {
       speechSynthesis.resume();
       const u = new SpeechSynthesisUtterance(text); _utt = u;
-      u.lang = lang; u.rate = rate || 1; u.volume = 1; const g = male == null ? null : pickVoiceG(lang, male), v = g || pickVoice(lang); if (v) u.voice = v; if (male && !g) u.pitch = .9;
+      u.lang = lang; u.rate = rate || 1; u.volume = 1; const g = male == null ? null : pickVoiceG(lang, male), v = g || pickVoice(lang);
+      if (v) u.voice = v;
+      else if (/^en/i.test(lang) && _voices.length) { if (!browserSay2.warned) { browserSay2.warned = 1; toast("이 기기에 영어 음성이 없어 소리를 낼 수 없어요. 기기 설정에서 영어 음성을 받아 주세요."); } fin(); return; }
+      if (male && !g) u.pitch = .9;
       u.onend = fin; u.onerror = fin;
       speechSynthesis.speak(u);
       ka = setInterval(() => { try { if (speechSynthesis.paused) speechSynthesis.resume(); } catch(e){} }, 1000);
@@ -2044,8 +2066,8 @@ function openLocal(key, evId){
   sheet(`${C.name} 현지 표현`, `
     <p class="small muted">${ev ? `${dLabel(ev.start)} ${esc(ev.title)} 일정에 맞춰 골랐어요. ` : ""}${C.lang}</p>
     <div class="card"><h3>알아 두면 좋은 점</h3><ul class="small" style="margin:0;padding-left:18px;display:grid;gap:6px">${C.tips.map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>
-    <div class="card"><h3>바로 쓰는 표현</h3><div class="list">${C.phrases.map(x => `<div class="expr"><button class="play" data-act="say" data-text="${esc(x.en)}" aria-label="듣기">${icFill("play", 20)}</button><div class="t"><div class="en">${esc(x.en)}</div><div class="small muted">${esc(x.ko)}</div></div><button class="btn sm ghost" data-act="saveExpr" data-en="${esc(x.en)}" data-ko="${esc(x.ko)}" data-src="현지 표현 · ${esc(C.name)}">저장</button></div>`).join("")}</div></div>`,
-    `<button class="btn primary block" data-act="localDone" data-k="local-${esc(evId)}">다 봤어요</button>`);
+    <div class="card"><h3>바로 쓰는 표현</h3><div class="list">${C.phrases.map(x => `<div class="expr"><div class="t" style="flex:1;min-width:0"><div class="en">${esc(x.en)}</div><div class="small muted">${esc(x.ko)}</div></div><button class="play catplay ex-say" data-act="say" data-text="${esc(x.en)}" aria-label="듣기">${ic("spk", 20)}</button><button class="btn sm ghost" data-act="saveExpr" data-en="${esc(x.en)}" data-ko="${esc(x.ko)}" data-src="현지 표현 · ${esc(C.name)}">저장</button></div>`).join("")}</div></div>`,
+    `<div class="foot-row">${bmBtn("local", key + "|" + (evId || ""))}<button class="btn primary" style="flex:1" data-act="localDone" data-k="local-${esc(evId)}">학습 완료</button></div>`);
 }
 function recommendations(){
   const out = [];
@@ -2943,6 +2965,9 @@ function vExprs(){
   const shown = list.filter(x => cf === "all" || exprCat(x) === cf);
   return `
   <h1>내 표현</h1>
+  ${(S.bookmarks || []).length ? `<div class="sec-title near"><h2>북마크한 학습</h2><span class="muted small">눌러서 다시 보기</span></div>
+  <div class="bmrow">${S.bookmarks.map(b => `<button class="bmcard" data-act="bmOpen" data-id="${esc(b.id)}">${thumb(b.kind === "unit" ? "video" : "trip", "", 48)}<span class="stack" style="gap:2px;min-width:0;text-align:left"><b>${esc(b.title)}</b><span class="xs muted">${esc(b.sub || "")}</span></span>${icFill("bmark", 18)}</button>`).join("")}</div>
+  <div class="sec-title near"><h2>내 문장</h2></div>` : ""}
   <div class="seg-picker" role="group" aria-label="표현 필터">${[["all","전체"],["review","복습할 표현"],["used","실제로 쓴 표현"]].map(([k, l]) => `<button data-act="exprFilter" data-f="${k}" aria-pressed="${f === k}">${l}</button>`).join("")}</div>
   <div class="catrow" role="group" aria-label="상황별">${[["all", "전체", null], ...Object.entries(CAT).map(([k, v]) => [k, v.label, v])].map(([k, l, v]) => `<button class="catchip" data-act="exprCat" data-c="${k}" aria-pressed="${cf === k}" style="${v ? `--cc:${v.c};--cb:${v.bg}` : ""}">${v ? `<i></i>` : ""}${l}${k !== "all" ? ` <span>${counts[k]}</span>` : ""}</button>`).join("")}</div>
   <div class="card"><div class="list">${shown.map(x => { const c = CAT[exprCat(x)]; return `
@@ -3060,7 +3085,7 @@ function openPack(evId){
     <div class="steps">${["준비","인출","실전","성찰"].map((s, i) => `<div class="${i < ph ? "done" : i === ph ? "on" : ""}">${s}</div>`).join("")}</div>
     <p class="small muted">준비(D-1 이동 중 듣기) → 인출(당일 카드·퀴즈) → 실전(실제 ${pk.area}) → 성찰(퇴근길 막힌 말 기록)</p>
     <div class="card"><div class="row between"><h3>핵심 표현</h3><button class="btn sm" data-act="sayAll" data-pack="${KIND[ev.kind].pack}">${ic("spk", 20)} 모두 듣기</button></div>
-    <div class="list">${pk.exprs.map(x => `<div class="expr"><button class="play" data-act="say" data-text="${esc(x.en)}" aria-label="듣기">${icFill("play", 20)}</button><div class="t"><div class="en">${esc(x.en)}</div><div class="small muted">${esc(x.ko)}</div></div><button class="btn sm ghost" data-act="saveExpr" data-en="${esc(x.en)}" data-ko="${esc(x.ko)}" data-src="상황 팩 · ${esc(pk.area)}">저장</button></div>`).join("")}</div></div>
+    <div class="list">${pk.exprs.map(x => `<div class="expr"><div class="t" style="flex:1;min-width:0"><div class="en">${esc(x.en)}</div><div class="small muted">${esc(x.ko)}</div></div><button class="play catplay ex-say" data-act="say" data-text="${esc(x.en)}" aria-label="듣기">${ic("spk", 20)}</button><button class="btn sm ghost" data-act="saveExpr" data-en="${esc(x.en)}" data-ko="${esc(x.ko)}" data-src="상황 팩 · ${esc(pk.area)}">저장</button></div>`).join("")}</div></div>
     <div class="card"><h3>요약 카드 (일정 5분 전)</h3><p class="small">${pk.exprs.slice(0, 3).map(x => esc(x.en)).join("<br>")}</p></div>
   `, `<button class="btn" data-act="practice" data-f="podcast" data-ev="${ev.id}">${ic("spk", 20)} 듣기</button><button class="btn" data-act="practice" data-f="cards" data-ev="${ev.id}">${ic("card", 20)} 카드</button><button class="btn brand" data-act="practice" data-f="quiz" data-ev="${ev.id}">${ic("quiz", 20)} 퀴즈</button>`);
 }
@@ -3429,7 +3454,7 @@ Return JSON only: {"achieved": boolean, "summary": one Korean sentence, "good": 
     <div class="card ${ok ? "hero" : ""}"><span class="chip ${ok ? "ok" : ""}">${ok ? "목표 달성" : "조금 더 연습"}</span><p>${esc(fb.summary || "")}</p></div>
     ${(fb.good || []).length ? `<div class="card"><h3>잘한 점</h3><ul class="small" style="margin:0;padding-left:18px">${fb.good.map(g => `<li>${esc(g)}</li>`).join("")}</ul></div>` : ""}
     ${(fb.fixes || []).length ? `<div class="card"><h3>다듬을 표현</h3>${fb.fixes.map(x => `<div class="fix"><span><s>${esc(x.original)}</s> → <b>${esc(x.better)}</b></span><span class="small muted">${esc(x.why)}</span></div>`).join("")}</div>` : ""}
-    ${(fb.save || []).length ? `<div class="card"><h3>다음에 쓸 표현</h3><div class="list">${fb.save.map(x => `<div class="expr"><button class="play" data-act="say" data-text="${esc(x.en)}" aria-label="듣기">${icFill("play", 20)}</button><div class="t"><div class="en">${esc(x.en)}</div><div class="small muted">${esc(x.ko)}</div></div></div>`).join("")}</div></div>` : ""}
+    ${(fb.save || []).length ? `<div class="card"><h3>다음에 쓸 표현</h3><div class="list">${fb.save.map(x => `<div class="expr"><div class="t" style="flex:1;min-width:0"><div class="en">${esc(x.en)}</div><div class="small muted">${esc(x.ko)}</div></div><button class="play catplay ex-say" data-act="say" data-text="${esc(x.en)}" aria-label="듣기">${ic("spk", 20)}</button></div>`).join("")}</div></div>` : ""}
   `, `<button class="btn" data-act="close">닫기</button><button class="btn brand" data-act="saveCvfb">표현 저장</button>`);
 }
 let CVFB = [];
@@ -3446,7 +3471,7 @@ Return JSON only: {"en": one natural, polite English sentence they can actually 
   });
   if (!$("#reflectOut")) return;
   RF = {en:r.en, ko:v, note:r.note};
-  $("#reflectOut").innerHTML = `<div class="card" style="background:var(--surface-2)"><div class="expr"><button class="play" data-act="say" data-text="${esc(r.en)}" aria-label="듣기">${icFill("play", 20)}</button><div class="t"><div class="en">${esc(r.en)}</div>${r.alt ? `<div class="small">더 쉽게: ${esc(r.alt)}</div>` : ""}<div class="small muted">${esc(r.note || "")}</div></div></div><button class="btn sm brand" data-act="saveReflect">내 표현에 저장 · 내일 복습</button></div>`;
+  $("#reflectOut").innerHTML = `<div class="card" style="background:var(--surface-2)"><div class="expr"><div class="t" style="flex:1;min-width:0"><div class="en">${esc(r.en)}</div>${r.alt ? `<div class="small">더 쉽게: ${esc(r.alt)}</div>` : ""}<div class="small muted">${esc(r.note || "")}</div></div><button class="play catplay ex-say" data-act="say" data-text="${esc(r.en)}" aria-label="듣기">${ic("spk", 20)}</button></div><button class="btn sm brand" data-act="saveReflect">내 표현에 저장 · 내일 복습</button></div>`;
 }
 let RF = null;
 
@@ -4080,7 +4105,7 @@ function renderUnit(){
   } else if (step === 1) {
     body = `<div class="yt-wrap" id="ytWrap">${playerHTML()}</div>
       <div class="yt-info"><h2 class="yt-title">${esc(u.title)}</h2>
-        <div class="yt-meta"><span class="yt-av">${mascot(40, "happy", undefined, u.area)}</span><div class="stack" style="gap:0"><b>SituWay ${esc(u.area)}</b><span class="muted small">${u.level} · ${u.chapters.length}개 구간 · ${fmtClock(unitTotal(u))}</span></div></div>
+        <div class="yt-meta"><span class="yt-av">${mascot(40, "happy", undefined, u.area)}</span><div class="stack" style="gap:0;flex:1"><b>SituWay ${esc(u.area)}</b><span class="muted small">${u.level} · ${u.chapters.length}개 구간 · ${fmtClock(unitTotal(u))}</span></div>${bmBtn("unit", U.id)}</div>
         <div class="yt-chaps">${u.chapters.map((c, i) => `<button class="yt-chapcard ${lines[U.li].ci === i ? "on" : ""}" data-act="ytChap" data-i="${i}"><span class="mono small">${fmtClock(u.chapters.slice(0, i).flatMap(x => x.lines).reduce((a, l) => a + lineDur(l), 0))}</span><b>${i + 1}. ${esc(c.title)}</b></button>`).join("")}</div>
         <div class="yt-tabs" role="tablist"><button role="tab" data-act="ytTab" data-t="script" aria-selected="${U.tab === "script"}">스크립트</button><button role="tab" data-act="ytTab" data-t="targets" aria-selected="${U.tab === "targets"}">핵심 표현</button></div>
         <div id="ytPanel">${ytPanel()}</div></div>`;
@@ -4328,6 +4353,13 @@ const A = {
   liveBoard: () => { LN.boarded = true; LN.boardedAt = Date.now(); toast("탑승으로 표시했어요. 지하에서는 시간으로 위치를 추정해요."); renderLive(); },
   liveNext: () => liveAdvance(),
   liveStop: () => liveStop(false),
+  bm: t => { const kind = t.dataset.kind, key = t.dataset.key; let title = "", sub = "";
+    if (kind === "unit") { const u = UNITS[key]; title = u ? u.title : key; sub = u ? `영상 유닛 · ${u.area} · ${u.level}` : "영상 유닛"; }
+    else if (kind === "local") { const [c, e] = key.split("|"), C = COUNTRY[c], ev = evById(e); title = C ? `${C.name} 현지 표현` : key; sub = ev ? `${dLabel(ev.start)} ${ev.title}` : "현지 표현"; }
+    const on = toggleBm(kind, key, title, sub);
+    t.classList.toggle("on", on); t.setAttribute("aria-pressed", String(on)); t.innerHTML = (on ? icFill : ic)("bmark", 22); },
+  bmOpen: t => { const b = (S.bookmarks || []).find(x => x.id === t.dataset.id); if (!b) return;
+    if (b.kind === "unit") openUnit(b.key, 0); else if (b.kind === "local") { const [c, e] = b.key.split("|"); openLocal(c, e); } },
   localDone: t => { const first = !S.done[t.dataset.k]; S.done[t.dataset.k] = 1; save(); closeSheet(); if (first) gain(10, "현지 표현"); render(); },
   calView: t => { CAL.view = t.dataset.v; CAL.sel = null; render(); },
   calStep: t => { const d = +t.dataset.d, c = CAL.cur; CAL.cur = CAL.view === "day" ? addDays(c, d) : CAL.view === "week" ? addDays(c, 7 * d) : new Date(c.getFullYear(), c.getMonth() + d, 1); CAL.sel = null; render(); },
@@ -4416,6 +4448,13 @@ const A = {
   resetDemo: () => { S = seed(); RCACHE.k = ""; GC.lastSync = null; save(); closeSheet(); startOnb(); }
 };
 Object.assign(A, UNIT_ACTS);
+/* bookmarks: learning content the user wants to come back to (shown in My 표현) */
+const bmKey = (kind, key) => kind + ":" + key;
+const isBm = (kind, key) => (S.bookmarks || []).some(b => b.id === bmKey(kind, key));
+function toggleBm(kind, key, title, sub){ S.bookmarks = S.bookmarks || []; const id = bmKey(kind, key);
+  if (S.bookmarks.some(b => b.id === id)) { S.bookmarks = S.bookmarks.filter(b => b.id !== id); save(); toast("북마크를 해제했어요."); return false; }
+  S.bookmarks.unshift({id, kind, key, title, sub, at:Date.now()}); save(); toast("북마크했어요. My 표현에서 다시 볼 수 있어요."); return true; }
+const bmBtn = (kind, key) => { const on = isBm(kind, key); return `<button class="btn sq bm ${on ? "on" : ""}" data-act="bm" data-kind="${kind}" data-key="${esc(key)}" aria-pressed="${on}" aria-label="${on ? "북마크 해제" : "북마크"}">${(on ? icFill : ic)("bmark", 22)}</button>`; };
 function addExpr(en, ko, src, review, quiet){ if (S.exprs.some(x => x.en === en)) return; S.exprs.unshift({id:uid(), en, ko, src, used:0, review:!!review}); save(); }
 
 document.addEventListener("click", e => {
