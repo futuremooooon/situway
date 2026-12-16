@@ -1172,6 +1172,8 @@ main > .row:has(> h1){justify-content:space-between}
 .usetog{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .usetog small{font-size:12px;color:#B26B00;font-weight:700}
 .usetog.on{background:var(--ok-soft);border-color:transparent;color:var(--ok)}
+.exselrow{gap:12px;align-items:center}
+.exsel{width:auto;min-width:150px;font-weight:700}
 .excard-top .exbtns{display:flex;gap:8px;flex:none}
 .exsave{height:44px;padding:0 14px 0 11px;border-radius:22px;border:0;display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;background:var(--surface-2);color:var(--muted)}
 .exsave.on{background:var(--brand-soft,#EAF2FF);color:var(--brand)}
@@ -3268,7 +3270,7 @@ function vExprs(){
     : `<div class="card stack" style="align-items:center;text-align:center;gap:8px;padding:28px 16px">${mascot(64, "happy")}<b>아직 북마크한 ${mt === "video" ? "영상이" : "콘텐츠가"} 없어요</b><span class="small muted">${mt === "video" ? "영상 유닛에서 북마크 버튼을 누르면 여기 모여요." : "현지 표현에서 북마크 버튼을 누르면 여기 모여요."}</span></div>`}`;
   return tabsH + `
   <div class="seg-picker exfilter" role="group" aria-label="표현 필터">${[["all","전체"],["review","복습할 표현"],["used","써 본 표현"]].map(([k, l]) => `<button data-act="exprFilter" data-f="${k}" aria-pressed="${f === k}">${l}</button>`).join("")}</div>
-  <div class="catrow" role="group" aria-label="상황별">${[["all", "전체", null], ...Object.entries(CAT).map(([k, v]) => [k, v.label, v])].map(([k, l, v]) => `<button class="catchip" data-act="exprCat" data-c="${k}" aria-pressed="${cf === k}" style="${v ? `--cc:${v.c};--cb:${v.bg}` : ""}">${v ? `<i></i>` : ""}${l}${k !== "all" ? ` <span>${counts[k]}</span>` : ""}</button>`).join("")}</div>
+  <div class="row between exselrow"><span class="small muted">${shown.length}개 표현</span><select class="input sm exsel" data-change="exprCat" aria-label="상황별 보기">${[["all", "전체 상황", S.exprs.length], ...Object.entries(CAT).map(([k, v]) => [k, v.label, counts[k]])].map(([k, l, n]) => `<option value="${k}" ${cf === k ? "selected" : ""}>${l} (${n})</option>`).join("")}</select></div>
   <div class="exlist">${shown.map(x => { const c = CAT[exprCat(x)]; return `
     <div class="excard" style="--cc:${c.c};--cb:${c.bg}">
       <div class="excard-top"><span class="row" style="gap:6px;flex-wrap:wrap"><span class="catlabel">${c.label}</span></span><span class="exbtns"><button class="exsave on" data-act="exUnsave" data-id="${x.id}" aria-pressed="true" aria-label="저장됨 · 누르면 My에서 빼기">${icFill("bmark", 18)}<span>저장됨</span></button><button class="play catplay ex-say" data-act="say" data-text="${esc(x.en)}" aria-label="듣기">${ic("spk", 20)}</button></span></div>
@@ -5018,6 +5020,7 @@ document.addEventListener("change", e => {
   const k = e.target.dataset.change; if (!k) return;
   if (k === "phTime") { S.phone.time = e.target.value; save(); }
   if (k === "phLen") { S.phone.len = +e.target.value; save(); }
+  if (k === "exprCat") { S.exprCat = e.target.value; render(); return; }
   if (k === "aeCat") { const v = e.target.value, keep = $("#aeTitle") ? $("#aeTitle").value : ""; if (v === "leave") { openAddEvent("leave"); return; } AECAT = v; openAddEvent("event"); if (keep && $("#aeTitle")) $("#aeTitle").value = keep; return; }
   if (k === "phTime" || k === "phLen") { render(); refreshSet(); }
   if (k === "rBuf") { S.rules.buffer = +e.target.value; save(); render(); refreshSet(); }
