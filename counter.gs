@@ -181,24 +181,31 @@ function evalSave_(p) {
     const ss = evalBook_(root), now = new Date();
     const kst = v => v ? Utilities.formatDate(new Date(v), "Asia/Seoul", "yyyy-MM-dd HH:mm:ss") : "";
     const head = [sid, r.pid, kst(r.startedAt), kst(r.endedAt)];
+    const det = l => JSON.stringify(Object.fromEntries(Object.entries(l).filter(([k]) => ["a", "at", "scr"].indexOf(k) < 0)));
     if (r.role === "learner") {
-      putRows_(ss, "학습자_과업", ["세션", "참여자", "시작", "종료", "과업", "과업 이름", "상태", "자동 판정", "시간(초)", "제한 초과", "되돌아가기", "누른 횟수", "처음 누른 곳", "가장 오래 머문 화면", "SEQ", "ASQ1", "ASQ2", "ASQ3", "ASQ 평균", "설계 원리", "설계 원리 문항", "메모", "저장 시각"], sid,
-        (r.tasks || []).map(t => head.concat([t.id, t.name, t.status, t.autoCheck == null ? "" : (t.autoCheck ? "충족" : "미충족"), t.seconds, t.overLimit ? "예" : "", t.backs, t.clicks, t.firstTap, t.longestScreen, t.seq, (t.asq || [])[0], (t.asq || [])[1], (t.asq || [])[2], t.asqMean, t.designItem ? t.designItem.principle : "", t.designItem ? t.designItem.v : "", t.note, kst(now)])));
-      const sc = r.scores || {}, pm = sc.pmlq || [];
-      putRows_(ss, "학습자_설문", ["세션", "참여자", "시작", "종료", "SUS", "UEQ 실용", "UEQ 쾌락", "TAM 유용성", "TAM 사용 용이성"].concat(pm.map(x => "PMLQ " + x.dimension)).concat(["인터뷰 녹음 동의", "저장 시각"]), sid,
-        [head.concat([sc.sus, sc.ueqPragmatic, sc.ueqHedonic, sc.tamPU, sc.tamPEOU]).concat(pm.map(x => x.v)).concat([r.consent && r.consent.c3 ? "예" : "아니요", kst(now)])]);
-      const logs = [];
-      (r.tasks || []).forEach(t => (t.log || []).forEach(l => logs.push([sid, r.pid, t.id, kst(l.at), l.a, l.scr || "", JSON.stringify(Object.fromEntries(Object.entries(l).filter(([k]) => ["a", "at", "scr"].indexOf(k) < 0)))])));
-      putRows_(ss, "클릭로그", ["세션", "참여자", "과업", "시각", "동작", "화면", "세부"], sid, logs);
+      const bg = r.background || {};
+      putRows_(ss, "학습자_과업", ["세션", "참여자", "시작", "종료", "출퇴근 수단", "과업", "과업 이름", "상태", "자동 판정", "시간(초)", "제한 초과", "누른 횟수", "빈 곳 누름", "같은 곳 반복 누름", "연달아 누름(1.5초 안)", "가장 많이 반복한 곳", "되돌아가기", "처음 누른 곳", "가장 오래 머문 화면", "SEQ", "ASQ1", "ASQ2", "ASQ3", "ASQ 평균", "메모", "저장 시각"], sid,
+        (r.tasks || []).map(t => head.concat([bg.commute || "", t.id, t.name, t.status, t.autoCheck || "", t.seconds, t.overLimit ? "예" : "", t.clicks, t.deadTaps, t.repeats, t.rapidRepeats, t.topRepeat, t.backs, t.firstTap, t.longestScreen, t.seq, (t.asq || [])[0], (t.asq || [])[1], (t.asq || [])[2], t.asqMean, t.note, kst(now)])));
+      const sc = r.scores || {}, use = sc.use || [], open = r.open || [];
+      putRows_(ss, "학습자_설문", ["세션", "참여자", "시작", "종료", "출퇴근 수단", "직장 경험", "업무 영어 사용", "영어 앱 사용 경험", "기기", "SUS", "UEQ 실용", "UEQ 즐거움", "TAM 유용성", "TAM 사용 용이성", "학습 경험 1 (출퇴근 중 실제 사용)", "학습 경험 2 (구간별 학습 방식 적합)", "학습 경험 3 (일정 연결 이해)", "의견 1 (헷갈리거나 불편했던 점)", "의견 2 (가장 쓰고 싶은 기능)", "의견 3 (빼거나 단순화할 기능)", "의견 4 (기타 제안)", "인터뷰 녹음 동의", "저장 시각"], sid,
+        [head.concat([bg.commute, bg.work, bg.english, bg.app, bg.device, sc.sus, sc.ueqPragmatic, sc.ueqHedonic, sc.tamPU, sc.tamPEOU, (use[0] || {}).v, (use[1] || {}).v, (use[2] || {}).v, (open[0] || {}).answer, (open[1] || {}).answer, (open[2] || {}).answer, (open[3] || {}).answer, r.consent && r.consent.interviewAudio ? "예" : "아니요", kst(now)])]);
+      const logs = [], times = [];
+      (r.tasks || []).forEach(t => {
+        (t.log || []).forEach(l => logs.push([sid, r.pid, t.id, kst(l.at), l.dead ? "(빈 곳 누름)" : l.a, l.scr || "", l.el || "", det(l)]));
+        Object.keys(t.screenSeconds || {}).forEach(k => times.push([sid, r.pid, bg.commute || "", t.id, k, t.screenSeconds[k]]));
+      });
+      putRows_(ss, "클릭로그", ["세션", "참여자", "과업", "시각", "동작", "화면", "누른 곳(빈 곳일 때)", "세부"], sid, logs);
+      putRows_(ss, "화면별시간", ["세션", "참여자", "출퇴근 수단", "과업", "화면", "머문 시간(초)"], sid, times);
     } else {
       putRows_(ss, "전문가_문제", ["세션", "참여자", "시작", "종료", "원칙", "심각도", "화면", "문제", "개선 제안", "기록 시각", "저장 시각"], sid,
         (r.heuristics || []).map(x => head.concat([x.principle, x.severity, x.screen, x.problem, x.fix, kst(x.at), kst(now)])));
-      putRows_(ss, "전문가_평정", ["세션", "참여자", "시작", "종료", "구분", "항목", "값", "근거·메모", "저장 시각"], sid,
-        (r.pmlq || []).map(x => head.concat(["PMLQ", x.dimension, x.rating, x.note, kst(now)]))
-          .concat(Object.keys(r.validation || {}).map(k => head.concat(["타당화", k, JSON.stringify(r.validation[k]), (r.validationNotes || {})[k] || "", kst(now)])))
-          .concat([head.concat(["종합", "설계 의견", "", (r.overall || {}).design || "", kst(now)]), head.concat(["종합", "우선 개선", "", (r.overall || {}).priority || "", kst(now)])]));
-      putRows_(ss, "클릭로그", ["세션", "참여자", "과업", "시각", "동작", "화면", "세부"], sid,
-        (r.clickLog || []).map(l => [sid, r.pid, "전문가", kst(l.at), l.a, l.scr || "", JSON.stringify(Object.fromEntries(Object.entries(l).filter(([k]) => ["a", "at", "scr"].indexOf(k) < 0)))]));
+      putRows_(ss, "전문가_평정", ["세션", "참여자", "시작", "종료", "구분", "항목", "평정(1~4)", "3점 이상", "근거·의견", "저장 시각"], sid,
+        (r.designPrinciples || []).map(x => head.concat(["설계 원리", x.principle, x.rating, x.rating == null ? "" : (x.rating >= 3 ? 1 : 0), x.note, kst(now)]))
+          .concat((r.eduMeaning || []).map(x => head.concat(["교육적 의미", x.item, x.rating, x.rating == null ? "" : (x.rating >= 3 ? 1 : 0), x.note, kst(now)])))
+          .concat((r.criteriaValidity || []).map(x => head.concat(["기준 타당도", x.task, x.rating, x.rating == null ? "" : (x.rating >= 3 ? 1 : 0), x.note, kst(now)])))
+          .concat((r.interview || []).map(x => head.concat(["인터뷰", x.question, "", "", x.answer, kst(now)]))));
+      putRows_(ss, "클릭로그", ["세션", "참여자", "과업", "시각", "동작", "화면", "누른 곳(빈 곳일 때)", "세부"], sid,
+        (r.clickLog || []).map(l => [sid, r.pid, "전문가", kst(l.at), l.dead ? "(빈 곳 누름)" : l.a, l.scr || "", l.el || "", det(l)]));
     }
     return { ok: true, at: now.toISOString(), file: fname };
   } catch (err) {
