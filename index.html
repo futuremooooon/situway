@@ -1079,6 +1079,8 @@ select.input.sm{height:40px;min-height:40px;padding:0 34px 0 12px;border-radius:
 .ltdots{display:flex;justify-content:center;gap:6px;margin-top:-4px}
 .ltdots i{width:6px;height:6px;border-radius:3px;background:var(--line)}
 .ltdots i.on{width:18px;background:var(--ink)}
+.rec-th{position:relative;flex:none;display:inline-flex}
+.rec-kind{position:absolute;top:-6px;left:-6px;background:#fff;color:var(--brand,#3182F6);font-size:11px;font-weight:700;line-height:1;padding:4px 7px;border-radius:999px;box-shadow:0 1px 4px rgba(0,0,0,.14)}
 </style>
 </head>
 <body>
@@ -2794,19 +2796,19 @@ function vToday(){
   const hard = S.exprs.filter(x => x.review).length, hardX = S.exprs.find(x => x.review);
   const px = (pack && pack.exprs) || [], q = t => t ? `‘${t.replace(/[.?!]$/, "")}’` : "";
   const mtg = !ev || ev.kind !== "travel";
-  if (ev) recs.push({p:10, act:"practice", f:"podcast", ev:ev.id, th:"audio", badge:"7분", title:pack.title + " 대화 듣기", min:7, style:"이어폰으로 듣기", tw:`${when} ${evN} 전`, why:`${q(px[0] && px[0].en)}처럼 ${mtg ? "회의 첫마디로" : "현지에서"} 바로 쓸 표현을 미리 귀에 익혀요`});
+  if (ev) recs.push({p:10, kind:"듣기", act:"practice", f:"podcast", ev:ev.id, th:"audio", badge:"7분", title:pack.title + " 대화", min:7, style:"이어폰으로 듣기", tw:`${when} ${evN} 전`, why:`${q(px[0] && px[0].en)}처럼 ${mtg ? "회의 첫마디로" : "현지에서"} 바로 쓸 표현을 미리 귀에 익혀요`});
   const task = recommendations().find(x => !S.done[x.k] && x.type !== "plan");
   const tStyle = {call:"AI와 통화 연습", email:"AI 상대에게 메일 쓰기", chat:"AI와 대화 연습", cards:"표현 카드", pack:"표현 묶음", review:"복습"};
-  if (task) recs.push({p:task.ev || ev ? 20 : 45, act:"runTask", k:task.k, th:thumbOf(task.type), badge:(task.min || 5) + "분", title:task.title, min:task.min || 5, style:tStyle[task.type] || "실전 과제",
+  if (task) recs.push({p:task.ev || ev ? 20 : 45, kind:{call:"통화", chat:"통화", email:"메일"}[task.type] || "", act:"runTask", k:task.k, th:thumbOf(task.type), badge:(task.min || 5) + "분", title:task.title, min:task.min || 5, style:tStyle[task.type] || "실전 과제",
     tw:task.ev ? (task.scen === "followup" ? `${relDay(task.ev.start)} 회의 직후` : `${task.ev.allDay ? dLabel(task.ev.start) : relDay(task.ev.start) + " " + fmtTime(task.ev.start)} ${evShort(task.ev.title)} 전`) : "",
     why:task.type === "call" ? "회의 전에 첫마디를 소리 내 말해 보며 말하는 자신감을 키워요" : task.type === "email" ? "회의에서 정한 내용을 바로 메일로 보낼 수 있게 미리 써 봐요" : task.why});
   const uid0 = ev && ev.kind === "travel" ? "hotel" : "meeting", uu = UNITS[uid0], upr = unitProg(uid0);
-  if (!upr.done) recs.push({p:30, act:"unit", u:uid0, th:"video", badge:uu.mins + "분", title:"영상 유닛 · " + uu.title, min:uu.mins, style:`영상 6단계${upr.step ? " · " + (upr.step + 1) + "단계부터" : ""}`, tw:ev ? `${when} ${evN} 전` : "", why:uid0 === "hotel" ? "체크인부터 객실 문제까지, 프런트에서 할 말을 장면으로 보고 따라 해요" : "진행 상황을 공유하는 장면을 보고 내 차례에 할 말을 따라 해요"});
-  recs.push({p:hard >= 3 ? 15 : 40, act:"practice", f:"cards", ev:ev ? ev.id : "", th:"cards", badge:"2분", title:"표현 카드 5장", min:2, style:"카드 넘기기", tw:"환승 사이 2분이면 끝나요", twi:"clock", why:hard ? `지난번 헷갈린 ${q(hardX.en)} 등 ${hard}개를 다시 봐서 확실히 기억해요` : "오늘 쓸 표현 5개를 짧게 훑어 기억을 붙잡아 둬요"});
+  if (!upr.done) recs.push({p:30, kind:"영상", act:"unit", u:uid0, th:"video", badge:uu.mins + "분", title:uu.title, min:uu.mins, style:`영상 6단계${upr.step ? " · " + (upr.step + 1) + "단계부터" : ""}`, tw:ev ? `${when} ${evN} 전` : "", why:uid0 === "hotel" ? "체크인부터 객실 문제까지, 프런트에서 할 말을 장면으로 보고 따라 해요" : "진행 상황을 공유하는 장면을 보고 내 차례에 할 말을 따라 해요"});
+  recs.push({p:hard >= 3 ? 15 : 40, kind:"카드", act:"practice", f:"cards", ev:ev ? ev.id : "", th:"cards", badge:"2분", title:"표현 카드 5장", min:2, style:"카드 넘기기", tw:"환승 사이 2분이면 끝나요", twi:"clock", why:hard ? `지난번 헷갈린 ${q(hardX.en)} 등 ${hard}개를 다시 봐서 확실히 기억해요` : "오늘 쓸 표현 5개를 짧게 훑어 기억을 붙잡아 둬요"});
   const plan = recommendations().find(x => x.type === "plan");
-  if (plan) recs.push({p:50, act:"runTask", k:plan.k, th:"trip", title:plan.title, min:plan.min || 10, style:"여행 준비", tw:`${dLabel(plan.ev.start)} ${plan.ev.title.replace(/^연차\s*·\s*/, "")}`, why:"출발 전 영어 준비를 날짜별로 나눠 한 번에 몰리지 않게 해요"});
+  if (plan) recs.push({p:50, kind:"여행", act:"runTask", k:plan.k, th:"trip", title:plan.title, min:plan.min || 10, style:"여행 준비", tw:`${dLabel(plan.ev.start)} ${plan.ev.title.replace(/^연차\s*·\s*/, "")}`, why:"출발 전 영어 준비를 날짜별로 나눠 한 번에 몰리지 않게 해요"});
   recs.sort((x, y) => x.p - y.p);
-  const recBtn = (r, i) => `<button class="rec ranked" data-act="${r.act}" ${r.f ? `data-f="${r.f}"` : ""} ${r.ev !== undefined ? `data-ev="${r.ev}"` : ""} ${r.k ? `data-k="${r.k}"` : ""} ${r.u ? `data-u="${r.u}"` : ""}>${thumb(r.th)}<span class="stack" style="gap:3px;flex:1;text-align:left;min-width:0"><b class="evtitle">${esc(r.title)}</b><span class="rec-meta">${ic("clock", 14)} ${r.min}분 · ${esc(r.style)}</span>${r.tw ? `<span class="rec-when">${ic(r.twi || "cal", 14)}<span>${esc(r.tw)}</span></span>` : ""}<span class="rec-sub">${esc(r.why)}</span></span></button>`;
+  const recBtn = (r, i) => `<button class="rec ranked" data-act="${r.act}" ${r.f ? `data-f="${r.f}"` : ""} ${r.ev !== undefined ? `data-ev="${r.ev}"` : ""} ${r.k ? `data-k="${r.k}"` : ""} ${r.u ? `data-u="${r.u}"` : ""}>${r.kind ? `<span class="rec-th">${thumb(r.th)}<span class="rec-kind">${r.kind}</span></span>` : thumb(r.th)}<span class="stack" style="gap:3px;flex:1;text-align:left;min-width:0"><b class="evtitle">${esc(r.title)}</b><span class="rec-meta">${ic("clock", 14)} ${r.min}분 · ${esc(r.style)}</span>${r.tw ? `<span class="rec-when">${ic(r.twi || "cal", 14)}<span>${esc(r.tw)}</span></span>` : ""}<span class="rec-sub">${esc(r.why)}</span></span></button>`;
   return `
   <div class="stack" style="gap:2px"><span class="today-line"><span class="muted">${fmtDay(now)}</span><b class="nowclock" id="nowClock">${nowClk(now)}</b></span><h1 class="greet">${greet}<br><span class="gname">${esc(S.profile.name)}님</span></h1></div>
   <div class="card dash">
