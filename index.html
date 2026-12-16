@@ -1069,6 +1069,16 @@ select.input.sm{height:40px;min-height:40px;padding:0 34px 0 12px;border-radius:
 .lvneed.now{background:var(--brand-soft, #EAF2FF);margin:0 -12px;padding:10px 12px;border-radius:12px}
 .lvn-tier{flex:none;width:40px;height:40px;border-radius:12px;background:var(--bg);display:grid;place-items:center;color:var(--ink)}
 .lvneed .lvm-here{font-size:12px;padding:2px 8px;vertical-align:2px}
+.lvfrac{font-size:15px;color:var(--muted);font-variant-numeric:tabular-nums}
+.lvfrac b{font-size:20px;color:var(--ink)}
+.ltpanel{display:flex;flex-direction:column;gap:14px;min-height:55vh;touch-action:pan-y}
+.lt-in-r{animation:ltR .26s ease-out}
+.lt-in-l{animation:ltL .26s ease-out}
+@keyframes ltR{from{transform:translateX(36px);opacity:0}to{transform:none;opacity:1}}
+@keyframes ltL{from{transform:translateX(-36px);opacity:0}to{transform:none;opacity:1}}
+.ltdots{display:flex;justify-content:center;gap:6px;margin-top:-4px}
+.ltdots i{width:6px;height:6px;border-radius:3px;background:var(--line)}
+.ltdots i.on{width:18px;background:var(--ink)}
 </style>
 </head>
 <body>
@@ -1443,6 +1453,7 @@ function lvNow(){
   return {code, idx, name:LV_TXT[code], icon:LV_IC[code], cur:Math.min(raw, need), need, pct:Math.min(1, raw / need), ready:!top && raw >= need, top, next:top ? null : LVS[idx + 1],
     lv, lvName:LVN[lv - 1], lvPct:Math.min(1, lvCur / half), lvLeft:Math.max(0, Math.ceil(half - lvCur)), sub};
 }
+const lvFrac = L => { const h = L.need / 2; return `<span class="lvfrac"><b>${L.ready || (L.top && L.sub) ? h : h - L.lvLeft}</b> / ${h} XP</span>`; };
 const lvChip = (L, sz = 14) => `<span class="lvl-badge">${ic(L.icon, sz)} ${L.name}</span>`;
 const lvTitle = L => `<span class="lvl-badge">Lv.${L.lv} ${L.lvName}</span><span class="tier-chip">${ic(L.icon, 13)} ${L.name}</span>`;
 const lvNextLine = (L, cls) => L.ready ? `<button class="btn sm primary" data-act="lvTest">${ic(LV_IC[L.next], 16)} ${LV_TXT[L.next]} 승급 테스트 보기</button>`
@@ -2732,7 +2743,7 @@ function openLvMap(tab){
   const tabs = `<div class="lvtabwrap"><div class="seg-picker lvtabs" role="tablist">${[["lv", "레벨"], ["xp", "경험치"]].map(([k, l]) => `<button role="tab" data-act="lvTab" data-t="${k}" aria-pressed="${tab === k}" aria-selected="${tab === k}">${l}</button>`).join("")}</div></div>`;
   const lvBody = `<div class="lvm-intro"><b>5단계 · 10레벨</b><span class="small muted">한 단계에 레벨이 2개 있어요. 단계 끝에서 승급 테스트를 통과하면 다음 단계로 올라가고, 캐릭터 소품도 바뀌어요.</span></div>${tiers}`;
   const xr = (i, t, d, x) => `<li class="xprow">${thumb(i, "", 40)}<span class="stack" style="gap:1px;flex:1;min-width:0"><b>${t}</b><span class="xs muted">${d}</span></span><b class="xpamt">${x}</b></li>`;
-  const xpBody = `<div class="card stack" style="gap:8px"><div class="row" style="gap:6px;flex-wrap:wrap">${lvTitle(L)}</div><div class="xpbar"><span style="width:${(L.ready ? 1 : L.lvPct) * 100}%"></span></div>${lvNextLine(L, "small muted")}<span class="xs muted">지금까지 모은 경험치 ${S.xp} XP</span></div>
+  const xpBody = `<div class="card stack" style="gap:8px"><div class="row" style="gap:6px;flex-wrap:wrap">${lvTitle(L)}</div><div class="row between" style="align-items:baseline"><span class="small muted">이번 레벨 경험치</span>${lvFrac(L)}</div><div class="xpbar"><span style="width:${(L.ready ? 1 : L.lvPct) * 100}%"></span></div>${lvNextLine(L, "small muted")}<span class="xs muted">처음부터 모은 경험치 총 ${S.xp} XP</span></div>
     <div class="sec-title near"><h2>레벨별 필요 경험치</h2></div>
     <p class="small muted" style="margin:-4px 0 0">단계마다 레벨이 2개예요. 두 레벨을 다 채우면 승급 테스트를 볼 수 있고, 통과하면 다음 단계 첫 레벨부터 다시 모아요.</p>
     <div class="card"><ul class="xplist">${LVS.map((code, ti) => { const h = LV_NEED[code] / 2, now = ti === L.idx;
@@ -2799,7 +2810,7 @@ function vToday(){
   return `
   <div class="stack" style="gap:2px"><span class="today-line"><span class="muted">${fmtDay(now)}</span><b class="nowclock" id="nowClock">${nowClk(now)}</b></span><h1 class="greet">${greet}<br><span class="gname">${esc(S.profile.name)}님</span></h1></div>
   <div class="card dash">
-    <div class="lvl"><button class="lvl-tap" data-act="lvMap" aria-label="레벨 구성 보기">${mascot(64)}</button><div class="stack" style="flex:1;gap:6px"><button class="lvl-tap row" data-act="lvMap" style="gap:6px;flex-wrap:wrap" aria-label="레벨 구성 보기">${lvTitle(L)}</button><div class="xpbar"><span style="width:${(L.ready ? 1 : L.lvPct) * 100}%"></span></div>${lvNextLine(L, "muted small")}</div></div>
+    <div class="lvl"><button class="lvl-tap" data-act="lvMap" aria-label="레벨 구성 보기">${mascot(64)}</button><div class="stack" style="flex:1;gap:6px"><button class="lvl-tap row" data-act="lvMap" style="gap:6px;flex-wrap:wrap" aria-label="레벨 구성 보기">${lvTitle(L)}</button><div class="xpbar"><span style="width:${(L.ready ? 1 : L.lvPct) * 100}%"></span></div><div class="row between" style="gap:8px;align-items:baseline">${lvNextLine(L, "muted small")}${lvFrac(L)}</div></div></div>
     <div class="stats">
       <button class="stat-tap" data-act="weekLog"><span class="stat-v">${weekLogs().length}<small>/${tgt}회</small></span><span class="stat-k">이번 주 학습</span></button>
       <button class="stat-tap" data-act="timeLog"><span class="stat-v">${weekLogs().reduce((a, x) => a + x.min, 0)}<small>분</small></span><span class="stat-k">학습 시간</span></button>
@@ -2999,36 +3010,49 @@ function taskCard(r){
       <span class="taskc-m">${when ? `<span>${ic("cal", 14)} ${esc(when)}</span>` : ""}${r.min ? `<span>${ic("clock", 14)} ${r.min}분</span>` : ""}</span>
       <span class="taskc-a">${xpv ? `<span class="xp-chip">+${xpv} XP</span>` : ""}<button class="btn sm ${r.type === "plan" ? "primary" : "brand"}" data-act="runTask" data-k="${r.k}">${cta}</button></span></div></div>`;
 }
-let JUMP_LOCK = 0;
-function jumpMark(id){ document.querySelectorAll(".jumpbar .catchip").forEach(b => { b.setAttribute("aria-pressed", String(b.dataset.to === id)); if (b.dataset.to === id) b.scrollIntoView({block:"nearest", inline:"nearest"}); }); }
-document.addEventListener("scroll", e => {
-  const bar = document.querySelector(".jumpbar"); if (!bar || Date.now() < JUMP_LOCK) return;
-  const m = e.target; if (!(m instanceof Element) || !m.contains(bar)) return;
-  const line = bar.getBoundingClientRect().bottom + 12;
-  const secs = [...document.querySelectorAll(".jt-anchor")];
-  let cur = secs[0].id;
-  for (const s of secs) if (s.getBoundingClientRect().top <= line) cur = s.id;
-  if (m.scrollTop + m.clientHeight >= m.scrollHeight - 4) cur = secs[secs.length - 1].id;
-  jumpMark(cur);
-}, true);
+const LTABS = [["jv", "영상"], ["jt", "실전 과제"], ["jr", "연차·여행"], ["jf", "AI 프리토킹"]];
+let LT_DIR = 0;
+function setLtab(k, dir){
+  if (!LTABS.some(x => x[0] === k) || k === (S.ltab || "jv")) return;
+  const oi = LTABS.findIndex(x => x[0] === (S.ltab || "jv")), ni = LTABS.findIndex(x => x[0] === k);
+  LT_DIR = dir || (ni > oi ? 1 : -1); S.ltab = k; save(); render();
+  const m = document.querySelector("main"); if (m) m.scrollTop = 0;
+  const c = document.querySelector(`.jumpbar [data-to="${k}"]`); if (c) c.scrollIntoView({block:"nearest", inline:"nearest"});
+}
+/* horizontal swipe between learning tabs */
+let LT_T = null;
+document.addEventListener("touchstart", e => { const p = e.target.closest && e.target.closest(".ltpanel"); LT_T = p ? {x:e.touches[0].clientX, y:e.touches[0].clientY, t:Date.now()} : null; }, {passive:true});
+document.addEventListener("touchend", e => {
+  if (!LT_T) return; const t = e.changedTouches[0], dx = t.clientX - LT_T.x, dy = t.clientY - LT_T.y; LT_T = null;
+  if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+  const i = LTABS.findIndex(x => x[0] === (S.ltab || "jv")), j = i + (dx < 0 ? 1 : -1);
+  if (j >= 0 && j < LTABS.length) setLtab(LTABS[j][0], dx < 0 ? 1 : -1);
+}, {passive:true});
 function vTasks(){
   const recs = recommendations();
   const travel = recs.filter(r => r.ev && r.ev.kind === "travel");
   const work = recs.filter(r => !(r.ev && r.ev.kind === "travel"));
+  const cur = LTABS.some(x => x[0] === S.ltab) ? S.ltab : "jv";
+  const idx = LTABS.findIndex(x => x[0] === cur);
+  const panel = {
+    jv: `<div class="sec-title near"><h2>영상 유닛</h2><span class="muted small flow">준비<i>▸</i>시청<i>▸</i>연습<i>▸</i>과업<i>▸</i>성찰<i>▸</i>복습</span></div>
+      <div class="stack" style="gap:16px">${["meeting", "smalltalk", "reschedule", "hotel", "dinner"].map(unitThumb).join("")}</div>`,
+    jt: `<p class="small muted" style="margin:0">다가오는 업무 일정을 보고 골랐어요. 메일·전화 상대 역할은 AI가 맡아요.</p>
+      <div class="card"><div class="row between"><h2>업무</h2><span class="chip brand">${work.length}개</span></div><div class="list">${work.map(taskCard).join("") || `<p class="small muted">학습 대상 업무 일정이 없어요.</p>`}</div></div>`,
+    jr: `<p class="small muted" style="margin:0">연차·여행 일정에 맞춰 현지에서 바로 쓰는 표현을 골랐어요.</p>
+      <div class="card"><div class="row between"><h2>연차·여행</h2><span class="chip accent">${travel.length}개</span></div><div class="list">${travel.map(taskCard).join("") || `<p class="small muted">캘린더에 연차나 여행 일정을 넣으면 숙박·식당·교통 표현을 골라 드려요.</p>`}</div></div>`,
+    jf: `<div class="card">
+        <div class="row between"><h2>AI 프리토킹</h2><span class="chip">자동차 · 퇴근 후</span></div>
+        <p class="small muted">운전 중엔 화면 없이 음성으로만 대화해요.</p>
+        <button class="btn" data-act="convo" data-c="free">${ic("car", 20)} 운전 모드로 대화하기</button>
+      </div>`
+  }[cur];
+  const anim = LT_DIR ? (LT_DIR > 0 ? "lt-in-r" : "lt-in-l") : ""; LT_DIR = 0;
   return `
   <h1>학습</h1>
-  <div class="jumpbar" role="group" aria-label="학습 바로가기">${[["jv","영상"],["jt","실전 과제"],["jr","연차·여행"],["jf","AI 프리토킹"]].map(([k, l], i) => `<button class="catchip" data-act="jump" data-to="${k}" aria-pressed="${i === 0}">${l}</button>`).join("")}</div>
-  <div class="sec-title near jt-anchor" id="jv"><h2>영상 유닛</h2><span class="muted small flow">준비<i>▸</i>시청<i>▸</i>연습<i>▸</i>과업<i>▸</i>성찰<i>▸</i>복습</span></div>
-  <div class="stack" style="gap:16px">${["meeting", "smalltalk", "reschedule", "hotel", "dinner"].map(unitThumb).join("")}</div>
-  <div class="sec-title jt-anchor" id="jt"><h2>실전 과제</h2></div>
-  <p class="small muted">다가오는 일정을 보고 골랐어요. 메일·전화 상대 역할은 AI가 맡아요.</p>
-  <div class="card"><div class="row between"><h2>업무</h2><span class="chip brand">${work.length}개</span></div><div class="list">${work.map(taskCard).join("") || `<p class="small muted">학습 대상 업무 일정이 없어요.</p>`}</div></div>
-  <div class="card jt-anchor" id="jr"><div class="row between"><h2>연차·여행</h2><span class="chip accent">${travel.length}개</span></div><div class="list">${travel.map(taskCard).join("") || `<p class="small muted">캘린더에 연차나 여행 일정을 넣으면 숙박 예약·식당 주문 같은 과제를 추천해요.</p>`}</div></div>
-  <div class="card jt-anchor" id="jf">
-    <div class="row between"><h2>AI 프리토킹</h2><span class="chip">자동차 · 퇴근 후</span></div>
-    <p class="small muted">운전 중엔 화면 없이 음성으로만 대화해요.</p>
-    <button class="btn" data-act="convo" data-c="free">${ic("car", 20)} 운전 모드로 대화하기</button>
-  </div>`;
+  <div class="jumpbar" role="tablist" aria-label="학습 탭">${LTABS.map(([k, l]) => `<button class="catchip" role="tab" data-act="jump" data-to="${k}" aria-pressed="${k === cur}" aria-selected="${k === cur}">${l}</button>`).join("")}</div>
+  <div class="ltpanel ${anim}" role="tabpanel">${panel}</div>
+  <div class="ltdots" aria-hidden="true">${LTABS.map((x, i) => `<i class="${i === idx ? "on" : ""}"></i>`).join("")}</div>`;
 }
 
 const CAT = {
@@ -3070,7 +3094,7 @@ function vGoals(){
   const L = lvNow();
   return `
   <div class="row between"><h1>목표</h1><button class="btn sm brand" data-act="newGoal">${ic("plus", 20)} 새 목표</button></div>
-  <div class="card"><div class="lvl">${mascot(60)}<div class="stack" style="flex:1;gap:6px"><div class="row" style="gap:6px;flex-wrap:wrap">${lvTitle(L)}</div><div class="xpbar"><span style="width:${(L.ready ? 1 : L.lvPct) * 100}%"></span></div>${lvNextLine(L, "xs muted")}<span class="xs muted">실제로 써 본 표현은 +20 XP</span></div></div></div>
+  <div class="card"><div class="lvl">${mascot(60)}<div class="stack" style="flex:1;gap:6px"><div class="row" style="gap:6px;flex-wrap:wrap">${lvTitle(L)}</div><div class="xpbar"><span style="width:${(L.ready ? 1 : L.lvPct) * 100}%"></span></div><div class="row between" style="gap:8px;align-items:baseline">${lvNextLine(L, "xs muted")}${lvFrac(L)}</div><span class="xs muted">실제로 써 본 표현은 +5 XP</span></div></div></div>
   <div class="card"><div class="row between"><h2>배지</h2><span class="small muted">${Object.keys(S.badges).length}/${BADGES.length}</span></div>
     <div class="badges">${BADGES.map(b => `<button class="badge ${S.badges[b.k] ? "" : "locked"}" data-act="badge" data-k="${b.k}">${tile(b.tile, b.icon, 56, 26).replace('class="qicon"', 'class="qicon medal"')}<span>${b.name}</span></button>`).join("")}</div></div>
   <div class="card">
@@ -4643,7 +4667,7 @@ const A = {
   closeReview: () => { closeSheet(); toast(`다음 주 목표 주 ${S.weekly.target}회로 정했어요.`); },
   exprFilter: t => { S.exprFilter = t.dataset.f; render(); },
   exprCat: t => { S.exprCat = t.dataset.c; render(); },
-  jump: t => { const el = document.getElementById(t.dataset.to); if (!el) return; JUMP_LOCK = Date.now() + 700; jumpMark(t.dataset.to); if (t.dataset.to === "jv") el.closest("main").scrollTo({top:0, behavior:"smooth"}); else el.scrollIntoView({behavior:"smooth", block:"start"}); },
+  jump: t => setLtab(t.dataset.to),
   used: t => { const x = S.exprs.find(e => e.id === t.dataset.id); x.used++; x.review = false; S.stats.used++; if (/started|agenda|update|walk us/i.test(x.en)) bumpSub("g1", 0, 2); save(); render(); if (x.used === 1) gain(5, "실전 보너스"); else toast("이 표현은 이미 실전 보너스를 받았어요. 계속 써 보세요!"); },
   acceptPlan: () => { S.travelPlans[TP.ev] = TP.items; const ev = evById(TP.ev); if (!S.goals.some(g => g.eventId === TP.ev)) S.goals.push({id:"g" + uid(), title:`${ev.title.replace(/연차\s*[-·]?\s*/, "")}에서 숙소·식당 문제를 혼자 해결하기`, eventId:TP.ev, subs:GOAL_TPL.travel.map(t => ({t, s:0}))}); save(); closeSheet(); setTab("tasks"); toast("여행 과제를 받았어요."); checkBadges(); render(); },
   profEdit: () => { PROFEDIT = {focus:S.profile.focus}; refreshSet(); setTimeout(() => { const i = $("#stName"); if (i) i.focus(); }, 50); },
