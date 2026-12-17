@@ -79,9 +79,10 @@ p{margin:0}
 
 body.eval-on .app{margin-top:var(--evh,40px);height:calc(100svh - var(--evh,40px))}
 body.eval-on .sheet,body.eval-on .levelup{top:var(--evh,40px)}
-#evalNote{position:fixed;top:40px;left:50%;transform:translateX(-50%);width:100%;max-width:440px;height:34px;z-index:149;display:flex;align-items:center;gap:6px;padding:0 12px;box-sizing:border-box;background:#FEF3F2;color:#7A271A;border-bottom:1px solid #FECDCA;font-size:12.5px;cursor:pointer;border-left:0;border-right:0;border-top:0;font-family:inherit;text-align:left}
+#evalNote{position:fixed;top:40px;left:50%;transform:translateX(-50%);width:100%;max-width:440px;z-index:149;display:flex;align-items:flex-start;gap:8px;padding:8px 12px;line-height:1.5;box-sizing:border-box;background:#FEF3F2;color:#7A271A;border-bottom:1px solid #FECDCA;font-size:12.5px;cursor:pointer;border-left:0;border-right:0;border-top:0;font-family:inherit;text-align:left}
 #evalNote b{flex:none;color:#B42318}
-#evalNote span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#evalNote span{flex:1;min-width:0;word-break:keep-all}
+#evalNote .evm{color:#B42318}
 #evalBar{position:fixed;top:0;left:50%;transform:translateX(-50%);width:100%;max-width:440px;height:40px;z-index:150;display:flex;align-items:center;gap:8px;padding:0 8px 0 12px;background:#141B2D;color:#fff;font-size:13.5px;box-sizing:border-box}
 #evalBar b{flex:none}
 #evalBar .evb-mid{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.8}
@@ -5599,6 +5600,8 @@ function evAutoCheck(){
   setTimeout(() => { const c2 = evCur(); if (c2 !== c || c.end) return; c.end = Date.now(); c.sigEnd = evSignals(c); c.status = "done"; c.auto = true; if (c.metAtUndo) c.already = true; delete c.metAtUndo; delete c.autoPending; evSave(); evBar(); evOpen({k:"seq", auto:true}); }, 1500);
 }
 /* ---------- 상단 바 ---------- */
+const evNoteH = () => { const nt = $("#evalNote"); document.body.style.setProperty("--evh", (40 + (nt ? nt.offsetHeight : 0)) + "px"); };
+window.addEventListener("resize", () => { if (typeof EVS !== "undefined" && EVS) evNoteH(); });
 function evBar(){
   let b = $("#evalBar");
   if (!EVS) { if (b) b.remove(); const nt = $("#evalNote"); if (nt) nt.remove(); document.body.classList.remove("eval-on"); document.body.style.removeProperty("--evh"); return; }
@@ -5615,9 +5618,9 @@ function evBar(){
   b.innerHTML = h + `<button class="evb-more" data-ev="menu" aria-label="평가 메뉴">⋯</button>`;
   { const c = EVS.role !== "expert" && EVS.phase === "tasks" ? evCur() : null, on = !!(c && c.start && !c.end); let nt = $("#evalNote");
     if (on) { if (!nt) { nt = document.createElement("button"); nt.id = "evalNote"; nt.setAttribute("data-ev", "task"); document.body.appendChild(nt); }
-      const txt = EV_TASKS[c.id].scen; nt.setAttribute("aria-label", "지금 할 일: " + txt + " 누르면 자세히 봐요"); nt.innerHTML = `<b>지금 할 일</b><span>${esc(txt)}</span>`; }
+      const txt = EV_TASKS[c.id].scen; nt.setAttribute("aria-label", "지금 할 일: " + txt + " 누르면 자세히 봐요"); nt.innerHTML = `<b>지금 할 일</b><span>${evScenHTML(txt)}</span>`; }
     else if (nt) nt.remove();
-    document.body.style.setProperty("--evh", on ? "74px" : "40px"); }
+    evNoteH(); }
 }
 setInterval(() => { const t = $("#evbTime"), c = evCur(); if (t && c && c.start && !c.end) t.textContent = c.pauseAt ? "일시정지" : evMMSS(evElapsed(c)); const pg = $("#evbProg"); if (pg && c && c.start && !c.end) { const sg = evSignals(c), v = `${sg.filter(x => x[1]).length}/${sg.length}`; if (pg.textContent !== v) { pg.textContent = v; pg.setAttribute("aria-label", "완료 항목 " + v); } } if (c && c.start && !c.end) evAutoCheck(); }, 1000);
 
