@@ -3688,7 +3688,8 @@ function playerLines(f){
   if (f.f === "video") return unitLines(unitForPack(P.packKey));
   return pk.dialogue;
 }
-const pctl = f => { const n = playerLines(f).length, i = P.line || 0, v = f.f === "video", u = v ? "장면" : "카드"; return `<div class="bigctl cardctl" style="width:100%" role="group" aria-label="${u} 넘기기"><button class="btn" data-act="pPrev" ${i <= 0 ? "disabled" : ""}><span aria-hidden="true">‹</span> 이전 ${u}</button><button class="btn primary" data-act="pPlay">${P.playing ? ic("pause", 22) + " 멈춤" : v ? icFill("play", 20) + " 영상 재생" : ic("spk", 22) + " 음성 듣기"}</button><button class="btn" data-act="pNext" ${i >= n - 1 ? "disabled" : ""}>다음 ${u} <span aria-hidden="true">›</span></button></div>`; };
+const pctl = f => { const n = playerLines(f).length, i = P.line || 0, v = f.f === "video", u = v ? "장면" : "카드";
+  if (v) return `<button class="btn primary block xl vidctl" data-act="pPlay">${P.playing ? ic("pause", 22) + " 일시정지" : icFill("play", 20) + (P.ended ? " 처음부터 다시 보기" : i > 0 ? " 이어서 재생" : " 영상 재생")}</button>`; return `<div class="bigctl cardctl" style="width:100%" role="group" aria-label="${u} 넘기기"><button class="btn" data-act="pPrev" ${i <= 0 ? "disabled" : ""}><span aria-hidden="true">‹</span> 이전 ${u}</button><button class="btn primary" data-act="pPlay">${P.playing ? ic("pause", 22) + " 멈춤" : v ? icFill("play", 20) + " 영상 재생" : ic("spk", 22) + " 음성 듣기"}</button><button class="btn" data-act="pNext" ${i >= n - 1 ? "disabled" : ""}>다음 ${u} <span aria-hidden="true">›</span></button></div>`; };
 function renderPlayer(){
   if (!P) return;
   P.maxLine = Math.max(P.maxLine || 0, P.line);
@@ -3818,7 +3819,7 @@ function arriveSeg(){
   else a = {kind:"arrive", title:`${/정류장$|^도착/.test(sg.to) ? "" : sg.to + "에서 "}${nx.label} 탈 차례예요`, sub:nx.dir || "", say:`${sg.to}에 도착했어요. ${nx.label} 타세요.`};
   const wasWalk = sg.type === "walk";
   if (nx.type === "walk") { P.playing = false; stopSpeak(); }
-  P.i++; P.t = 0; P.preFired = false; P.line = 0; P.pick = null; P.flip = false;
+  P.i++; P.t = 0; P.preFired = false; P.line = 0; P.pick = null; P.flip = false; P.ended = false;
   savePlayerResume(); renderPlayer(); fireAlert(a);
 }
 
@@ -3828,10 +3829,15 @@ async function playLines(){
   const lines = playerLines(f);
   stopSpeak(); P.playing = true; renderPlayer(); const tok = ++speakToken;
   if (P.line >= lines.length) P.line = 0;
-  /* 지금 카드 한 장만 읽어요. 다음 카드로는 학습자가 직접 넘겨요 */
-  if (lines[P.line]) await speakOne(lines[P.line].en, lines[P.line].v);
-  if (!P) return;
-  if (tok !== speakToken) { if (P.playing && tok === speakToken - 1 && !P._restarting) { P.playing = false; renderPlayerKeep(); } return; }
+  /* 카드는 지금 한 장만 읽고 학습자가 넘겨요. 영상은 재생을 누르면 끝까지 이어서 나오고, 일시정지로 멈춰요 */
+  const cont = f.f === "video";
+  while (P && P.playing && P.line < lines.length && tok === speakToken) {
+    await speakOne(lines[P.line].en, lines[P.line].v);
+    if (!P) return;
+    if (tok !== speakToken) { if (P.playing && tok === speakToken - 1 && !P._restarting) { P.playing = false; renderPlayerKeep(); } return; }
+    if (!P.playing || !cont) break;
+    if (P.line < lines.length - 1) { P.line++; renderPlayerKeep(); } else { P.ended = true; break; }
+  }
   if (P) { P.playing = false; renderPlayerKeep(); }
 }
 /* re-render the player without cancelling speech, keeping scroll */
@@ -5225,7 +5231,7 @@ const A = {
   resume: () => { const R = S.resume; startPlayer(R.segs, R.ev, R.label.split(" · ")[0]); P.i = Math.min(R.i, R.segs.length - 1); renderPlayer(); },
   pack: t => openPack(t.dataset.ev),
   practice: t => { const f = t.dataset.f; const names = {podcast:"대화 듣기", cards:"표현 카드", quiz:"듣기 퀴즈"}; startPlayer([{type:"practice", label:"집중 연습", min:5, forceF:f, forceName:names[f], why:"원하는 방식으로 연습"}], t.dataset.ev, "필수 표현 연습"); },
-  pPlay: () => { if (P.playing) { P.playing = false; P.listen = false; stopSpeak(); renderPlayer(); } else { P.listen = true; playLines(); } },
+  pPlay: () => { if (P.playing) { P.playing = false; P.listen = false; stopSpeak(); renderPlayer(); } else { if (P.ended && curFmt().f === "video") { P.line = 0; } P.ended = false; P.listen = true; playLines(); } },
   pNext: () => { stopSpeak(); P.playing = false; const f = curFmt(); const n = playerLines(f).length; P.line = Math.min(n - 1, P.line + 1); renderPlayer(); },
   pPrev: () => { stopSpeak(); P.playing = false; P.line = Math.max(0, P.line - 1); renderPlayer(); },
   pKo: () => { P.showKo = !P.showKo; renderPlayerKeep(); },
