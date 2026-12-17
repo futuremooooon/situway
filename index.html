@@ -5470,7 +5470,7 @@ const EV_SURV = [
   {k:"use", t:"학습 경험", d:"1 = 전혀 그렇지 않다 · 5 = 매우 그렇다", n:5, items:EV_USE},
   {k:"open", t:"의견", d:"모두 선택 응답이에요. 떠오르는 대로 짧게 적어도 돼요.", text:true, items:EV_OPEN}
 ];
-const evTaskIds = () => EVS ? ["T1", "T2-A", "T2-C", "T3", "T4", "T5", "T6", "T7"] : [];
+const evTaskIds = () => EVS ? ["T1", "T2-A", "T3", "T4", "T5", "T6", "T7"] : [];
 const evCur = () => EVS && EVS.role === "learner" && EVS.phase === "tasks" ? EVS.tasks[EVS.ti] : null;
 const evElapsed = c => { const now = c.end || Date.now(); return Math.max(0, (now - c.start - (c.pausedMs || 0) - (c.pauseAt ? now - c.pauseAt : 0)) / 1000); };
 const evMMSS = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -5565,7 +5565,7 @@ const evOpen = k => { EVP = typeof k === "string" ? {k} : k; if (EVP.k === "task
 const evClose = () => { EVP = null; evPause(false); evPanel(); };
 const evScale = (name, n, val, na) => `<div class="evscale" role="radiogroup">${Array.from({length:n}, (_, i) => `<button data-ev="pick" data-n="${name}" data-v="${i + 1}" aria-pressed="${val === i + 1}">${i + 1}</button>`).join("")}${na ? `<button class="na" data-ev="pick" data-n="${name}" data-v="0" aria-pressed="${val === 0}">해당 없음</button>` : ""}</div>`;
 function evRateInit(){ const R = EVS.rate = EVS.rate || {}; ["dp", "dpn", "em", "emn", "iq"].forEach(k => { if (!Array.isArray(R[k])) R[k] = []; }); ["cv", "cvn"].forEach(k => { if (!R[k] || Array.isArray(R[k])) R[k] = {}; }); return R; }
-const evCvItems = () => [...["T1", "T2-A", "T2-C", "T3", "T4", "T5", "T6", "T7"].map(id => [id, `${id} ${EV_TASKS[id].name}`, `완료 조건: ${EV_TASKS[id].crit} · ${EV_TASKS[id].lim ? "제한 시간 " + evMMSS(EV_TASKS[id].lim) : "제한 시간 없음(흐름 끝까지)"}`]), ["rule", "공통 판정 규칙", EV_RULE]];
+const evCvItems = () => [...["T1", "T2-A", "T3", "T4", "T5", "T6", "T7"].map(id => [id, `${id} ${EV_TASKS[id].name}`, `완료 조건: ${EV_TASKS[id].crit} · ${EV_TASKS[id].lim ? "제한 시간 " + evMMSS(EV_TASKS[id].lim) : "제한 시간 없음(흐름 끝까지)"}`]), ["rule", "공통 판정 규칙", EV_RULE]];
 function evPanelHTML(){
   const k = EVP.k;
   if (k === "entry") { const d = EVP.d || (EVP.d = {role:null, pid:"", c1:false, c2:false, c3:false, prof:null});
@@ -5574,7 +5574,7 @@ function evPanelHTML(){
       ${d.role ? `<label class="evlab">참여자 ID<input class="input" id="evPid" value="${esc(d.pid)}" placeholder="자유롭게 입력 (예: 별명, 이니셜)" maxlength="30" autocomplete="off"><span class="xs muted">결과 파일 이름에 쓰여요. 비워 두면 자동으로 만들어져요.</span></label>` : ""}
       ${d.role === "learner" ? `<div class="evblk"><b class="small">기본 정보</b><span class="xs muted">결과를 출퇴근 수단별로 나누어 보기 위해 물어요.</span>${EV_BG.map(([key, q, opts]) => `<div class="evbg"><span class="evq">${q}</span><div class="evchips">${opts.map(o => `<button data-ev="bg" data-k="${key}" data-v="${esc(o)}" aria-pressed="${(d.bg || {})[key] === o}">${esc(o)}</button>`).join("")}</div></div>`).join("")}</div>
         <div class="evblk"><b class="small">참여 동의</b>${[["c1", "평가 내용을 읽었고, 앱 사용 기록(누른 버튼·시간·화면)과 설문 응답 수집에 동의합니다. (필수)"]].map(([key, t]) => `<button class="evchk" data-ev="chk" data-v="${key}" aria-pressed="${d[key]}"><span>${t}</span></button>`).join("")}
-        <p class="xs muted">화면 녹화는 하지 않아요. 이름·연락처·실제 위치·실제 캘린더도 수집하지 않아요. 앱 이름은 별명을 써도 돼요. 운전 과업은 실제 운전 중에 하지 않아요.</p></div>
+        <p class="xs muted">화면 녹화는 하지 않아요. 이름·연락처·실제 위치·실제 캘린더도 수집하지 않아요. 앱 이름은 별명을 써도 돼요.</p></div>
         <div class="evwarn">시작하면 이 기기의 SituWay 학습 기록이 지워지고 처음 실행 화면부터 시작해요.</div>` : ""}
       ${d.role === "expert" ? `<div class="evblk"><p class="small" style="margin:0">평가 순서: ① 앱을 직접 써 보며 화면 위 <b>문제 기록</b>으로 휴리스틱 문제 기록 → ② <b>평정·타당화</b>에서 설계 원리 8개와 교육적 의미 평정, 성공·실패 기준 타당도 검토 → ③ 결과 내보내기</p><p class="xs muted" style="margin:6px 0 0">지금 앱 기록은 그대로 두고 시연 데이터로 둘러봐요.</p></div>` : ""}
       <div class="evfoot"><button class="btn" data-ev="close">닫기</button><button class="btn primary" data-ev="start" ${d.role && (d.role === "expert" || (d.c1 && EV_BG.every(([key]) => (d.bg || {})[key]))) ? "" : "disabled"}>평가 시작</button></div>`; }
