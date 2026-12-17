@@ -497,12 +497,12 @@ button.badge:active{transform:scale(.96)}
 .qdots i{width:12px;height:12px;border-radius:50%;background:var(--line)}
 .qdots i.on{background:var(--ok)}
 /* navigation-style player */
-.navb{background:var(--surface);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:8px;border-top:6px solid var(--lc)}
+.navb{background:var(--surface);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;border-top:5px solid var(--lc);box-shadow:0 2px 8px rgba(0,0,0,.06)}
 .navb-top{display:flex;justify-content:space-between;align-items:center}
-.navb-min{font-size:26px;font-weight:800}
-.navb-main{font-size:23px;line-height:1.35}
+.navb-min{font-size:19px;font-weight:800}
+.navb-main{font-size:17px;line-height:1.35}
 .navb-main b{font-weight:800}
-.navb-sub{font-size:15px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.navb-sub{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .navb-sub span{display:inline-flex;align-items:center;gap:4px;color:var(--brand-text);font-weight:700}
 .cpcard{display:flex;flex-direction:column;gap:6px;border-radius:20px;padding:16px;background:var(--surface);border:2px solid var(--brand);animation:pop .3s ease-out}
 .cp-tag{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:800;color:var(--brand);background:var(--brand-soft,#EAF2FF);border-radius:8px;padding:4px 8px}
@@ -520,9 +520,14 @@ button.badge:active{transform:scale(.96)}
 .clockbox{display:flex;flex-direction:column;gap:8px;background:var(--surface);border-radius:16px;padding:12px 14px}
 .seg-picker.sm{display:inline-grid;grid-template-columns:repeat(2,auto)}
 .seg-picker.sm button{font-size:13px;padding:6px 10px;min-height:32px}
-.alertb{display:flex;align-items:center;gap:12px;border-radius:20px;padding:16px;background:#FFF4E5;color:#7A3E00;font-size:16px;animation:pop .3s ease-out}
+.alertb{display:flex;align-items:center;gap:8px;border-radius:14px;padding:8px 8px 8px 12px;background:#FFF4E5;color:#7A3E00;font-size:14px;animation:pop .3s ease-out;box-shadow:0 4px 16px rgba(0,0,0,.12)}
+.alertb .ab-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#navBanner ~ .stack .yt-wrap{position:relative !important;top:auto !important}
+#alertBar{position:sticky;bottom:8px;z-index:3}
+#alertBar:empty{display:none}
+#navBanner{position:sticky;top:-16px;z-index:6;background:var(--bg);padding:16px 0 6px;margin:-16px 0 -6px}
 .alertb.arrive{background:#FFE8EA;color:#A0202C}
-.alertb b{font-size:20px}
+.alertb b{font-size:14.5px}
 .now-line{background:var(--surface);border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:8px;min-height:180px;justify-content:center}
 .now-line .who{font-size:14.5px;font-weight:700;color:var(--muted)}
 .en-big{font-size:24px;font-weight:700;line-height:1.4}
@@ -710,7 +715,7 @@ mark{background:transparent;color:var(--brand-text);font-weight:800}
 .checkrow{display:flex;align-items:center;gap:10px;font-size:16.5px;padding:6px 2px}
 .checkrow input{width:22px;height:22px;accent-color:var(--brand)}
 .mascot-say{font-size:17px;line-height:1.55}
-.navb-sub{font-size:16px}
+.navb-sub{font-size:13.5px}
 .tl-time{font-size:15px}
 nav.tabs button{font-size:13.5px}
 
@@ -873,7 +878,7 @@ header.top .icon-btn svg{width:24px;height:24px}
 .rmodes button{font-size:15px;min-height:40px}
 .res-t{font-size:15px}.res-t b{font-size:16px}
 .searchbox input{font-size:16px}
-.navb-main{font-size:20px}.navb-min{font-size:22px}
+.navb-main{font-size:17px}.navb-min{font-size:19px}
 .en-big{font-size:21px}
 .flash .ko{font-size:22px}.flash .en{font-size:21px}
 .opt{font-size:16px;min-height:56px}
@@ -3727,10 +3732,11 @@ function renderPlayer(){
   const foot = "";
   sheet(P.label || "이동 중 학습", `
     <div id="navBanner">${navBanner()}</div>
-    <div id="alertBox">${P.ask ? cpHTML() : P.alert ? alertHTML(P.alert) : ""}</div>
+    <div id="alertBox">${P.ask ? cpHTML() : ""}</div>
     ${routeOverview()}
     <div class="stack" style="gap:14px">${body}</div>
     ${P.segs.length > 1 ? `<div class="clockbox">${P.clock === "real" ? `<div class="stack" style="gap:4px"><b class="small">지금은 ‘예상 시간’ 모드예요</b><p class="xs muted" style="margin:0">구간별 예상 소요시간이 지나면 도착했는지 물어볼게요. 먼저 도착했으면 바로 넘겨도 돼요.</p></div><button class="btn sm ghost" data-act="pSeg" style="align-self:flex-end">벌써 도착했어요 ›</button>` : `<div class="stack" style="gap:4px"><b class="small">지금은 ‘직접 넘기기’ 모드예요</b><p class="xs muted" style="margin:0">${P.done ? "목적지에 도착했어요. 아래 버튼을 눌러 오늘 학습을 마쳐 주세요." : P.segs[P.i].type === "walk" ? "걸어서 도착했다고 생각되면 아래 버튼을 눌러 다음 구간으로 넘어가요." : "충분히 학습한 뒤 아래 버튼을 눌러 다음 구간으로 넘어가요."}</p></div><button class="btn${P.done ? " primary" : ""} block" data-act="pArrive">${P.done ? "학습 마치기 ›" : P.i >= P.segs.length - 1 ? "목적지 도착 ›" : (/도착/.test(P.segs[P.i].to) ? "다음 구간으로 ›" : `${esc(P.segs[P.i].to)} 도착 · 다음 구간으로 ›`)}</button>`}<div class="clock-opt"><button class="swrow" role="switch" data-act="pClock" data-v="${P.clock === "real" ? "demo" : "real"}" aria-checked="${P.clock === "real"}"><span>예상 도착 시간에 맞춰 자동 진행</span><i class="sw" aria-hidden="true"></i></button><p class="xs muted" style="margin:0">켜면 실제 시간이 흐르는 대로 구간이 진행되고, 예상 시간이 지나면 도착했는지 물어봐요.</p></div></div>` : `<button class="btn ghost" data-act="pSeg">연습 마치기</button>`}
+    <div id="alertBar">${P.alert ? alertHTML(P.alert) : ""}</div>
   `, foot);
 }
 function segRemain(sg){ return Math.max(0, Math.ceil(sg.min - (P.t || 0))); }
@@ -3750,7 +3756,7 @@ function navBanner(){
     <div class="segbar">${P.segs.map((s, i) => `<span style="flex:${s.min};${i < P.i ? "background:" + LINE[s.line].c : i === P.i ? "background:linear-gradient(90deg," + LINE[s.line].c + " " + Math.round((P.t || 0) / s.min * 100) + "%,var(--line) 0)" : ""}"></span>`).join("")}</div>
   </div>`;
 }
-function alertHTML(a){ return `<div class="alertb ${a.kind}" role="alert">${ic("bell", 26)}<div class="stack" style="gap:2px;flex:1"><b>${esc(a.title)}</b><span>${esc(a.sub || "")}</span></div><button class="btn sm" data-act="alertOk">확인</button></div>`; }
+function alertHTML(a){ return `<div class="alertb ${a.kind}" role="alert">${ic("bell", 18)}<span class="ab-t"><b>${esc(a.title)}</b>${a.sub ? `<span> · ${esc(a.sub)}</span>` : ""}</span><button class="btn sm" data-act="alertOk">확인</button></div>`; }
 let AC = null;
 function chime(){
   try { const C = window.AudioContext || window.webkitAudioContext; AC = AC || new C(); const t = AC.currentTime;
@@ -3767,13 +3773,13 @@ async function fireAlert(a){
   if (!P) return;
   const wasPlaying = P.playing;
   P.playing = false; stopSpeak();
-  P.alert = a; const box = $("#alertBox"); if (box) box.innerHTML = alertHTML(a);
+  P.alert = a; const box = $("#alertBar"); if (box) box.innerHTML = alertHTML(a);
   if (S.alerts === false) return;
   chime();
   await new Promise(r => setTimeout(r, 600));
   if (!P) return;
   await speakKo(a.say || a.title);
-  if (P && a.kind === "pre" && wasPlaying) { P.alert = null; const b = $("#alertBox"); if (b) b.innerHTML = ""; }
+  if (P && a.kind === "pre" && wasPlaying) { P.alert = null; const b = $("#alertBar"); if (b) b.innerHTML = ""; }
   else if (P) renderPlayerKeep();
 }
 function tick(){
@@ -3816,8 +3822,8 @@ function arriveSeg(){
   if (!nx) { clearInterval(P.timer); P.t = sg.min; fireAlert({kind:"arrive", title:"도착했어요", sub:`${sg.to} · 학습을 저장했어요`, say:"도착했습니다. 오늘 학습을 저장했어요."}); P.done = true; return; }
   const unit = sg.type === "bus" ? "정류장" : "역";
   let a;
-  if (sg.stops && nx.stops) a = {kind:"arrive", title:`${sg.to}에서 내려요`, sub:`${LINE[nx.line].n}(으)로 갈아타요`, say:`${sg.to}입니다. 지금 내려서 ${LINE[nx.line].n}으로 갈아타세요.`};
-  else if (sg.stops) a = {kind:"arrive", title:`${sg.to}에서 내려요`, sub:`${nx.from}로 나가요`, say:`${sg.to}입니다. 지금 내리세요.`};
+  if (sg.stops && nx.stops) a = {kind:"arrive", title:`이번 ${unit}에서 내려야 해요`, sub:`${sg.to} · ${LINE[nx.line].n}(으)로 갈아타요`, say:`${sg.to}입니다. 지금 내려서 ${LINE[nx.line].n}으로 갈아타세요.`};
+  else if (sg.stops) a = {kind:"arrive", title:`이번 ${unit}에서 내려야 해요`, sub:`${sg.to} · ${nx.from}로 나가요`, say:`${sg.to}입니다. 지금 내리세요.`};
   else a = {kind:"arrive", title:`${/정류장$|^도착/.test(sg.to) ? "" : sg.to + "에서 "}${nx.label} 탈 차례예요`, sub:nx.dir || "", say:`${sg.to}에 도착했어요. ${nx.label} 타세요.`};
   const wasWalk = sg.type === "walk";
   if (nx.type === "walk") { P.playing = false; stopSpeak(); }
