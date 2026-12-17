@@ -3675,7 +3675,7 @@ function renderPlayer(){
     <div id="alertBox">${P.ask ? cpHTML() : P.alert ? alertHTML(P.alert) : ""}</div>
     ${routeOverview()}
     <div class="stack" style="gap:14px">${body}</div>
-    ${P.segs.length > 1 ? `<div class="clockbox"><div class="row between" style="gap:8px"><span class="small"><b>진행 방식</b></span><span class="seg-picker sm" role="group" aria-label="진행 방식"><button data-act="pClock" data-v="real" aria-pressed="${P.clock === "real"}">실제 시간</button><button data-act="pClock" data-v="demo" aria-pressed="${P.clock === "demo"}">직접 넘기기</button></span></div>${P.clock === "real" ? `<p class="xs muted" style="margin:0">실시간 위치 대신 예상 소요시간으로 구간을 맞춰요. 구간이 끝날 때마다 도착했는지 물어볼게요.</p><button class="btn sm ghost" data-act="pSeg" style="align-self:flex-end">벌써 도착했어요 ›</button>` : `<p class="xs muted" style="margin:0">${P.segs[P.i].type === "walk" ? "걸어서 도착했다고 생각되면 아래 버튼을 눌러 주세요." : "구간은 직접 넘겨요. 충분히 학습한 뒤 아래 버튼을 눌러 주세요."}</p><button class="btn primary block" data-act="pArrive">${P.i >= P.segs.length - 1 ? "목적지 도착 ›" : `${esc(P.segs[P.i].to)} 도착 · 다음 구간으로 ›`}</button>`}</div>` : `<button class="btn ghost" data-act="pSeg">연습 마치기</button>`}
+    ${P.segs.length > 1 ? `<div class="clockbox"><div class="row between" style="gap:8px"><span class="small"><b>진행 방식</b></span><span class="seg-picker sm" role="group" aria-label="진행 방식"><button data-act="pClock" data-v="real" aria-pressed="${P.clock === "real"}">실제 시간</button><button data-act="pClock" data-v="demo" aria-pressed="${P.clock === "demo"}">직접 넘기기</button></span></div>${P.clock === "real" ? `<p class="xs muted" style="margin:0">실시간 위치 대신 예상 소요시간으로 구간을 맞춰요. 구간이 끝날 때마다 도착했는지 물어볼게요.</p><button class="btn sm ghost" data-act="pSeg" style="align-self:flex-end">벌써 도착했어요 ›</button>` : `<p class="xs muted" style="margin:0">${P.done ? "목적지에 도착했어요. 아래 버튼을 눌러 오늘 학습을 마쳐 주세요." : P.segs[P.i].type === "walk" ? "걸어서 도착했다고 생각되면 아래 버튼을 눌러 주세요." : "구간은 직접 넘겨요. 충분히 학습한 뒤 아래 버튼을 눌러 주세요."}</p><button class="btn primary block" data-act="pArrive">${P.done ? "학습 마치기 ›" : P.i >= P.segs.length - 1 ? "목적지 도착 ›" : `${esc(P.segs[P.i].to)} 도착 · 다음 구간으로 ›`}</button>`}</div>` : `<button class="btn ghost" data-act="pSeg">연습 마치기</button>`}
   `, foot);
 }
 function segRemain(sg){ return Math.max(0, Math.ceil(sg.min - (P.t || 0))); }
@@ -3758,7 +3758,7 @@ function routeOverview(){
 }
 function arriveSeg(){
   const sg = P.segs[P.i], nx = P.segs[P.i + 1];
-  if (!nx) { clearInterval(P.timer); fireAlert({kind:"arrive", title:"도착했어요", sub:`${sg.to} · 학습을 저장했어요`, say:"도착했습니다. 오늘 학습을 저장했어요."}); P.done = true; return; }
+  if (!nx) { clearInterval(P.timer); P.t = sg.min; fireAlert({kind:"arrive", title:"도착했어요", sub:`${sg.to} · 학습을 저장했어요`, say:"도착했습니다. 오늘 학습을 저장했어요."}); P.done = true; return; }
   const unit = sg.type === "bus" ? "정류장" : "역";
   let a;
   if (sg.stops && nx.stops) a = {kind:"arrive", title:`${sg.to}에서 내려요`, sub:`${LINE[nx.line].n}(으)로 갈아타요`, say:`${sg.to}입니다. 지금 내려서 ${LINE[nx.line].n}으로 갈아타세요.`};
@@ -3859,7 +3859,7 @@ function finishPlayer(){
   sheet(real ? "학습 완료" : "연습 완료", `
     <div class="celebrate"><div class="bounce">${mascot(120, "cheer")}</div><div class="bigxp">+${xp} XP</div><h2>${real ? `이동 중 ${mins}분 학습 완료` : xp < 5 ? "절반 넘게 했어요" : "연습 완료"}</h2>${!real && xp < 5 ? `<p class="small muted">${what} +5 XP예요.</p>` : ""}<p class="small muted">${esc(pk.title)}${real || score ? ` · 퀴즈 정답 ${score}개` : ""}${hard ? ` · 어려웠던 카드 ${hard}개는 내 표현에 넣었어요` : ""}</p></div>
     ${ev ? `<div class="card"><h3>다음 단계</h3><p class="small">${relDay(ev.start)} ${fmtTime(ev.start)} <b>${esc(ev.title)}</b> 5분 전에 요약 카드가 와요. 일정이 끝나면 ‘아쉬운 한마디’을 기록해 주세요.</p></div>` : ""}
-    <p class="small muted">이번 주 학습 ${S.weekly.done}/${S.weekly.minimal ? 1 : S.weekly.target}회</p>`, `<button class="btn primary" data-act="close">계속하기</button>`);
+    <p class="small muted">이번 주 학습 ${S.weekly.done}/${S.weekly.minimal ? 1 : S.weekly.target}회</p>`, `<button class="btn primary" data-act="${real ? "commuteDone" : "close"}">계속하기</button>`);
 }
 
 
@@ -5155,7 +5155,8 @@ const A = {
   demoAuto: () => { P.auto = !P.auto; renderPlayerKeep(); },
   pClock: t => { if (!P) return; P.clock = t.dataset.v; P.auto = true; renderPlayerKeep(); toast(P.clock === "real" ? "실제 시간에 맞춰 진행해요." : "구간을 직접 넘겨요. 학습을 마치면 도착 버튼을 눌러 주세요."); },
   cpYes: () => { if (!P) return; P.ask = false; arriveSeg(); },
-  pArrive: () => { if (!P || P.ask) return; askCheckpoint(); },
+  commuteDone: () => { closeSheet(); render(); },
+  pArrive: () => { if (!P || P.ask) return; if (P.done) { stopSpeak(); finishPlayer(); return; } askCheckpoint(); },
   cpNo: () => { if (!P) return; P.ask = false; if (P.clock !== "real") { renderPlayerKeep(); toast("도착하면 다시 눌러 주세요."); return; } const sg = P.segs[P.i]; sg.min = Math.round((sg.min + 2) * 10) / 10; P.preFired = true; renderPlayerKeep(); toast("2분 뒤에 다시 물어볼게요."); },
   rovTog: (t, e) => { e.preventDefault(); P.rovOpen = !P.rovOpen; renderPlayerKeep(); },
   alertOk: () => { const done = P && P.done; if (!P) return; P.alert = null; if (!P.playing) stopSpeak(); if (done) finishPlayer(); else renderPlayerKeep(); },
@@ -5432,7 +5433,7 @@ function evUpHTML(){
 }
 const EV_TASKS = {
   T1:{name:"첫 실행과 시작 설정", scen:"SituWay를 처음 실행했다고 생각하고, 이름을 입력하고 수준 진단을 마친 뒤 홈 화면까지 가 보세요.", crit:"도움 없이 홈 화면 도달 + 홈에서 ‘오늘의 추천’ 위치를 말로 짚기", lim:120},
-  "T2-A":{name:"출근길 학습 시작(지하철)", scen:"오늘은 지하철로 출근합니다. 가운데 출근 버튼을 눌러 출발지와 회사를 정하고, 지하철 경로로 출근길 학습을 시작해 보세요. 지하철에 타면 학습을 충분히 해 본 뒤, 직접 다음 구간으로 넘기면서 나오는 ‘도착하셨나요?’ 질문에 답해 보세요.", crit:"출근 버튼 → 출발·도착 입력 → 지하철 경로 선택 → 지하철 구간 학습 → 직접 넘기고 ‘도착하셨나요?’ 응답", lim:210},
+  "T2-A":{name:"출근길 학습 시작(지하철)", scen:"오늘은 지하철로 출근합니다. 가운데 출근 버튼을 눌러 출발지와 회사를 정하고, 지하철 경로로 출근길 학습을 시작해 보세요. 시간은 신경 쓰지 말고, 구간마다 학습을 해 본 뒤 직접 다음 구간으로 넘기며 ‘도착하셨나요?’ 질문에 답해 회사 도착까지 가 보세요. 마지막 ‘학습 완료’ 화면까지 보면 끝나요.", crit:"출근 버튼 → 출발·도착 입력 → 지하철 경로 선택 → 구간별 학습·도착 응답 → 회사 도착 → ‘학습 완료’ 화면 확인", lim:0},
   "T2-B":{name:"출근길 학습 시작(버스)", scen:"오늘은 버스로 출근합니다. 출발지와 회사를 정하고, 버스 경로로 출근길 학습을 시작한 뒤 표현 카드를 3장 넘겨 보세요.", crit:"버스 포함 경로 선택 → 이동 중 학습 진입 → 카드 3장 넘김", lim:180},
   "T2-C":{name:"퇴근길 AI 프리토킹(운전)", scen:"운전해서 퇴근 중이라고 가정합니다(실제 운전 중에는 하지 않아요). 화면을 최소한으로 보면서 AI와 영어로 두 번 이상 주고받은 뒤 대화를 끝내 보세요.", crit:"학습 → AI 프리토킹 → 운전 모드 진입 → 2회 이상 응답 → 대화 종료", lim:240},
   T3:{name:"영상 유닛 학습", scen:"학습 탭에서 호텔 체크인 영상 유닛을 열어 영상을 재생하고, 중간에 한 번 멈췄다가, 연습 단계의 단어 배열 문제를 하나 풀어 보세요.", crit:"재생·일시정지 각 1회 → 연습 문제 1개 제출", lim:180},
@@ -5500,7 +5501,7 @@ function evSignals(c){
   const L = c.log, has = a => L.some(x => x.a === a), n = a => L.filter(x => x.a === a).length;
   switch (c.id) {
     case "T1": return [["시작 설정 마침", has("obFinish") || S.onboarded], ["홈 화면 도달", S.tab === "today"]];
-    case "T2-A": return [["출근 경로로 출발", has("depart")], ["지하철 경로", !!(typeof P !== "undefined" && P && P.segs.some(s => s.type === "subway")) || has("depart")], ["지하철 구간에서 도착 응답", L.some(x => (x.a === "cpYes" || x.a === "cpNo") && x.seg && x.seg !== "walk")]];
+    case "T2-A": return [["출근 경로로 출발", has("depart")], ["지하철 경로", !!(typeof P !== "undefined" && P && P.segs.some(s => s.type === "subway")) || has("depart")], ["지하철 구간에서 도착 응답", L.some(x => (x.a === "cpYes" || x.a === "cpNo") && x.seg && x.seg !== "walk")], ["회사 도착·학습 완료 확인", has("commuteDone")]];
     case "T2-B": return [["출근 경로로 출발", has("depart")], ["카드 3장 넘김", n("cardRes") >= 3]];
     case "T2-C": { const end = L.filter(x => x.a === "cvEnd" || x.a === "cvQuit").pop(); return [["AI 프리토킹 시작", L.some(x => x.a === "convo")], ["2회 이상 응답", !!end && end.turns >= 2], ["대화 종료", !!end]]; }
     case "T3": return [["영상 재생", L.some(x => x.a === "ytPlay" && !x.pause)], ["일시정지", L.some(x => x.a === "ytPlay" && x.pause)], ["연습 문제 제출", has("uCheck")]];
@@ -5524,7 +5525,7 @@ function evMetrics(c){
   const rep = Object.entries(cnt).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]);
   let rapid = 0; for (let i = 1; i < L.length; i++) if (evTapKey(L[i]) === evTapKey(L[i - 1]) && L[i].at - L[i - 1].at < 1500) rapid++;
   const sig = c.sigEnd || evSignals(c), met = sig.filter(x => x[1]).length;
-  return {dur, clicks:taps.length, dead:L.length - taps.length, backs, repeats:rep.reduce((s, [, n]) => s + n - 1, 0), rapid, topRepeat:rep[0] ? `${rep[0][0]} (${rep[0][1]}번)` : "", repeatList:rep.slice(0, 10).map(([k, n]) => ({place:k, count:n})), screenSec, first:taps[0] ? `${taps[0].scr} · ${taps[0].a}` : "", longest:longest ? `${longest[0]} (${longest[1]}초)` : "", auto:sig.length ? `${met}/${sig.length}` : "", autoPass:sig.length && met === sig.length, over:dur > EV_TASKS[c.id].lim};
+  return {dur, clicks:taps.length, dead:L.length - taps.length, backs, repeats:rep.reduce((s, [, n]) => s + n - 1, 0), rapid, topRepeat:rep[0] ? `${rep[0][0]} (${rep[0][1]}번)` : "", repeatList:rep.slice(0, 10).map(([k, n]) => ({place:k, count:n})), screenSec, first:taps[0] ? `${taps[0].scr} · ${taps[0].a}` : "", longest:longest ? `${longest[0]} (${longest[1]}초)` : "", auto:sig.length ? `${met}/${sig.length}` : "", autoPass:sig.length && met === sig.length, over:!!EV_TASKS[c.id].lim && dur > EV_TASKS[c.id].lim};
 }
 
 /* 성공 기준을 모두 채우면 과업을 자동으로 끝내요 */
@@ -5561,7 +5562,7 @@ const evOpen = k => { EVP = typeof k === "string" ? {k} : k; if (EVP.k === "task
 const evClose = () => { EVP = null; evPause(false); evPanel(); };
 const evScale = (name, n, val, na) => `<div class="evscale" role="radiogroup">${Array.from({length:n}, (_, i) => `<button data-ev="pick" data-n="${name}" data-v="${i + 1}" aria-pressed="${val === i + 1}">${i + 1}</button>`).join("")}${na ? `<button class="na" data-ev="pick" data-n="${name}" data-v="0" aria-pressed="${val === 0}">해당 없음</button>` : ""}</div>`;
 function evRateInit(){ const R = EVS.rate = EVS.rate || {}; ["dp", "dpn", "em", "emn", "iq"].forEach(k => { if (!Array.isArray(R[k])) R[k] = []; }); ["cv", "cvn"].forEach(k => { if (!R[k] || Array.isArray(R[k])) R[k] = {}; }); return R; }
-const evCvItems = () => [...["T1", "T2-A", "T2-C", "T3", "T4", "T5", "T6", "T7"].map(id => [id, `${id} ${EV_TASKS[id].name}`, `완료 조건: ${EV_TASKS[id].crit} · 제한 시간 ${evMMSS(EV_TASKS[id].lim)}`]), ["rule", "공통 판정 규칙", EV_RULE]];
+const evCvItems = () => [...["T1", "T2-A", "T2-C", "T3", "T4", "T5", "T6", "T7"].map(id => [id, `${id} ${EV_TASKS[id].name}`, `완료 조건: ${EV_TASKS[id].crit} · ${EV_TASKS[id].lim ? "제한 시간 " + evMMSS(EV_TASKS[id].lim) : "제한 시간 없음(흐름 끝까지)"}`]), ["rule", "공통 판정 규칙", EV_RULE]];
 function evPanelHTML(){
   const k = EVP.k;
   if (k === "entry") { const d = EVP.d || (EVP.d = {role:null, pid:"", c1:false, c2:false, c3:false, prof:null});
