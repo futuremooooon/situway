@@ -5483,7 +5483,7 @@ const EV_TASKS = {
   "T2-B":{name:"출근길 학습 시작(버스)", scen:"오늘은 버스로 출근합니다. 출발지와 회사를 정하고, 버스 경로로 출근길 학습을 시작한 뒤 표현 카드를 3장 넘겨 보세요.", crit:"버스 포함 경로 선택 → 이동 중 학습 진입 → 카드 3장 넘김", lim:0},
   "T2-C":{name:"퇴근길 AI 프리토킹(운전)", scen:"운전해서 퇴근 중이라고 가정합니다(실제 운전 중에는 하지 않아요). 화면을 최소한으로 보면서 AI와 영어로 두 번 이상 주고받은 뒤 대화를 끝내 보세요.", crit:"학습 → AI 프리토킹 → 운전 모드 진입 → 2회 이상 응답 → 대화 종료", lim:0},
   T3:{name:"영상 유닛 학습", scen:"학습 탭에서 ‘회의 시작하고 진행 상황 공유하기’ 영상 유닛을 열어 영상을 보고, 이어지는 연습 문제를 하나 풀어 보세요.", flow:[], crit:"영상 재생 → 연습 문제 1개 제출 (일시정지는 기록만 해요)", lim:0},
-  T4:{name:"업무 실전 – 메일 발송", scen:"이어서 같은 영상 유닛의 4단계 ‘과업’에서 ‘회의 후속 메일 보내기’ 과제를 수행하고, Alex의 답장과 피드백까지 확인해 보세요.", flow:[], crit:"영상 유닛 4단계 과업에서 메일 과제 열기 → 발송 → 답장·피드백 확인", lim:0},
+  T4:{name:"업무 실전 – 메일 발송", scen:"학습 탭의 업무 실전에서 ‘회의 후속 메일 보내기’ 과제를 수행하고, Alex의 답장과 피드백까지 확인해 보세요.", flow:[], crit:"홈에서 시작 → 업무 실전(또는 영상 유닛 4단계)에서 메일 과제 열기 → 발송 → 답장·피드백 확인", lim:0},
   T5:{name:"아쉬운 한마디 기록", scen:"오늘 회의에서 “그 일정 조금만 미룰 수 있을까요?”라는 말을 영어로 못 했습니다. 아래 ‘홈’ 탭(첫 화면)의 오늘의 퀘스트에서 ‘아쉬운 한마디’로 이 말을 기록해 영어 표현으로 저장하고, My 탭에서 저장된 표현을 다시 찾아보세요.", flow:[], crit:"기록 → 영어 표현 저장 → My › 표현에서 확인", lim:0},
   T6:{name:"여행·일상 콘텐츠 저장", scen:"학습 탭의 여행·일상에서 현지 표현 콘텐츠를 하나 열어, 문장 하나가 아니라 콘텐츠 전체를 저장하고, My 탭에서 저장한 콘텐츠를 다시 찾아보세요.", flow:[], crit:"여행·일상에서 현지 표현 열기 → 북마크 → My › 콘텐츠에서 확인", lim:0},
   T7:{name:"바쁜 주 목표 조정(선택)", scen:"이번 주는 야근과 출장이 겹쳐 무척 바쁩니다. 설정에서 이번 주 학습 목표 횟수를 줄이거나 ‘바쁜 주 최소 모드’(주 1회만 학습)를 켜 보세요.", flow:[], crit:"설정 › 학습 목표에서 횟수 감소 또는 최소 모드 켜기", lim:0, opt:true}
@@ -5759,7 +5759,7 @@ const EV_ACT = {
   bg: t => { const d = EVP.d; d.bg = d.bg || {}; d.bg[t.dataset.k] = t.dataset.v; const p = $("#evalPanel"), st = p ? p.scrollTop : 0; evPanel(); const p2 = $("#evalPanel"); if (p2) p2.scrollTop = st; },
   start: () => { const i = $("#evPid"); if (i) EVP.d.pid = i.value.trim(); evStart(EVP.d); },
   task: () => evOpen("task"), seq: () => evOpen("seq"), survey: () => evOpen("survey"), done: () => { if (EVS.role === "expert") EVS.endedAt = Date.now(), evSave(); evOpen("done"); },
-  tStart: () => { const c = evCur(); c.start = Date.now(); c.log = []; EVF = {}; evSave(); evBar(); evClose(); if (c.id === "T2-A" || c.id === "T2-B") render(); },
+  tStart: () => { const c = evCur(); c.start = Date.now(); c.log = []; EVF = {}; evSave(); evBar(); evClose(); if (c.id === "T2-A" || c.id === "T2-B") render(); if (c.id === "T4") { try { stopSpeak(); } catch(e){} while ($("#layer .sheet")) { const n = document.querySelectorAll("#layer .sheet").length; closeSheet(); if (document.querySelectorAll("#layer .sheet").length >= n) break; } setTab("today"); } },
   tHelp: () => { const c = evCur(); c.help = (c.help || 0) + 1; c.log.push({a:"(도움 요청)", at:Date.now(), scr:evScreen()}); evSave(); evClose(); toast("도움 요청을 기록했어요."); },
   tDone: () => { const c = evCur(), sg = evSignals(c); if (sg.length && !sg.every(x => x[1])) { c.log.push({a:"(미완료 상태에서 과업 완료 누름)", at:Date.now(), scr:"과업 안내"}); evSave(); EVP = {k:"task", notDone:true}; evPanel(); return; } evPause(false); c.end = Date.now(); c.sigEnd = evSignals(c); c.status = "done"; evSave(); evBar(); evOpen("seq"); render(); },
   tGive: () => { const c = evCur(); evPause(false); c.end = Date.now(); c.sigEnd = evSignals(c); c.status = "gaveup"; evSave(); evBar(); evOpen("seq"); render(); },
