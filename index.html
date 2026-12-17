@@ -5002,8 +5002,9 @@ function audioWake(){
   try { if ("speechSynthesis" in window && !TTS) { loadVoices(); speechSynthesis.resume(); if (!speechSynthesis.speaking) { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; u.lang = "en-US"; speechSynthesis.speak(u); } } } catch(e){}
 }
 function audioSleep(){ try { KEEP_A && KEEP_A.pause(); } catch(e){} }
+var EVF = {};
 async function ytPlay(){
-  if (!U || U.playing) return;
+  if (!U || U.playing) return; EVF.play = true;
   const lines = unitLines(U.u);
   if (U.li >= lines.length - 1 && U.ended) { U.li = 0; U.ended = false; }
   U.playing = true; U.showCtl = false; stopSpeak(); if (U.sound) audioWake(); const tok = speakToken;
@@ -5041,7 +5042,7 @@ const UNIT_ACTS = {
     if (YT_TAP) clearTimeout(YT_TAP.tm);
     YT_TAP = {at:now, side, tm:setTimeout(() => { YT_TAP = null; U.showCtl = !U.showCtl; ytRefresh();
       clearTimeout(ytCtlTimer); if (U.showCtl && U.playing) ytCtlTimer = setTimeout(() => { if (U && U.playing && !U.menu) { U.showCtl = false; ytRefresh(); } }, 3000); }, 260)}; },
-  ytPlay: () => { if (U.playing) ytPause(); else ytPlay(); },
+  ytPlay: () => { if (U.playing) { EVF.pause = true; ytPause(); } else ytPlay(); },
   ytSeek: t => ytJump(U.li + (+t.dataset.d)),
   ytLine: t => { ytJump(+t.dataset.i); if (!U.playing) ytPlay(); },
   ytChap: t => { const i = +t.dataset.i; ytJump(unitLines(U.u).findIndex(l => l.ci === i)); },
@@ -5439,7 +5440,7 @@ const EV_TASKS = {
   "T2-A":{name:"출근길 학습 시작(지하철)", scen:"오늘은 지하철로 출근합니다. 가운데 출근 버튼을 눌러 출발지와 회사를 정하고, 지하철 경로로 출근길 학습을 시작해 보세요. 시간은 신경 쓰지 말고, 구간마다 학습을 해 본 뒤 직접 다음 구간으로 넘기며 ‘도착하셨나요?’ 질문에 답해 회사 도착까지 가 보세요. 마지막 ‘학습 완료’ 화면까지 보면 끝나요.", crit:"출근 버튼 → 출발·도착 입력 → 지하철 경로 선택 → 구간별 학습·도착 응답 → 회사 도착 → ‘학습 완료’ 화면 확인", lim:0},
   "T2-B":{name:"출근길 학습 시작(버스)", scen:"오늘은 버스로 출근합니다. 출발지와 회사를 정하고, 버스 경로로 출근길 학습을 시작한 뒤 표현 카드를 3장 넘겨 보세요.", crit:"버스 포함 경로 선택 → 이동 중 학습 진입 → 카드 3장 넘김", lim:180},
   "T2-C":{name:"퇴근길 AI 프리토킹(운전)", scen:"운전해서 퇴근 중이라고 가정합니다(실제 운전 중에는 하지 않아요). 화면을 최소한으로 보면서 AI와 영어로 두 번 이상 주고받은 뒤 대화를 끝내 보세요.", crit:"학습 → AI 프리토킹 → 운전 모드 진입 → 2회 이상 응답 → 대화 종료", lim:240},
-  T3:{name:"영상 유닛 학습", scen:"학습 탭에서 호텔 체크인 영상 유닛을 열어 영상을 재생하고, 중간에 한 번 멈췄다가, 연습 단계의 단어 배열 문제를 하나 풀어 보세요.", crit:"재생·일시정지 각 1회 → 연습 문제 1개 제출", lim:180},
+  T3:{name:"영상 유닛 학습", scen:"학습 탭에서 호텔 체크인 영상 유닛을 열어 영상을 재생하고, 중간에 한 번 멈췄다가, 연습 단계의 단어 배열 문제를 하나 풀어 보세요.", crit:"영상 재생 → 연습 문제 1개 제출 (일시정지는 기록만 해요)", lim:180},
   T4:{name:"업무 실전 – 메일 발송", scen:"싱가포르 팀과의 주간회의가 끝났습니다. Alex에게 회의 후속 메일을 영어로 보내고, 받은 피드백을 확인해 보세요. 막히면 앱 안의 도움을 써도 됩니다.", crit:"과제 찾기 → 조건 3/4 이상 → 발송 → 답장·피드백 확인", lim:300},
   T5:{name:"아쉬운 한마디 기록", scen:"오늘 회의에서 “그 일정 조금만 미룰 수 있을까요?”라는 말을 영어로 못 했습니다. 이 말을 기록해 영어 표현으로 바꾸고, My 탭에서 다시 찾아보세요.", crit:"기록 → 영어 표현 저장 → My › 표현에서 확인", lim:180},
   T6:{name:"여행·일상 콘텐츠 저장", scen:"다음 달 여행이 있습니다. 여행에 맞춘 현지 표현을 열어 북마크해 두고, My 탭에서 다시 찾아보세요.", crit:"여행·일상에서 현지 표현 열기 → 북마크 → My › 콘텐츠에서 확인", lim:120},
@@ -5507,7 +5508,7 @@ function evSignals(c){
     case "T2-A": return [["출근 경로로 출발", has("depart")], ["지하철 경로", !!(typeof P !== "undefined" && P && P.segs.some(s => s.type === "subway")) || has("depart")], ["지하철 구간에서 도착 응답", L.some(x => (x.a === "cpYes" || x.a === "cpNo") && x.seg && x.seg !== "walk")], ["회사 도착·학습 완료 확인", has("commuteDone")]];
     case "T2-B": return [["출근 경로로 출발", has("depart")], ["카드 3장 넘김", n("cardRes") >= 3]];
     case "T2-C": { const end = L.filter(x => x.a === "cvEnd" || x.a === "cvQuit").pop(); return [["AI 프리토킹 시작", L.some(x => x.a === "convo")], ["2회 이상 응답", !!end && end.turns >= 2], ["대화 종료", !!end]]; }
-    case "T3": return [["영상 재생", L.some(x => x.a === "ytPlay" && !x.pause)], ["일시정지", L.some(x => x.a === "ytPlay" && x.pause)], ["연습 문제 제출", has("uCheck")]];
+    case "T3": return [["영상 재생", EVF.play || L.some(x => (x.a === "ytPlay" && !x.pause) || x.a === "ytLine")], ["연습 문제 제출", has("uCheck")]]; // 일시정지는 기록만 하고 완료 조건에서는 뺐어요 (자동 완료가 안 돼 문제만 반복하던 문제)
     case "T4": return [["메일 발송", has("sendEmail")], ["답장·피드백 확인", has("sendEmail") && typeof EM !== "undefined" && !!EM && !!EM.fb]];
     case "T5": return [["아쉬운 한마디 저장", has("saveReflect")], ["My에서 확인", L.some(x => x.a === "tab" && x.tab === "exprs") || L.some(x => x.scr === "My")]];
     case "T6": return [["현지 표현 북마크", L.some(x => x.a === "bm" && x.kind !== "unit")], ["My 콘텐츠 확인", L.some(x => x.a === "myTab" && x.t === "content")]];
@@ -5698,7 +5699,7 @@ const EV_ACT = {
   bg: t => { const d = EVP.d; d.bg = d.bg || {}; d.bg[t.dataset.k] = t.dataset.v; const p = $("#evalPanel"), st = p ? p.scrollTop : 0; evPanel(); const p2 = $("#evalPanel"); if (p2) p2.scrollTop = st; },
   start: () => { const i = $("#evPid"); if (i) EVP.d.pid = i.value.trim(); evStart(EVP.d); },
   task: () => evOpen("task"), seq: () => evOpen("seq"), survey: () => evOpen("survey"), done: () => { if (EVS.role === "expert") EVS.endedAt = Date.now(), evSave(); evOpen("done"); },
-  tStart: () => { const c = evCur(); c.start = Date.now(); c.log = []; evSave(); evBar(); evClose(); if (c.id === "T2-A" || c.id === "T2-B") render(); },
+  tStart: () => { const c = evCur(); c.start = Date.now(); c.log = []; EVF = {}; evSave(); evBar(); evClose(); if (c.id === "T2-A" || c.id === "T2-B") render(); },
   tHelp: () => { const c = evCur(); c.help = (c.help || 0) + 1; c.log.push({a:"(도움 요청)", at:Date.now(), scr:evScreen()}); evSave(); evClose(); toast("도움 요청을 기록했어요."); },
   tDone: () => { const c = evCur(), sg = evSignals(c); if (sg.length && !sg.every(x => x[1])) { c.log.push({a:"(미완료 상태에서 과업 완료 누름)", at:Date.now(), scr:"과업 안내"}); evSave(); EVP = {k:"task", notDone:true}; evPanel(); return; } evPause(false); c.end = Date.now(); c.sigEnd = evSignals(c); c.status = "done"; evSave(); evBar(); evOpen("seq"); render(); },
   tGive: () => { const c = evCur(); evPause(false); c.end = Date.now(); c.sigEnd = evSignals(c); c.status = "gaveup"; evSave(); evBar(); evOpen("seq"); render(); },
