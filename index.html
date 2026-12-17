@@ -95,8 +95,8 @@ body:not(.eval-on) #evalPanel{top:0}
 .evscen{background:var(--surface);border-radius:16px;padding:16px;font-size:17px;line-height:1.6;border-left:4px solid var(--brand)}
 .evlbl{display:block;font-size:12.5px;font-weight:700;color:var(--brand-text);margin-bottom:4px;letter-spacing:.02em}
 .evflow{background:var(--surface);border-radius:16px;padding:14px 16px;border:1px solid var(--line)}
-.evflow ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:1.55;word-break:keep-all}
-.evflow li::marker{color:var(--brand-text);font-weight:700}
+.evflow ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:1.55;word-break:keep-all}
+.evflow li::marker{color:var(--brand-text)}
 .evflow b{color:var(--ink)}
 .btn.bm-lbl{gap:6px;padding:0 14px;white-space:nowrap}
 .evroles{display:flex;flex-direction:column;gap:8px}
@@ -107,6 +107,12 @@ body:not(.eval-on) #evalPanel{top:0}
 .evchk{display:flex;align-items:flex-start;gap:8px;text-align:left;border:0;background:none;font:inherit;font-size:14px;color:var(--ink);padding:4px 0;cursor:pointer}
 .evchk::before{content:"";flex:none;width:20px;height:20px;border-radius:6px;border:1.5px solid var(--line);margin-top:1px}
 .evchk[aria-pressed="true"]::before{border-color:var(--brand);background:var(--brand) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/16px no-repeat}
+.evchk{background:var(--surface);border-radius:14px;padding:12px 14px;border:1px solid var(--line)}
+.evchk ul{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:14.5px}
+.evchk li{display:flex;gap:8px;align-items:flex-start;color:var(--muted)}
+.evchk li>span:first-child{width:18px;flex:none;text-align:center;font-weight:700}
+.evchk li.ok{color:var(--ok)}
+.evchk .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .evauto{display:flex;gap:6px;align-items:center;font-size:13.5px;color:var(--ok);background:var(--ok-soft);border-radius:10px;padding:10px 12px}
 .evdone{display:flex;gap:10px;align-items:center;background:var(--ok-soft);color:var(--ok);border-radius:16px;padding:14px 16px;animation:pop .3s ease-out}
 .evdone b{font-size:18px}
@@ -5443,15 +5449,15 @@ function evUpHTML(){
     : `<p class="xs" id="evUpSt" style="color:#E0384A">드라이브 저장 실패 (${esc(u.why)}) <button class="btn sm" data-ev="upNow">다시 저장</button></p>`;
 }
 const EV_TASKS = {
-  T1:{name:"첫 실행과 시작 설정", scen:"SituWay를 처음 실행했다고 생각하고, 이름을 입력하고 수준 진단을 마친 뒤 홈 화면까지 가 보세요.", flow:["[이름]을 입력하고 [시작하기]", "[수준] 단계에서 [직접 고를게요] 또는 [질문에 답할게요]로 수준을 정하고 [다음]", "[일정] 안내를 보고 [다음]", "[출발] 단계에서 [시작하기]를 누르면 [홈] 화면이 나와요"], crit:"도움 없이 홈 화면 도달 + 홈에서 ‘오늘의 추천’ 위치를 말로 짚기", lim:120},
-  "T2-A":{name:"출근길 학습 시작(지하철)", scen:"오늘은 지하철로 출근합니다. 출근길 학습을 시작해, 구간마다 학습을 해 보면서 회사 도착까지 가 보세요. 시간은 신경 쓰지 않아도 돼요.", flow:["아래 탭바 가운데 [출근] 버튼", "출발지와 회사를 정하고 [지하철] 경로를 골라 [이 경로로 출발]", "구간마다 듣기·카드 등으로 학습해 보기", "[○○ 도착 · 다음 구간으로]를 눌러 [도착하셨나요?]에 답하기", "회사에 도착하면 [학습 마치기] → [학습 완료] 화면의 [계속하기]"], crit:"출근 버튼 → 출발·도착 입력 → 지하철 경로 선택 → 구간별 학습·도착 응답 → 회사 도착 → ‘학습 완료’ 화면 확인", lim:0},
-  "T2-B":{name:"출근길 학습 시작(버스)", scen:"오늘은 버스로 출근합니다. 출발지와 회사를 정하고, 버스 경로로 출근길 학습을 시작한 뒤 표현 카드를 3장 넘겨 보세요.", crit:"버스 포함 경로 선택 → 이동 중 학습 진입 → 카드 3장 넘김", lim:180},
-  "T2-C":{name:"퇴근길 AI 프리토킹(운전)", scen:"운전해서 퇴근 중이라고 가정합니다(실제 운전 중에는 하지 않아요). 화면을 최소한으로 보면서 AI와 영어로 두 번 이상 주고받은 뒤 대화를 끝내 보세요.", crit:"학습 → AI 프리토킹 → 운전 모드 진입 → 2회 이상 응답 → 대화 종료", lim:240},
-  T3:{name:"영상 유닛 학습", scen:"호텔 체크인 영상 유닛을 보고, 연습 문제를 하나 풀어 보세요.", flow:["아래 [학습] 탭 › [영상]", "[호텔 체크인] 영상 유닛 열기", "영상 재생 (중간에 멈춰 봐도 좋아요)", "다음 단계로 넘어가 [연습]의 단어 배열 문제를 풀고 [확인]"], crit:"영상 재생 → 연습 문제 1개 제출 (일시정지는 기록만 해요)", lim:180},
-  T4:{name:"업무 실전 – 메일 발송", scen:"싱가포르 팀과의 주간회의가 끝났습니다. Alex에게 회의 후속 메일을 영어로 보내고, 받은 피드백을 확인해 보세요.", flow:["아래 [학습] 탭 › [업무 실전]", "[회의 후속 메일 보내기]의 [메일 쓰기]", "영어로 메일을 쓰고 [보내기] (막히면 [힌트])", "Alex의 답장과 피드백 확인"], crit:"과제 찾기 → 조건 3/4 이상 → 발송 → 답장·피드백 확인", lim:300},
-  T5:{name:"아쉬운 한마디 기록", scen:"오늘 회의에서 “그 일정 조금만 미룰 수 있을까요?”라는 말을 영어로 못 했습니다. 이 말을 아쉬운 한마디로 기록해 영어 표현으로 바꾸고, 다시 찾아보세요.", flow:["[홈] 탭 › [오늘의 퀘스트] › [오늘 아쉬운 한마디 1개 기록하기]", "하고 싶었던 말을 한국어로 적고 [영어 표현으로 바꾸기]", "[내 표현에 저장 · 내일 복습] 누르기", "아래 [My] 탭 › [표현]에서 확인"], crit:"기록 → 영어 표현 저장 → My › 표현에서 확인", lim:180},
-  T6:{name:"여행·일상 콘텐츠 저장", scen:"다음 달 오사카 여행이 있습니다. ‘일본 현지 표현과 팁’ 콘텐츠를 통째로 저장(북마크)해 두고, 저장한 곳에서 다시 찾아보세요.", flow:["아래 [학습] 탭 › [여행·일상]", "[일본 현지 표현과 팁]의 [보기]", "화면 맨 아래 왼쪽 [콘텐츠 저장] 버튼 누르기 (문장 옆 작은 책갈피가 아니에요)", "아래 [My] 탭 › [콘텐츠]에서 확인"], crit:"여행·일상에서 현지 표현 열기 → 북마크 → My › 콘텐츠에서 확인", lim:120},
-  T7:{name:"바쁜 주 목표 조정(선택)", scen:"이번 주는 야근과 출장이 겹쳐 무척 바쁩니다. 평소처럼 학습하기 어려우니, 이번 주 학습 목표 횟수를 줄이거나 ‘바쁜 주 최소 모드’(주 1회만 학습)로 바꿔 보세요.", flow:["[홈] 화면 오른쪽 위 [설정](톱니바퀴 아이콘) 누르기", "설정 화면에서 [학습 목표] 카드 찾기", "[이번 주 목표] 옆 [−] 버튼으로 횟수를 줄이거나, [바쁜 주 최소 모드 (주 1회)] 켜기", "바꾸면 바로 저장돼요. 설정 화면은 닫아도 돼요"], crit:"설정 › 학습 목표에서 횟수 감소 또는 최소 모드 켜기", lim:90, opt:true}
+  T1:{name:"첫 실행과 시작 설정", scen:"SituWay를 처음 실행했다고 생각하고, 이름을 입력하고 수준 진단을 마친 뒤 홈 화면까지 가 보세요.", flow:[], crit:"도움 없이 홈 화면 도달 + 홈에서 ‘오늘의 추천’ 위치를 말로 짚기", lim:0},
+  "T2-A":{name:"출근길 학습 시작(지하철)", scen:"오늘은 지하철로 출근합니다. 출근길 학습을 시작해, 구간마다 학습을 해 보면서 회사에 도착할 때까지 가 보세요. 회사에 도착해 오늘 학습을 마치면 끝나요. 시간은 신경 쓰지 않아도 돼요.", flow:[], crit:"출근 버튼 → 출발·도착 입력 → 지하철 경로 선택 → 구간별 학습·도착 응답 → 회사 도착 → ‘학습 완료’ 화면 확인", lim:0},
+  "T2-B":{name:"출근길 학습 시작(버스)", scen:"오늘은 버스로 출근합니다. 출발지와 회사를 정하고, 버스 경로로 출근길 학습을 시작한 뒤 표현 카드를 3장 넘겨 보세요.", crit:"버스 포함 경로 선택 → 이동 중 학습 진입 → 카드 3장 넘김", lim:0},
+  "T2-C":{name:"퇴근길 AI 프리토킹(운전)", scen:"운전해서 퇴근 중이라고 가정합니다(실제 운전 중에는 하지 않아요). 화면을 최소한으로 보면서 AI와 영어로 두 번 이상 주고받은 뒤 대화를 끝내 보세요.", crit:"학습 → AI 프리토킹 → 운전 모드 진입 → 2회 이상 응답 → 대화 종료", lim:0},
+  T3:{name:"영상 유닛 학습", scen:"호텔 체크인 영상 유닛을 찾아 영상을 보고, 연습 문제를 하나 풀어 보세요.", flow:[], crit:"영상 재생 → 연습 문제 1개 제출 (일시정지는 기록만 해요)", lim:0},
+  T4:{name:"업무 실전 – 메일 발송", scen:"싱가포르 팀과의 주간회의가 끝났습니다. Alex에게 회의 후속 메일을 영어로 보내고, Alex의 답장과 피드백까지 확인해 보세요.", flow:[], crit:"과제 찾기 → 조건 3/4 이상 → 발송 → 답장·피드백 확인", lim:0},
+  T5:{name:"아쉬운 한마디 기록", scen:"오늘 회의에서 “그 일정 조금만 미룰 수 있을까요?”라는 말을 영어로 못 했습니다. 이 말을 ‘아쉬운 한마디’로 기록해 영어 표현으로 저장하고, 저장된 표현을 다시 찾아보세요.", flow:[], crit:"기록 → 영어 표현 저장 → My › 표현에서 확인", lim:0},
+  T6:{name:"여행·일상 콘텐츠 저장", scen:"다음 달 오사카 여행이 있습니다. ‘일본 현지 표현과 팁’ 콘텐츠를 문장 하나가 아니라 콘텐츠 전체로 저장해 두고, 저장한 콘텐츠를 다시 찾아보세요.", flow:[], crit:"여행·일상에서 현지 표현 열기 → 북마크 → My › 콘텐츠에서 확인", lim:0},
+  T7:{name:"바쁜 주 목표 조정(선택)", scen:"이번 주는 야근과 출장이 겹쳐 무척 바쁩니다. 평소처럼 학습하기 어려우니, 이번 주 학습 목표 횟수를 줄이거나 ‘바쁜 주 최소 모드’(주 1회만 학습)로 바꿔 보세요.", flow:[], crit:"설정 › 학습 목표에서 횟수 감소 또는 최소 모드 켜기", lim:0, opt:true}
 };
 const EV_ASQ = ["이 과업을 얼마나 쉽게 마쳤는지에 전반적으로 만족한다.", "이 과업을 마치는 데 걸린 시간에 전반적으로 만족한다.", "이 과업을 하는 동안 앱이 준 안내(문구·메시지·화면 설명)에 전반적으로 만족한다."];
 const EV_PROF = {P1:{t:"P1 지하철 출퇴근자", d:"32세 마케팅 대리 · 싱가포르 지사와 주 1회 영어 회의 · 지하철 편도 40분, 대체로 서서 감", t2:"T2-A"},
@@ -5467,7 +5473,7 @@ const EV_OPEN = ["사용하면서 가장 헷갈리거나 불편했던 점은 무
 /* 전문가: 계획서의 설계 원리 8개(4점 + 근거), 교육적 의미 4문항(4점), 성공·실패 기준 타당도(4점, I-CVI) */
 const EV_DP = [["상황학습", "일정 연동 추천, 출장·여행 콘텐츠, 상황 연습", "학습 내용이 학습자가 곧 겪을 실제 업무 상황과 연결되는가?"], ["맥락에 맞춘 마이크로러닝", "구간별 학습 방식, 이동 수단별 추천, 운전 모드", "이동 구간의 길이와 조건(지하철·버스·걷기·운전)에 맞는 분량과 형태인가?"], ["이동 안전", "걷기 구간 학습 쉬기, 운전 모드 음성 전용", "학습이 이동 중 안전을 해치지 않도록 설계되었는가?"], ["단계적 비계", "영상 유닛 6단계, 메일 체크리스트·힌트", "관찰, 연습, 과업 순으로 도움이 줄어들며 자연스럽게 이어지는가?"], ["피드백", "AI 메일·통화·프리토킹 피드백", "피드백이 구체적이고 다음 수행에 바로 쓸 수 있는가?"], ["학습 전이", "아쉬운 한마디 기록, 내 표현·복습", "배운 표현이 실제 업무에서 쓰이도록 돕는가?"], ["자기조절", "이번 주 목표, 최소 모드, 학습 기록", "학습자가 상황에 맞게 목표를 정하고 조정할 수 있는가?"], ["동기", "경험치·퀘스트·레벨", "게임 요소가 학습 행동을 이끌면서 학습 목적을 가리지 않는가?"]];
 const EV_EM = ["이 앱은 직장인이 업무에서 바로 쓸 영어 표현을 익히는 데 도움이 될 것이다.", "출퇴근 시간이라는 학습 맥락을 교육적으로 잘 활용하고 있다.", "학습 활동의 난이도와 분량이 대상 학습자에게 적절하다.", "기존 영어 학습 앱과 비교해 교육적으로 차별화된 점이 있다."];
-const EV_RULE = "성공: 도움 없이 제한 시간 안에 완료 조건 모두 달성 · 부분 성공: 제한 시간은 넘겼지만 완료 조건 달성 · 실패: 완료 조건 미달성 또는 중단";
+const EV_RULE = "성공: 넘기지 않고 완료 조건 모두 달성 · 부분 성공: 과업 완료를 미리 눌렀다가 되돌아가는 등 헤맨 뒤 달성 · 실패: 완료 조건 미달성 또는 넘김 (제한 시간은 두지 않고 걸린 시간만 기록해요)";
 const EV_INT = ["설계 의도가 가장 잘 드러난 기능과 가장 드러나지 않은 기능은 무엇인가요?", "교육적으로 빼거나 바꿔야 할 기능이 있나요?", "실제 사용자 평가에서 꼭 확인해야 할 점은 무엇인가요?"];
 const EV4 = ["전혀 그렇지 않다", "그렇지 않다", "그렇다", "매우 그렇다"];
 const EV_H = ["시스템 상태의 가시성", "시스템과 실제 세계의 일치", "사용자 통제와 자유", "일관성과 표준", "오류 예방", "기억보다 인식", "사용의 유연성과 효율성", "심미적이고 간결한 디자인", "오류의 인식·진단·복구 지원", "도움말과 문서"];
@@ -5508,19 +5514,19 @@ setInterval(() => { if (!EVS) return; const c = evCur(); if (!c || !c.start || c
   const scr = c.pauseAt ? "(과업 안내)" : evScreen(), last = c.nav[c.nav.length - 1];
   if (!last || last.scr !== scr) { c.nav.push({scr, at:Date.now()}); evSave(); } }, 1000);
 const evTapKey = x => x.dead ? `${x.scr} · 빈 곳 ${x.el || ""}` : `${x.scr} · ${x.a}${["t", "v", "k", "d", "f", "kind", "tab", "key", "c"].map(k => x[k] != null ? ":" + x[k] : "").join("")}`;
-const evFlowHTML = T => T.flow ? `<div class="evflow"><span class="evlbl">이렇게 해 보세요</span><ol>${T.flow.map(x => `<li>${esc(x).replace(/\[([^\]]+)\]/g, "<b>[$1]</b>")}</li>`).join("")}</ol></div>` : "";
+const evFlowHTML = T => T.flow && T.flow.length ? `<div class="evflow"><span class="evlbl">힌트</span><ul>${T.flow.map(x => `<li>${esc(x).replace(/^(시작|끝):/, "<b>$1</b> ·").replace(/\[([^\]]+)\]/g, "<b>[$1]</b>")}</li>`).join("")}</ul></div>` : "";
 function evSignals(c){
   const L = c.log, has = a => L.some(x => x.a === a), n = a => L.filter(x => x.a === a).length;
   switch (c.id) {
     case "T1": return [["시작 설정 마침", has("obFinish") || S.onboarded], ["홈 화면 도달", S.tab === "today"]];
-    case "T2-A": return [["출근 경로로 출발", has("depart")], ["지하철 경로", !!(typeof P !== "undefined" && P && P.segs.some(s => s.type === "subway")) || has("depart")], ["지하철 구간에서 도착 응답", L.some(x => (x.a === "cpYes" || x.a === "cpNo") && x.seg && x.seg !== "walk")], ["회사 도착·학습 완료 확인", has("commuteDone")]];
+    case "T2-A": return [["출근 경로로 출발", has("depart")], ["지하철 경로", !!(typeof P !== "undefined" && P && P.segs.some(s => s.type === "subway")) || has("depart")], ["지하철 구간 학습 후 도착 응답", L.some(x => (x.a === "cpYes" || x.a === "cpNo") && x.seg && x.seg !== "walk")], ["회사 도착·학습 완료 확인", has("commuteDone")]];
     case "T2-B": return [["출근 경로로 출발", has("depart")], ["카드 3장 넘김", n("cardRes") >= 3]];
     case "T2-C": { const end = L.filter(x => x.a === "cvEnd" || x.a === "cvQuit").pop(); return [["AI 프리토킹 시작", L.some(x => x.a === "convo")], ["2회 이상 응답", !!end && end.turns >= 2], ["대화 종료", !!end]]; }
     case "T3": return [["영상 재생", EVF.play || L.some(x => (x.a === "ytPlay" && !x.pause) || x.a === "ytLine")], ["연습 문제 제출", has("uCheck")]]; // 일시정지는 기록만 하고 완료 조건에서는 뺐어요 (자동 완료가 안 돼 문제만 반복하던 문제)
     case "T4": return [["메일 발송", has("sendEmail")], ["답장·피드백 확인", has("sendEmail") && typeof EM !== "undefined" && !!EM && !!EM.fb]];
-    case "T5": return [["아쉬운 한마디 저장", has("saveReflect")], ["My에서 확인", L.some(x => x.a === "tab" && x.tab === "exprs") || L.some(x => x.scr === "My")]];
-    case "T6": return [["현지 표현 북마크", L.some(x => x.a === "bm" && x.kind !== "unit")], ["My 콘텐츠 확인", L.some(x => x.a === "myTab" && x.t === "content")]];
-    case "T7": return [["목표 조정", L.some(x => x.a === "weekAdj" && x.d === "-1") || has("minimal")]];
+    case "T5": return [["아쉬운 한마디를 영어 표현으로 저장", has("saveReflect")], ["저장한 표현 다시 찾기", (has("saveReflect") && S.tab === "exprs" && S.myTab !== "content" && S.myTab !== "video") || L.some(x => x.a === "tab" && x.tab === "exprs") || L.some(x => x.scr === "My")]];
+    case "T6": { const b = L.some(x => x.a === "bm" && x.kind !== "unit"); return [["콘텐츠 전체 저장", b], ["저장한 콘텐츠 다시 찾기", L.some(x => x.a === "myTab" && x.t === "content") || (b && S.tab === "exprs" && S.myTab === "content")]]; }
+    case "T7": return [["이번 주 목표 줄이기 또는 최소 모드 켜기", L.some(x => x.a === "weekAdj" && x.d === "-1") || has("minimal")]];
   }
   return [];
 }
@@ -5574,7 +5580,7 @@ const evOpen = k => { EVP = typeof k === "string" ? {k} : k; if (EVP.k === "task
 const evClose = () => { EVP = null; evPause(false); evPanel(); };
 const evScale = (name, n, val, na) => `<div class="evscale" role="radiogroup">${Array.from({length:n}, (_, i) => `<button data-ev="pick" data-n="${name}" data-v="${i + 1}" aria-pressed="${val === i + 1}">${i + 1}</button>`).join("")}${na ? `<button class="na" data-ev="pick" data-n="${name}" data-v="0" aria-pressed="${val === 0}">해당 없음</button>` : ""}</div>`;
 function evRateInit(){ const R = EVS.rate = EVS.rate || {}; ["dp", "dpn", "em", "emn", "iq"].forEach(k => { if (!Array.isArray(R[k])) R[k] = []; }); ["cv", "cvn"].forEach(k => { if (!R[k] || Array.isArray(R[k])) R[k] = {}; }); return R; }
-const evCvItems = () => [...["T1", "T2-A", "T3", "T4", "T5", "T6", "T7"].map(id => [id, `${id} ${EV_TASKS[id].name}`, `완료 조건: ${EV_TASKS[id].crit} · ${EV_TASKS[id].lim ? "제한 시간 " + evMMSS(EV_TASKS[id].lim) : "제한 시간 없음(흐름 끝까지)"}`]), ["rule", "공통 판정 규칙", EV_RULE]];
+const evCvItems = () => [...["T1", "T2-A", "T3", "T4", "T5", "T6", "T7"].map(id => [id, `${id} ${EV_TASKS[id].name}`, `완료 조건: ${EV_TASKS[id].crit} · 제한 시간 없음`]), ["rule", "공통 판정 규칙", EV_RULE]];
 function evPanelHTML(){
   const k = EVP.k;
   if (k === "entry") { const d = EVP.d || (EVP.d = {role:null, pid:"", c1:false, c2:false, c3:false, prof:null});
@@ -5592,10 +5598,10 @@ function evPanelHTML(){
       <div class="evscen"><span class="evlbl">할 일</span>${esc(T.scen)}</div>
       ${evFlowHTML(T)}
       ${run ? `<p class="small muted">진행 ${evMMSS(evElapsed(c))} · 이 안내를 보는 동안은 시간이 멈춰요</p>
-        <div class="evauto">${ic("check2", 16)} 과업을 마치면 앱이 자동으로 알아채고 다음으로 넘어가요.</div>
+        ${(() => { const sg = evSignals(c); return sg.length ? `<div class="evchk"><span class="evlbl">완료까지 확인할 것 · ${sg.filter(x => x[1]).length}/${sg.length}</span><ul>${sg.map(([l, ok]) => `<li class="${ok ? "ok" : ""}"><span aria-hidden="true">${ok ? "✓" : "○"}</span>${esc(l)}<span class="sr">${ok ? " 완료" : " 아직"}</span></li>`).join("")}</ul><p class="xs muted" style="margin:6px 0 0">모두 채우면 앱이 자동으로 알아채고 다음으로 넘어가요.</p></div>` : `<div class="evauto">${ic("check2", 16)} 과업을 마치면 앱이 자동으로 알아채고 다음으로 넘어가요.</div>`; })()}
         ${(() => { const sg = evSignals(c), ok = !sg.length || sg.every(x => x[1]); return `${EVP.notDone && !ok ? `<div class="evwarn" role="alert">아직 완료되지 않은 과업이에요. 과업 설명을 다시 보고 이어서 해 주세요.</div>` : ""}<div class="evfoot"><button class="btn primary" data-ev="close">과업 계속하기</button><button class="btn${ok ? " primary" : " evoff"}" data-ev="tDone" aria-disabled="${!ok}">과업 완료</button></div>`; })()}
         <button class="btn ghost block" data-ev="tGive">잘 모르겠어요, 다음 과업으로</button>`
-      : `<p class="small muted">읽고 나서 시작을 누르면 시간이 재지고 앱으로 돌아가요. 막히면 위쪽 바를 눌러 이 안내를 다시 볼 수 있어요.</p>
+      : `<p class="small muted">읽고 나서 시작을 누르면 앱으로 돌아가요. 앱을 직접 둘러보며 해 보세요. 걸린 시간은 기록되지만 서두르지 않아도 돼요. 막히면 화면 위쪽 ‘사용성 평가’ 바를 눌러 이 안내와 완료까지 남은 항목을 다시 볼 수 있어요.</p>
         <div class="evfoot col"><button class="btn primary" data-ev="tStart">과업 시작</button>${T.opt ? `<button class="btn ghost" data-ev="tSkip">시간이 없어 건너뛸게요</button>` : ""}</div>`}`; }
   if (k === "seq") { const c = evCur();
     return `${(() => { const gave = c.status === "gaveup", nm = `‘${c.id} ${esc(EV_TASKS[c.id].name)}’`;
@@ -5625,7 +5631,7 @@ function evPanelHTML(){
     let body = "";
     if (tab === "dp") body = `<p class="small muted">각 원리에 대해 ‘이 설계 원리가 관련 기능에 잘 반영되어 있다’를 평정하고, 점수의 근거와 개선 의견을 적어 주세요. 중간값이 없는 4점 척도예요.</p><div class="evitems">${EV_DP.map((x, i) => `<div class="evitem"><span class="evq"><b>${i + 1}. ${x[0]}</b><br><span class="xs muted">관련 기능: ${x[1]}</span><br>${x[2]}</span>${sc4("dp" + i, R.dp[i])}<input class="input evin" data-ev-in="dpn${i}" value="${esc(R.dpn[i] || "")}" placeholder="점수의 근거와 개선 의견"></div>`).join("")}</div>`;
     if (tab === "em") body = `<p class="small muted">이 앱의 교육적 의미에 대해 4점 척도로 답하고, 필요하면 의견을 적어 주세요.</p><div class="evitems">${EV_EM.map((q, i) => `<div class="evitem"><span class="evq"><b>${i + 1}.</b> ${q}</span>${sc4("em" + i, R.em[i])}<input class="input evin" data-ev-in="emn${i}" value="${esc(R.emn[i] || "")}" placeholder="의견(선택)"></div>`).join("")}</div>`;
-    if (tab === "cv") body = `<p class="small muted">학습자 평가에 쓸 성공 기준과 제한 시간이 과업의 목적을 판단하기에 적절한지 평정해 주세요. 1 = 전혀 적절하지 않다 · 4 = 매우 적절하다. 전문가들이 3점 이상을 준 비율로 내용타당도(I-CVI)를 계산해요.</p><div class="evitems">${evCvItems().map(([key, t, d]) => `<div class="evitem"><span class="evq"><b>${esc(t)}</b><br><span class="xs muted">${esc(d)}</span></span>${sc4("cv_" + key, R.cv[key], ["전혀 적절하지 않다", "적절하지 않다", "적절하다", "매우 적절하다"])}<input class="input evin" data-ev-in="cvn_${key}" value="${esc(R.cvn[key] || "")}" placeholder="수정 의견(선택)"></div>`).join("")}</div>`;
+    if (tab === "cv") body = `<p class="small muted">학습자 평가에 쓸 성공 기준이 과업의 목적을 판단하기에 적절한지 평정해 주세요. 1 = 전혀 적절하지 않다 · 4 = 매우 적절하다. 전문가들이 3점 이상을 준 비율로 내용타당도(I-CVI)를 계산해요.</p><div class="evitems">${evCvItems().map(([key, t, d]) => `<div class="evitem"><span class="evq"><b>${esc(t)}</b><br><span class="xs muted">${esc(d)}</span></span>${sc4("cv_" + key, R.cv[key], ["전혀 적절하지 않다", "적절하지 않다", "적절하다", "매우 적절하다"])}<input class="input evin" data-ev-in="cvn_${key}" value="${esc(R.cvn[key] || "")}" placeholder="수정 의견(선택)"></div>`).join("")}</div>`;
     if (tab === "sum") body = EV_INT.map((q, i) => `<label class="evlab">${i + 1}. ${q}<textarea class="input" data-ev-in="iq${i}" rows="3">${esc(R.iq[i] || "")}</textarea></label>`).join("");
     return `<h2 class="evp-h">평정·타당화</h2>${tabs}${body}<div class="evfoot"><button class="btn" data-ev="close">앱으로 돌아가기</button><button class="btn primary" data-ev="done">결과 보기</button></div>`; }
   if (k === "menu") { const L = EVS.role === "learner";
