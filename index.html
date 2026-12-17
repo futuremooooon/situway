@@ -98,6 +98,7 @@ body:not(.eval-on) #evalPanel{top:0}
 .evflow ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:1.55;word-break:keep-all}
 .evflow li::marker{color:var(--brand-text);font-weight:700}
 .evflow b{color:var(--ink)}
+.btn.bm-lbl{gap:6px;padding:0 14px;white-space:nowrap}
 .evroles{display:flex;flex-direction:column;gap:8px}
 .evroles button,.evprof{text-align:left;border:1.5px solid var(--line);background:var(--surface);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;font:inherit;color:var(--ink);cursor:pointer}
 .evroles button span,.evprof span{font-size:13px;color:var(--muted)}
@@ -2484,8 +2485,8 @@ function openLocal(key, evId){
   sheet(`${C.name} 현지 표현`, `
     <p class="small muted">${ev ? `${dLabel(ev.start)} ${esc(ev.title)} 일정에 맞춰 골랐어요. ` : ""}${C.lang}</p>
     <div class="card"><h3>알아 두면 좋은 점</h3><ul class="small" style="margin:0;padding-left:18px;display:grid;gap:6px">${C.tips.map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>
-    <div class="card"><h3>바로 쓰는 표현</h3><div class="list">${C.phrases.map(x => `<div class="expr"><div class="t" style="flex:1;min-width:0"><div class="en">${esc(x.en)}</div><div class="small muted">${esc(x.ko)}</div></div><button class="play catplay ex-say" data-act="say" data-text="${esc(x.en)}" aria-label="듣기">${ic("spk", 20)}</button>${exBmBtn(x.en, x.ko, `현지 표현 · ${C.name}`)}</div>`).join("")}</div></div>`,
-    `<div class="foot-row">${bmBtn("local", key + "|" + (evId || ""))}<button class="btn primary" style="flex:1" data-act="localDone" data-k="local-${esc(evId)}">학습 완료</button></div>`);
+    <div class="card"><h3>바로 쓰는 표현</h3><p class="xs muted" style="margin:-4px 0 0">문장 옆 책갈피는 그 문장만 My › 표현에 저장해요. 이 콘텐츠 전체는 아래 ‘콘텐츠 저장’으로 My › 콘텐츠에 저장해요.</p><div class="list">${C.phrases.map(x => `<div class="expr"><div class="t" style="flex:1;min-width:0"><div class="en">${esc(x.en)}</div><div class="small muted">${esc(x.ko)}</div></div><button class="play catplay ex-say" data-act="say" data-text="${esc(x.en)}" aria-label="듣기">${ic("spk", 20)}</button>${exBmBtn(x.en, x.ko, `현지 표현 · ${C.name}`)}</div>`).join("")}</div></div>`,
+    `<div class="foot-row">${bmBtn("local", key + "|" + (evId || ""), true)}<button class="btn primary" style="flex:1" data-act="localDone" data-k="local-${esc(evId)}">학습 완료</button></div>`);
 }
 function recommendations(){
   const out = [];
@@ -5221,7 +5222,7 @@ const A = {
     if (kind === "unit") { const u = UNITS[key]; title = u ? u.title : key; sub = u ? `영상 유닛 · ${u.area} · 난이도 ${u.level}` : "영상 유닛"; }
     else if (kind === "local") { const [c, e] = key.split("|"), C = COUNTRY[c], ev = evById(e); title = C ? `${C.name} 현지 표현` : key; sub = ev ? `${dLabel(ev.start)} ${ev.title}` : "현지 표현"; }
     const on = toggleBm(kind, key, title, sub);
-    t.classList.toggle("on", on); t.setAttribute("aria-pressed", String(on)); t.innerHTML = (on ? icFill : ic)("bmark", 22); },
+    t.classList.toggle("on", on); t.setAttribute("aria-pressed", String(on)); t.innerHTML = bmInner(on, t.dataset.lbl); t.setAttribute("aria-label", on ? "이 콘텐츠 북마크 해제" : "이 콘텐츠 전체를 북마크"); },
   bmOpen: t => { const b = (S.bookmarks || []).find(x => x.id === t.dataset.id); if (!b) return;
     if (b.kind === "unit") openUnit(b.key, 0); else if (b.kind === "local") { const [c, e] = b.key.split("|"); openLocal(c, e); } },
   localDone: t => { const first = !S.done[t.dataset.k]; S.done[t.dataset.k] = 1; save(); closeSheet(); if (first) gain(5, "현지 표현"); render(); },
@@ -5339,7 +5340,8 @@ const isBm = (kind, key) => (S.bookmarks || []).some(b => b.id === bmKey(kind, k
 function toggleBm(kind, key, title, sub){ S.bookmarks = S.bookmarks || []; const id = bmKey(kind, key);
   if (S.bookmarks.some(b => b.id === id)) { S.bookmarks = S.bookmarks.filter(b => b.id !== id); save(); toast("북마크를 해제했어요."); return false; }
   S.bookmarks.unshift({id, kind, key, title, sub, at:Date.now()}); save(); toast("북마크했어요. My의 콘텐츠 탭에서 다시 볼 수 있어요."); return true; }
-const bmBtn = (kind, key) => { const on = isBm(kind, key); return `<button class="btn sq bm ${on ? "on" : ""}" data-act="bm" data-kind="${kind}" data-key="${esc(key)}" aria-pressed="${on}" aria-label="${on ? "북마크 해제" : "북마크"}">${(on ? icFill : ic)("bmark", 22)}</button>`; };
+const bmInner = (on, lbl) => (on ? icFill : ic)("bmark", 22) + (lbl ? `<span>${on ? "콘텐츠 저장됨" : "콘텐츠 저장"}</span>` : "");
+const bmBtn = (kind, key, lbl) => { const on = isBm(kind, key); return `<button class="btn ${lbl ? "bm bm-lbl" : "sq bm"} ${on ? "on" : ""}" data-act="bm" data-kind="${kind}" data-key="${esc(key)}" ${lbl ? `data-lbl="1"` : ""} aria-pressed="${on}" aria-label="${on ? "이 콘텐츠 북마크 해제" : "이 콘텐츠 전체를 북마크"}">${bmInner(on, lbl)}</button>`; };
 const exBmBtn = (en, ko, src) => { const on = S.exprs.some(x => x.en === en); return `<button class="bmico ${on ? "on" : ""}" data-act="saveExpr" data-en="${esc(en)}" data-ko="${esc(ko)}" data-src="${esc(src)}" aria-pressed="${on}" aria-label="${on ? "북마크 해제" : "북마크"}">${(on ? icFill : ic)("bmark", 22)}</button>`; };
 const evLearnCtl = (e, act) => `<div class="evlearn">
   <div class="evlearn-sw"><span class="stack" style="gap:1px;min-width:0"><b class="small">이 일정에 맞춰 학습하기</b><span class="xs muted">${e.target ? "맞춤 표현·과제를 추천해요" : "꺼져 있어요"}</span></span><button class="switch" role="switch" aria-checked="${!!e.target}" aria-label="이 일정에 맞춰 학습하기" data-act="${act}" data-id="${e.id}"><i></i></button></div>
@@ -5448,8 +5450,8 @@ const EV_TASKS = {
   T3:{name:"영상 유닛 학습", scen:"호텔 체크인 영상 유닛을 보고, 연습 문제를 하나 풀어 보세요.", flow:["아래 [학습] 탭 › [영상]", "[호텔 체크인] 영상 유닛 열기", "영상 재생 (중간에 멈춰 봐도 좋아요)", "다음 단계로 넘어가 [연습]의 단어 배열 문제를 풀고 [확인]"], crit:"영상 재생 → 연습 문제 1개 제출 (일시정지는 기록만 해요)", lim:180},
   T4:{name:"업무 실전 – 메일 발송", scen:"싱가포르 팀과의 주간회의가 끝났습니다. Alex에게 회의 후속 메일을 영어로 보내고, 받은 피드백을 확인해 보세요.", flow:["아래 [학습] 탭 › [업무 실전]", "[회의 후속 메일 보내기]의 [메일 쓰기]", "영어로 메일을 쓰고 [보내기] (막히면 [힌트])", "Alex의 답장과 피드백 확인"], crit:"과제 찾기 → 조건 3/4 이상 → 발송 → 답장·피드백 확인", lim:300},
   T5:{name:"아쉬운 한마디 기록", scen:"오늘 회의에서 “그 일정 조금만 미룰 수 있을까요?”라는 말을 영어로 못 했습니다. 이 말을 아쉬운 한마디로 기록해 영어 표현으로 바꾸고, 다시 찾아보세요.", flow:["[홈] 탭 › [오늘의 퀘스트] › [오늘 아쉬운 한마디 1개 기록하기]", "하고 싶었던 말을 한국어로 적고 [영어 표현으로 바꾸기]", "[내 표현에 저장 · 내일 복습] 누르기", "아래 [My] 탭 › [표현]에서 확인"], crit:"기록 → 영어 표현 저장 → My › 표현에서 확인", lim:180},
-  T6:{name:"여행·일상 콘텐츠 저장", scen:"다음 달 오사카 여행이 있습니다. 일본 현지 표현을 열어 북마크해 두고, 다시 찾아보세요.", flow:["아래 [학습] 탭 › [여행·일상]", "[일본 현지 표현과 팁]의 [보기]", "화면 아래 [북마크](책갈피) 버튼 누르기", "아래 [My] 탭 › [콘텐츠]에서 확인"], crit:"여행·일상에서 현지 표현 열기 → 북마크 → My › 콘텐츠에서 확인", lim:120},
-  T7:{name:"바쁜 주 목표 조정(선택)", scen:"이번 주는 무척 바쁩니다. 이번 주 학습 목표를 줄이거나 최소 모드로 바꿔 보세요.", flow:["[홈] 화면 오른쪽 위 [설정](톱니바퀴)", "[학습 목표]에서 이번 주 횟수를 줄이거나 [바쁜 주 최소 모드] 켜기"], crit:"설정 › 학습 목표에서 횟수 감소 또는 최소 모드 켜기", lim:90, opt:true}
+  T6:{name:"여행·일상 콘텐츠 저장", scen:"다음 달 오사카 여행이 있습니다. ‘일본 현지 표현과 팁’ 콘텐츠를 통째로 저장(북마크)해 두고, 저장한 곳에서 다시 찾아보세요.", flow:["아래 [학습] 탭 › [여행·일상]", "[일본 현지 표현과 팁]의 [보기]", "화면 맨 아래 왼쪽 [콘텐츠 저장] 버튼 누르기 (문장 옆 작은 책갈피가 아니에요)", "아래 [My] 탭 › [콘텐츠]에서 확인"], crit:"여행·일상에서 현지 표현 열기 → 북마크 → My › 콘텐츠에서 확인", lim:120},
+  T7:{name:"바쁜 주 목표 조정(선택)", scen:"이번 주는 야근과 출장이 겹쳐 무척 바쁩니다. 평소처럼 학습하기 어려우니, 이번 주 학습 목표 횟수를 줄이거나 ‘바쁜 주 최소 모드’(주 1회만 학습)로 바꿔 보세요.", flow:["[홈] 화면 오른쪽 위 [설정](톱니바퀴 아이콘) 누르기", "설정 화면에서 [학습 목표] 카드 찾기", "[이번 주 목표] 옆 [−] 버튼으로 횟수를 줄이거나, [바쁜 주 최소 모드 (주 1회)] 켜기", "바꾸면 바로 저장돼요. 설정 화면은 닫아도 돼요"], crit:"설정 › 학습 목표에서 횟수 감소 또는 최소 모드 켜기", lim:90, opt:true}
 };
 const EV_ASQ = ["이 과업을 얼마나 쉽게 마쳤는지에 전반적으로 만족한다.", "이 과업을 마치는 데 걸린 시간에 전반적으로 만족한다.", "이 과업을 하는 동안 앱이 준 안내(문구·메시지·화면 설명)에 전반적으로 만족한다."];
 const EV_PROF = {P1:{t:"P1 지하철 출퇴근자", d:"32세 마케팅 대리 · 싱가포르 지사와 주 1회 영어 회의 · 지하철 편도 40분, 대체로 서서 감", t2:"T2-A"},
