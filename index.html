@@ -3515,8 +3515,7 @@ function vGoals(){
       <div class="stack" style="gap:4px;flex:1"><b>이번 주 학습</b><span class="small muted">${S.weekLog.minutes}분 · 내가 정한 주 ${tgt}회 ${w.minimal ? "(최소 모드)" : ""}</span>
         <div class="row" style="gap:6px"><button class="btn sm" data-act="weekAdj" data-d="-1" aria-label="주간 목표 줄이기">−</button><span class="mono small">주 ${w.target}회</span><button class="btn sm" data-act="weekAdj" data-d="1" aria-label="주간 목표 늘리기">+</button></div></div>
     </div>
-    <button class="toggle" data-act="minimal" aria-pressed="${w.minimal}">바쁜 주 최소 모드 (주 1회 5분)</button>
-    ${minimalNote(w)}
+    <button class="btn ghost sm" style="justify-content:flex-start;text-align:left" data-act="goalSettings">바쁜 주라면 설정에서 최소 모드를 켤 수 있어요 ›</button>
     <button class="btn" data-act="weeklyReview">주간 회고하기</button>
   </div>
   ${S.goals.map(g => { const ev = evById(g.eventId); return `<div class="card">
@@ -3800,14 +3799,14 @@ function logStudy(kind, title, min){
 const weekLogs = () => { const w0 = weekStart(new Date()).getTime(); return logInit().filter(x => x.t >= w0); };
 /* 바쁜 주 최소 모드 설명 */
 const minimalNote = w => `<p class="small muted" style="margin:0;line-height:1.55;word-break:keep-all">${w.minimal
-  ? `<b style="color:var(--ink)">최소 모드가 켜져 있어요.</b> 이번 주 목표가 <b>주 1회, 5분</b>으로 줄었어요. 짧은 학습 한 번만 해도 이번 주 목표를 채운 걸로 쳐요. 바쁜 주가 끝나면 다시 눌러 원래 목표(주 ${w.target}회)로 돌아가요.`
-  : `<b style="color:var(--ink)">최소 모드란?</b> 야근·출장처럼 바빠서 학습할 틈이 없는 주에 켜요. 목표가 <b>주 1회, 5분</b>으로 줄어서, 학습을 완전히 쉬지 않고 이어 갈 수 있어요. 원래 목표(주 ${w.target}회)는 그대로 저장돼요.`}</p>`;
+  ? `<b style="color:var(--ink)">최소 모드가 켜져 있어요.</b> 이번 주 목표가 <b>주 1회</b>로 줄었어요. 짧은 학습이라도 한 번만 하면 이번 주 목표를 채운 걸로 쳐요. 바쁜 주가 끝나면 다시 눌러 원래 목표(주 ${w.target}회)로 돌아가요.`
+  : `<b style="color:var(--ink)">최소 모드란?</b> 야근·출장처럼 바빠서 학습할 틈이 없는 주에 켜요. 목표가 <b>주 1회</b>로 줄어서, 학습을 완전히 쉬지 않고 이어 갈 수 있어요. 원래 목표(주 ${w.target}회)는 그대로 저장돼요.`}</p>`;
 function openWeekLog(){
   const L = weekLogs().slice().sort((a, b) => b.t - a.t), tgt = S.weekly.minimal ? 1 : S.weekly.target, n = L.length;
   const days = {}; L.forEach(x => { const k = ymd(x.t); (days[k] = days[k] || []).push(x); });
   const body = Object.keys(days).sort().reverse().map(k => { const d = new Date(k + "T00:00");
     return `<h3 class="res-h">${d.getMonth() + 1}월 ${d.getDate()}일 (${DOW_K[d.getDay()]})${sameDay(d, new Date()) ? " · 오늘" : ""}</h3><div class="reslist">${days[k].map(x => `<div class="res static">${tile(x.kind === "commute" ? "bus" : x.kind === "unit" ? "practice" : x.kind === "call" ? "call" : x.kind === "email" ? "email" : x.kind === "reflect" ? "chat" : "cards", (LOGK[x.kind] || LOGK.cards)[1], 44, 20)}<span class="res-t"><b>${esc(x.title)}</b><span class="muted small">${fmtTime(x.t)} · ${esc(x.where)} · ${x.min}분</span></span></div>`).join("")}</div>`; }).join("");
-  sheet("이번 주 학습", `<div class="card stack" style="gap:10px"><div class="row between"><b>이번 주 목표</b><div class="row" style="gap:6px"><button class="btn sm" data-act="weekAdj" data-d="-1" aria-label="주간 목표 줄이기">−</button><b id="wkT" style="min-width:28px;text-align:center">${S.weekly.target}</b><span class="small muted">회</span><button class="btn sm" data-act="weekAdj" data-d="1" aria-label="주간 목표 늘리기">+</button></div></div><button class="toggle" data-act="minimal" aria-pressed="${!!S.weekly.minimal}">바쁜 주 최소 모드 (주 1회 5분)</button>${minimalNote(S.weekly)}</div><div class="card stack" style="gap:8px"><div class="row between"><b style="font-size:20px">${n}<small class="muted" style="font-size:14px;font-weight:600"> / 목표 ${tgt}회</small></b><span class="chip ${n >= tgt ? "ok" : ""}">${n >= tgt ? "이번 주 목표 달성" : `${tgt - n}회 남았어요`}</span></div><div class="xpbar"><span style="width:${Math.min(1, n / tgt) * 100}%"></span></div></div>
+  sheet("이번 주 학습", `<div class="card stack" style="gap:10px"><div class="row between"><b>이번 주 목표</b><div class="row" style="gap:6px"><button class="btn sm" data-act="weekAdj" data-d="-1" aria-label="주간 목표 줄이기">−</button><b id="wkT" style="min-width:28px;text-align:center">${S.weekly.target}</b><span class="small muted">회</span><button class="btn sm" data-act="weekAdj" data-d="1" aria-label="주간 목표 늘리기">+</button></div></div><button class="btn ghost sm" style="justify-content:flex-start;text-align:left" data-act="goalSettings">${S.weekly.minimal ? "최소 모드가 켜져 있어요 · 설정에서 바꾸기 ›" : "바쁜 주라면 설정에서 최소 모드를 켤 수 있어요 ›"}</button></div><div class="card stack" style="gap:8px"><div class="row between"><b style="font-size:20px">${n}<small class="muted" style="font-size:14px;font-weight:600"> / 목표 ${tgt}회</small></b><span class="chip ${n >= tgt ? "ok" : ""}">${n >= tgt ? "이번 주 목표 달성" : `${tgt - n}회 남았어요`}</span></div><div class="xpbar"><span style="width:${Math.min(1, n / tgt) * 100}%"></span></div></div>
     ${n ? body : `<p class="muted" style="padding:12px 4px">이번 주에는 아직 학습 기록이 없어요. 출근길에 가볍게 시작해 볼까요?</p>`}`);
 }
 function openTimeLog(){
@@ -4218,6 +4217,14 @@ function profCard(){
     <div class="row" style="gap:8px"><button class="btn" style="flex:1" data-act="profCancel">취소</button><button class="btn primary" style="flex:1" data-act="profSave">저장</button></div></div>`;
 }
 function refreshSet(){ const sh = document.querySelector('#layer .sheet[aria-label="설정"]'); if (!sh) return; const sb = $("#sb"), st = sb ? sb.scrollTop : 0; openSettings(); const s2 = $("#sb"); if (s2) s2.scrollTop = st; }
+const goalSetRefresh = () => { const g = $("#goalSet"); if (g) g.outerHTML = goalSetCard(); };
+function goalSetCard(){
+  const w = S.weekly;
+  return `<div class="card stack" style="gap:10px" id="goalSet"><h3>학습 목표</h3>
+    <div class="row between"><span>이번 주 목표</span><div class="row" style="gap:6px"><button class="btn sm" data-act="weekAdj" data-d="-1" aria-label="주간 목표 줄이기"${w.minimal ? " disabled" : ""}>−</button><b style="min-width:44px;text-align:center">주 ${w.minimal ? 1 : w.target}회</b><button class="btn sm" data-act="weekAdj" data-d="1" aria-label="주간 목표 늘리기"${w.minimal ? " disabled" : ""}>+</button></div></div>
+    <button class="toggle" data-act="minimal" aria-pressed="${!!w.minimal}">바쁜 주 최소 모드 (주 1회)</button>
+    ${minimalNote(w)}</div>`;
+}
 function openSettings(){
   if (!document.querySelector('#layer .sheet[aria-label="설정"]')) PROFEDIT = false;
   if (typeof kakaoHost === "function" && kakaoHost() && !KK.ok) kakaoLoad().then(ok => { if (ok) refreshSet(); });
@@ -4225,6 +4232,7 @@ function openSettings(){
     ${profCard()}
 
     <button class="res" data-act="cmSet"><span class="res-ic">${ic("bus", 20)}</span><span class="res-t"><b>출퇴근 시간·휴무</b><span class="muted small">출근 ${S.cm.inS}–${S.cm.inE} · 퇴근 ${S.cm.outS}–${S.cm.outE}</span></span>${ic("chev", 20)}</button>
+    ${goalSetCard()}
     <button class="res" data-act="evalEntry"><span class="res-ic">${ic("task", 20)}</span><span class="res-t"><b>사용성 평가 모드</b><span class="muted small">${typeof EVS !== "undefined" && EVS ? "평가 진행 중" : "평가자 계정으로 앱을 쓰면서 평가해요"}</span></span>${ic("chev", 20)}</button>
     <div id="gcalSet">${gcalCard()}</div>
     <div id="phoneSet">${phoneCard()}</div>
@@ -5257,8 +5265,9 @@ const A = {
     NG.subs = (r.subs || []).slice(0, 6); renderNewGoal(); },
   saveGoal: () => { readNG(); if (!NG.title.trim() || !NG.subs.length) { toast("목표와 세부 목표를 적어 주세요."); return; } S.goals.unshift({id:"g" + uid(), title:NG.title.trim(), eventId:NG.eventId, subs:NG.subs.map(t => ({t, s:0}))}); save(); closeSheet(); setTab("goals"); toast("목표를 저장했어요. 학습 캘린더에 단계가 들어갔어요."); },
   sub: t => { const g = S.goals.find(x => x.id === t.dataset.g); const s = g.subs[+t.dataset.i]; s.s = (s.s + 1) % 3; save(); render(); },
-  weekAdj: t => { S.weekly.target = Math.max(1, Math.min(7, S.weekly.target + (+t.dataset.d))); save(); const w = $("#wkT"); if (w) w.textContent = S.weekly.target; else render(); },
-  minimal: () => { S.weekly.minimal = !S.weekly.minimal; save(); render(); toast(S.weekly.minimal ? "최소 모드를 켰어요. 이번 주는 5분짜리 학습 1번이면 목표 달성이에요." : `최소 모드를 껐어요. 원래 목표(주 ${S.weekly.target}회)로 돌아갔어요.`); if ($("#layer .sheet") && CURSHEET === "이번 주 학습") openWeekLog(); },
+  weekAdj: t => { S.weekly.target = Math.max(1, Math.min(7, S.weekly.target + (+t.dataset.d))); save(); const w = $("#wkT"); if (w) w.textContent = S.weekly.target; else render(); goalSetRefresh(); },
+  goalSettings: () => { openSettings(); setTimeout(() => { const g = $("#goalSet"); if (g) g.scrollIntoView({block:"center", behavior:"smooth"}); }, 80); },
+  minimal: () => { S.weekly.minimal = !S.weekly.minimal; save(); render(); goalSetRefresh(); toast(S.weekly.minimal ? "최소 모드를 켰어요. 이번 주는 학습 1번이면 목표 달성이에요." : `최소 모드를 껐어요. 원래 목표(주 ${S.weekly.target}회)로 돌아갔어요.`); },
   weeklyReview: () => openWeeklyReview(),
   closeReview: () => { closeSheet(); toast(`다음 주 목표 주 ${S.weekly.target}회로 정했어요.`); },
   exprFilter: t => { S.exprFilter = t.dataset.f; render(); },
@@ -5417,7 +5426,7 @@ const EV_TASKS = {
   T4:{name:"업무 실전 – 메일 발송", scen:"싱가포르 팀과의 주간회의가 끝났습니다. Alex에게 회의 후속 메일을 영어로 보내고, 받은 피드백을 확인해 보세요. 막히면 앱 안의 도움을 써도 됩니다.", crit:"과제 찾기 → 조건 3/4 이상 → 발송 → 답장·피드백 확인", lim:300},
   T5:{name:"아쉬운 한마디 기록", scen:"오늘 회의에서 “그 일정 조금만 미룰 수 있을까요?”라는 말을 영어로 못 했습니다. 이 말을 기록해 영어 표현으로 바꾸고, My 탭에서 다시 찾아보세요.", crit:"기록 → 영어 표현 저장 → My › 표현에서 확인", lim:180},
   T6:{name:"여행·일상 콘텐츠 저장", scen:"다음 달 여행이 있습니다. 여행에 맞춘 현지 표현을 열어 북마크해 두고, My 탭에서 다시 찾아보세요.", crit:"여행·일상에서 현지 표현 열기 → 북마크 → My › 콘텐츠에서 확인", lim:120},
-  T7:{name:"바쁜 주 목표 조정(선택)", scen:"이번 주는 무척 바쁩니다. 이번 주 학습 목표를 줄이거나 최소 모드로 바꿔 보세요.", crit:"‘이번 주 목표’에서 횟수 감소 또는 최소 모드 켜기", lim:90, opt:true}
+  T7:{name:"바쁜 주 목표 조정(선택)", scen:"이번 주는 무척 바쁩니다. 이번 주 학습 목표를 줄이거나 최소 모드로 바꿔 보세요.", crit:"설정 › 학습 목표에서 횟수 감소 또는 최소 모드 켜기", lim:90, opt:true}
 };
 const EV_ASQ = ["이 과업을 얼마나 쉽게 마쳤는지에 전반적으로 만족한다.", "이 과업을 마치는 데 걸린 시간에 전반적으로 만족한다.", "이 과업을 하는 동안 앱이 준 안내(문구·메시지·화면 설명)에 전반적으로 만족한다."];
 const EV_PROF = {P1:{t:"P1 지하철 출퇴근자", d:"32세 마케팅 대리 · 싱가포르 지사와 주 1회 영어 회의 · 지하철 편도 40분, 대체로 서서 감", t2:"T2-A"},
