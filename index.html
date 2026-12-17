@@ -592,6 +592,13 @@ mark{background:transparent;color:var(--brand-text);font-weight:800}
 .ltopt.bad{background:#FDE2E1;border-color:#F0A19C;color:#B3261E}
 .ltopt:disabled{cursor:default}
 .sheet-foot .btn.obprev{flex:0 0 34%}
+.lvmeth{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lvmeth button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:104px;padding:14px;border-radius:16px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;word-break:keep-all;transition:border-color .15s,background .15s}
+.lvmeth button b{font-size:16px}
+.lvmeth button>span:last-child{font-size:13px;color:var(--muted)}
+.lvm-ic{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--bg);color:var(--muted);margin-bottom:4px}
+.lvmeth button[aria-checked="true"]{border-color:var(--brand);background:var(--brand-soft, color-mix(in srgb,var(--brand) 10%,var(--surface)))}
+.lvmeth button[aria-checked="true"] .lvm-ic{background:var(--brand);color:#fff}
 .lvpick{display:flex;flex-direction:column;gap:8px}
 .lvgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .lvopt{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:84px;padding:12px 6px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;text-align:center;word-break:keep-all;transition:border-color .15s,background .15s}
@@ -612,6 +619,8 @@ mark{background:transparent;color:var(--brand-text);font-weight:800}
 .lvq-arrow{flex:none;margin-right:8px;color:var(--xp-ink);transform:rotate(90deg);animation:lvqnudge 1.6s ease-in-out infinite}
 @keyframes lvqnudge{0%,100%{transform:rotate(90deg) translateX(0)}50%{transform:rotate(90deg) translateX(4px)}}
 @media (prefers-reduced-motion:reduce){.lvq-arrow{animation:none}}
+.lvq-h[aria-expanded="true"] .lvq-arrow{transform:rotate(-90deg);animation:none}
+.lvq[hidden]{display:none}
 .lvq .seg-picker{padding:4px}
 .lvq .seg-picker button{min-height:44px;padding:10px 4px;font-size:15px}
 .lvq .seg-picker button[data-v="2"][aria-pressed="true"]{background:#DDF5E5;color:#137A3D;box-shadow:0 1px 3px rgba(0,0,0,.1)}
@@ -4263,6 +4272,7 @@ function lvResultHTML(){
       ${rec === l ? `<em class="lvrec">추천</em>` : ""}<span class="lvbadge">${ic(LV_IC[l], 18)}</span><b>${LV_TXT[l]}</b></button>`).join("")}</div>
     <div class="lvdesc" aria-live="polite">${sel ? `<b>${LV_TXT[sel]}</b><span>${LV_EX[sel]}</span>` : `<span>수준을 누르면 어느 정도인지 예시로 알려 드려요.</span>`}</div>`;
 }
+const lvResInner = () => OB.lvMode !== "quiz" ? lvResultHTML() : lvRec() ? `<b class="small">추천 결과 · 다른 수준을 눌러 바꿀 수도 있어요</b>${lvResultHTML()}` : `<p class="small muted" style="text-align:center;margin:0">10문항에 모두 답하면 추천 수준이 나와요. (${OB.lv.filter(v => v != null).length}/10)</p>`;
 const CANDO = ["간단한 인사와 자기소개를 할 수 있다", "카페에서 원하는 음료를 주문할 수 있다", "회의에서 내 업무 진행 상황을 짧게 말할 수 있다", "호텔에서 객실 문제를 설명할 수 있다", "짧은 업무 메일을 혼자 쓸 수 있다", "전화로 일정을 잡거나 바꿀 수 있다", "회의에서 근거를 들어 내 의견을 말할 수 있다", "외국인 동료와 스몰토크를 자연스럽게 이어 갈 수 있다", "영어로 발표하고 즉석 질문에 답할 수 있다", "협상이나 의견 충돌 상황에서 정중하게 입장을 조율할 수 있다"];
 /* two can-do items per level; climb while both items of a band score at least 잘함+보통 */
 const levelOf = a => { let lv = "A1"; for (let k = 0; k < LVS.length; k++) { const sc = (a[k * 2] || 0) + (a[k * 2 + 1] || 0); if (sc >= 3) lv = LVS[k]; else break; } return lv; };
@@ -4329,10 +4339,13 @@ function renderOnb(){
   } else if (k === "level") {
     OB.lv = OB.lv && OB.lv.length === CANDO.length ? OB.lv : CANDO.map(() => null);
     const answered = OB.lv.every(v => v != null);
-    body = `<h1 class="oneline">영어로 지금 할 수 있는 일은?</h1><p class="muted lead">가장 가까운 수준을 바로 고르거나,<br>아래 질문에 답하면 추천해 드려요.</p>
-      <div class="lvpick" id="lvRes" role="radiogroup" aria-label="시작 수준">${lvResultHTML()}</div>
-      <div class="lvq-h" role="button" tabindex="0" data-act="lvqGo" aria-label="내 수준을 잘 모르겠다면 10문항으로 추천받기"><span class="lvq-ic"><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><circle cx="14" cy="18" r="12" fill="#F25C54"/><circle cx="14" cy="18" r="9" fill="#fff"/><circle cx="14" cy="18" r="6" fill="#F25C54"/><circle cx="14" cy="18" r="3" fill="#fff"/><circle cx="14" cy="18" r="1.4" fill="#F25C54"/><path d="M14 18L27 5" stroke="#3A3F47" stroke-width="2" stroke-linecap="round"/><path d="M27 5l-4.5.6M27 5l-.6 4.5M24.6 3.2l2.4 1.8 1.8 2.4" stroke="#3182F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></span><span class="lvq-t"><span>내 수준을 잘 모르겠다면?</span><b>10문항으로 추천받기</b></span><span class="lvq-arrow">${ic("chev", 20)}</span></div>
-      <div class="stack lvq" style="gap:14px">${CANDO.map((c, i) => `<div class="card" style="gap:12px;padding:16px"><b style="word-break:keep-all"><span class="qno">Q${i + 1}.</span> ${c}</b><div class="seg-picker" style="grid-template-columns:repeat(3,1fr)">${[["잘함", 2], ["보통", 1], ["부족", 0]].map(([l, v]) => `<button data-act="obLv" data-i="${i}" data-v="${v}" aria-pressed="${OB.lv[i] === v}">${l}</button>`).join("")}</div></div>`).join("")}</div>`;
+    if (OB.lvMode === undefined) OB.lvMode = OB.lv.some(v => v != null) ? "quiz" : OB.level ? "pick" : null;
+    const qz = OB.lvMode === "quiz";
+    body = `<h1 class="oneline">영어로 지금 할 수 있는 일은?</h1><p class="muted lead">시작 수준을 어떻게 정할지 골라 주세요.<br>나중에 설정에서 바꿀 수 있어요.</p>
+      <div class="lvmeth" role="radiogroup" aria-label="수준 정하는 방법">${[["pick", "hand", "직접 고를게요", "5단계 중 바로 선택"], ["quiz", "target", "질문에 답할게요", "10문항으로 추천받기"]].map(([v, icn, t, d]) => `<button role="radio" data-act="obLvMode" data-v="${v}" aria-checked="${OB.lvMode === v}"><span class="lvm-ic">${ic(icn, 20)}</span><b>${t}</b><span>${d}</span></button>`).join("")}</div>
+      ${OB.lvMode === "pick" ? `<div class="lvpick" id="lvRes" role="radiogroup" aria-label="시작 수준">${lvResultHTML()}</div>` : ""}
+      ${qz ? `<div class="stack lvq" id="lvqList" style="gap:14px">${CANDO.map((c, i) => `<div class="card" style="gap:12px;padding:16px"><b style="word-break:keep-all"><span class="qno">Q${i + 1}.</span> ${c}</b><div class="seg-picker" style="grid-template-columns:repeat(3,1fr)">${[["잘함", 2], ["보통", 1], ["부족", 0]].map(([l, v]) => `<button data-act="obLv" data-i="${i}" data-v="${v}" aria-pressed="${OB.lv[i] === v}">${l}</button>`).join("")}</div></div>`).join("")}</div>
+      <div class="lvpick" id="lvRes" role="radiogroup" aria-label="추천 수준">${lvResInner()}</div>` : ""}`;
     foot = `<button class="btn primary block xl" data-act="obNext" id="lvNext" ${lvChosen() ? "" : "disabled"}>다음</button>`;
   } else if (k === "cal" && !CAL_ON) {
     body = `<h1 class="oneline">일정은 예시로 준비했어요</h1><p class="muted lead" style="word-break:keep-all">${CAL_NOTE}</p>
@@ -5128,8 +5141,9 @@ const A = {
   obNick: t => { if (!OB) return; const ae = document.activeElement; if (ae && ae.id === "obName") ae.blur(); if (t && t.blur) t.blur(); OB.name = randNick(OB.name); OB.nickAuto = true; const n = $("#obName"); if (n) { n.value = OB.name; n.classList.remove("pop"); void n.offsetWidth; n.classList.add("pop"); fitName(); } const b = $("#obStart"); if (b) b.disabled = false; },
   obLv: t => { const i = +t.dataset.i; OB.lv[i] = +t.dataset.v; OB.level = null;
     document.querySelectorAll(`[data-act="obLv"][data-i="${i}"]`).forEach(b => b.setAttribute("aria-pressed", b === t));
-    const r = $("#lvRes"); if (r) r.innerHTML = lvResultHTML(); const n = $("#lvNext"); if (n) n.disabled = !lvChosen(); const rc = lvRec(); if (rc) toast(`추천 수준: ${LV_TXT[rc]}`); },
-  obLvSet: t => { OB.level = t.dataset.l; const r = $("#lvRes"); if (r) r.innerHTML = lvResultHTML(); const n = $("#lvNext"); if (n) n.disabled = false; },
+    const r = $("#lvRes"); if (r) r.innerHTML = lvResInner(); const n = $("#lvNext"); if (n) n.disabled = !lvChosen(); const rc = lvRec(); if (rc && OB.lv.filter(v => v != null).length === 10 && !r.dataset.shown) { r.dataset.shown = 1; r.scrollIntoView({behavior:"smooth", block:"center"}); } },
+  obLvMode: t => { if (OB.lvMode === t.dataset.v) return; if (t.dataset.v === "quiz") OB.level = null; OB.lvMode = t.dataset.v; renderOnb(); },
+  obLvSet: t => { OB.level = t.dataset.l; const r = $("#lvRes"); if (r) r.innerHTML = lvResInner(); const n = $("#lvNext"); if (n) n.disabled = false; },
   gcalSync: () => gcalSync(),
   pickIcs: () => pickIcs(),
   gcalSet: () => { openSettings(); setTimeout(() => { const r = $("#gcalSet"); if (r) r.scrollIntoView({behavior:"smooth", block:"start"}); }, 60); },
@@ -5300,7 +5314,6 @@ const A = {
   profSave: () => { S.profile.name = $("#stName").value.trim() || S.profile.name; S.profile.job = $("#stJob").value.trim(); S.profile.focus = PROFEDIT.focus || S.profile.focus; PROFEDIT = false; save(); render(); refreshSet(); toast("내 정보를 저장했어요"); },
   saveSettings: () => { S.profile.name = $("#stName").value.trim() || S.profile.name; S.profile.job = $("#stJob").value; S.profile.focus = $("#stFocus").value; save(); closeSheet(); },
   claimQuest: () => { Q().claimed = true; save(); gain(10, "퀘스트 완료"); render(); },
-  lvqGo: t => { t.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block:"start"}); },
   lvTest: () => { const o = document.querySelector(".levelup"); if (o) o.remove(); lvTestStart(); },
   lvAns: t => { if (!LT || LT.picked != null) return; const q = LT.qs[LT.i]; LT.picked = t.dataset.en; if (LT.picked === q.x.en) LT.score++; else LT.wrong.push(q.x); renderLt(); },
   lvNextQ: () => { if (!LT) return; LT.i++; LT.picked = null; renderLt(); },
@@ -5352,7 +5365,6 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape" && $("#layer").innerHTML && !OB) closeSheet();
   if (e.key === "Enter" && e.target.id === "obName" && !e.isComposing) { e.preventDefault(); obNext(); }
   if (e.key === "Enter" && e.target.matches && e.target.matches('input[enterkeyhint="search"],input[enterkeyhint="done"]')) { e.preventDefault(); const t = e.target; setTimeout(() => { t.dispatchEvent(new Event("input", {bubbles:true})); t.blur(); }, 0); }
-  if ((e.key === "Enter" || e.key === " ") && e.target.dataset && e.target.dataset.act === "lvqGo") { e.preventDefault(); A.lvqGo(e.target); }
   if (e.key === "Enter" && e.target.dataset && e.target.dataset.post && !e.isComposing) { e.preventDefault(); sendComment(e.target.dataset.post); }
   if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches('g[role="button"]')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent("click", {bubbles:true})); }
 });
