@@ -5473,8 +5473,7 @@ let EVS = (() => { try { return JSON.parse(localStorage.getItem(EVKEY) || "null"
 let EVP = null; // 열린 패널: {k:"entry"|"task"|"seq"|"survey"|"issue"|"rate"|"done", ...}
 const evSave = () => { try { localStorage.setItem(EVKEY, JSON.stringify(EVS)); } catch(e){} evUpSoon(); };
 /* 평가 기록을 구글 드라이브(Apps Script)로 자동 저장 */
-const evIsTest = () => /test|테스트/i.test((EVS && EVS.pid) || ""); // 연구진 시험용: 참여자 이름에 test·테스트가 들어가면 서버로 보내지 않아요
-const evCanUp = () => !!(CONFIG.COUNTER_URL && !window.claude) && !evIsTest();
+const evCanUp = () => !!(CONFIG.COUNTER_URL && !window.claude);
 let EVUP_T = 0, EVUP_BUSY = false, EVUP_AGAIN = false;
 function evUpSoon(ms = 20000){ if (!EVS || !evCanUp()) return; clearTimeout(EVUP_T); EVUP_T = setTimeout(evUpload, ms); }
 async function evUpload(){
