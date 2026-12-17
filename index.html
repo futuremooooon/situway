@@ -5506,7 +5506,7 @@ const EV_TASKS = {
   T3:{name:"영상 유닛 학습", scen:"학습 탭에서 ‘회의 시작하고 진행 상황 공유하기’ 영상 유닛을 열어 영상을 보고, 이어지는 연습 문제를 하나 풀어 보세요.", flow:[], crit:"영상 재생 → 연습 문제 1개 제출 (일시정지는 기록만 해요)", lim:0},
   T4:{name:"업무 실전 – 메일 발송", scen:"학습 탭의 업무 실전에서 ‘회의 후속 메일 보내기’ 과제를 수행하고, Alex의 답장과 피드백까지 확인해 보세요.", flow:[], crit:"홈에서 시작 → 업무 실전(또는 영상 유닛 4단계)에서 메일 과제 열기 → 발송 → 답장·피드백 확인", lim:0},
   T5:{name:"아쉬운 한마디 기록", scen:"오늘 회의에서 “그 일정 조금만 미룰 수 있을까요?”라는 말을 영어로 못 했습니다. 아래 ‘홈’ 탭(첫 화면)의 오늘의 퀘스트에서 ‘아쉬운 한마디’로 이 말을 기록해 영어 표현으로 저장하고, My 탭에서 저장된 표현을 다시 찾아보세요.", flow:[], crit:"기록 → 영어 표현 저장 → My › 표현에서 확인", lim:0},
-  T6:{name:"여행·일상 콘텐츠 저장", scen:"학습 탭의 여행·일상에서 현지 표현 콘텐츠를 하나 열어, 문장 하나가 아니라 콘텐츠 전체를 저장하고, My 탭에서 저장한 콘텐츠를 다시 찾아보세요.", flow:[], crit:"여행·일상에서 현지 표현 열기 → 북마크 → My › 콘텐츠에서 확인", lim:0},
+  T6:{name:"여행·일상 콘텐츠 저장", scen:"학습 탭의 여행·일상에서 현지 표현 콘텐츠를 하나 열어, 콘텐츠 전체 또는 문장 하나를 저장하고, My 탭에서 저장한 것을 다시 찾아보세요.", flow:[], crit:"여행·일상에서 현지 표현 열기 → 콘텐츠 전체 또는 문장 하나 저장 → My 탭에서 확인", lim:0},
   T7:{name:"바쁜 주 목표 조정(선택)", scen:"이번 주는 야근과 출장이 겹쳐 무척 바쁩니다. 설정에서 이번 주 학습 목표 횟수를 줄이거나 ‘바쁜 주 최소 모드’(주 1회만 학습)를 켜 보세요.", flow:[], crit:"설정 › 학습 목표에서 횟수 감소 또는 최소 모드 켜기", lim:0, opt:true}
 };
 const EV_ASQ = ["이 과업을 얼마나 쉽게 마쳤는지에 전반적으로 만족한다.", "이 과업을 마치는 데 걸린 시간에 전반적으로 만족한다.", "이 과업을 하는 동안 앱이 준 안내(문구·메시지·화면 설명)에 전반적으로 만족한다."];
@@ -5592,7 +5592,7 @@ function evSignals(c){
     case "T3": return [["영상 재생", EVF.play || L.some(x => (x.a === "ytPlay" && !x.pause) || x.a === "ytLine")], ["연습 문제 제출", has("uCheck")]]; // 일시정지는 기록만 하고 완료 조건에서는 뺐어요 (자동 완료가 안 돼 문제만 반복하던 문제)
     case "T4": return [["메일 발송", has("sendEmail")], ["답장·피드백 확인", has("sendEmail") && typeof EM !== "undefined" && !!EM && !!EM.fb]];
     case "T5": return [["아쉬운 한마디를 영어 표현으로 저장", has("saveReflect")], ["저장한 표현 다시 찾기", (has("saveReflect") && S.tab === "exprs" && S.myTab !== "content" && S.myTab !== "video") || L.some(x => x.a === "tab" && x.tab === "exprs") || L.some(x => x.scr === "My")]];
-    case "T6": { const b = L.some(x => x.a === "bm" && x.kind !== "unit"); return [["콘텐츠 전체 저장", b], ["저장한 콘텐츠 다시 찾기", L.some(x => x.a === "myTab" && x.t === "content") || (b && S.tab === "exprs" && S.myTab === "content")]]; }
+    case "T6": { const b = L.some(x => x.a === "bm" && x.kind !== "unit"), e = L.some(x => x.a === "saveExpr" && x.scr !== "My"); const seen = L.some(x => x.scr === "My" || (x.a === "tab" && x.tab === "exprs") || x.a === "myTab") || S.tab === "exprs"; return [["콘텐츠 전체 또는 문장 하나 저장", b || e], ["My 탭에서 다시 찾기", (b || e) && seen]]; }
     case "T7": return [["이번 주 목표 줄이기 또는 최소 모드 켜기", L.some(x => x.a === "weekAdj" && x.d === "-1") || has("minimal")]];
   }
   return [];
