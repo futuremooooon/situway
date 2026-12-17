@@ -3675,7 +3675,7 @@ function renderPlayer(){
     <div id="alertBox">${P.ask ? cpHTML() : P.alert ? alertHTML(P.alert) : ""}</div>
     ${routeOverview()}
     <div class="stack" style="gap:14px">${body}</div>
-    ${P.segs.length > 1 ? `<div class="clockbox"><div class="row between" style="gap:8px"><span class="small"><b>진행 방식</b></span><span class="seg-picker sm" role="group" aria-label="진행 방식"><button data-act="pClock" data-v="real" aria-pressed="${P.clock === "real"}">실제 시간</button><button data-act="pClock" data-v="demo" aria-pressed="${P.clock === "demo"}">시연(빠르게)</button></span></div><p class="xs muted" style="margin:0">실시간 위치 대신 예상 소요시간으로 구간을 맞춰요. 구간이 끝날 때마다 도착했는지 물어볼게요.</p><button class="btn sm ghost" data-act="pSeg" style="align-self:flex-end">벌써 도착했어요 ›</button></div>` : `<button class="btn ghost" data-act="pSeg">연습 마치기</button>`}
+    ${P.segs.length > 1 ? `<div class="clockbox"><div class="row between" style="gap:8px"><span class="small"><b>진행 방식</b></span><span class="seg-picker sm" role="group" aria-label="진행 방식"><button data-act="pClock" data-v="real" aria-pressed="${P.clock === "real"}">실제 시간</button><button data-act="pClock" data-v="demo" aria-pressed="${P.clock === "demo"}">직접 넘기기</button></span></div>${P.clock === "real" ? `<p class="xs muted" style="margin:0">실시간 위치 대신 예상 소요시간으로 구간을 맞춰요. 구간이 끝날 때마다 도착했는지 물어볼게요.</p><button class="btn sm ghost" data-act="pSeg" style="align-self:flex-end">벌써 도착했어요 ›</button>` : `<p class="xs muted" style="margin:0">${P.segs[P.i].type === "walk" ? "걸어서 도착했다고 생각되면 아래 버튼을 눌러 주세요." : "구간은 직접 넘겨요. 충분히 학습한 뒤 아래 버튼을 눌러 주세요."}</p><button class="btn primary block" data-act="pArrive">${P.i >= P.segs.length - 1 ? "목적지 도착 ›" : `${esc(P.segs[P.i].to)} 도착 · 다음 구간으로 ›`}</button>`}</div>` : `<button class="btn ghost" data-act="pSeg">연습 마치기</button>`}
   `, foot);
 }
 function segRemain(sg){ return Math.max(0, Math.ceil(sg.min - (P.t || 0))); }
@@ -3724,11 +3724,11 @@ async function fireAlert(a){
 function tick(){
   if (!P || !P.auto || P.ask || P.alert && P.alert.kind !== "pre") return;
   const sg = P.segs[P.i]; if (sg.type === "practice") return;
-  P.t = (P.t || 0) + (P.clock === "real" ? 0.5 / 60 : 0.25); // real: wall clock · demo: 1 min passes every 2 s
+  P.t = (P.t || 0) + (P.clock === "real" ? 0.5 / 60 : 0.1); // real: wall clock · demo: 1 min passes every 5 s
   const left = stopsLeft(sg);
   if (sg.stops && left === 1 && !P.preFired) { P.preFired = true; const unit = sg.type === "bus" ? "정류장" : "역"; fireAlert({kind:"pre", title:`다음 ${unit}에서 내려요`, sub:`${sg.to} · 내릴 준비하세요`, say:`다음 ${unit}은 ${sg.to}입니다. 내릴 준비하세요.`}); }
   if (!sg.stops && segRemain(sg) === 1 && !P.preFired && P.i === P.segs.length - 1) { P.preFired = true; fireAlert({kind:"pre", title:"곧 도착해요", sub:"1분 남았어요", say:"곧 도착합니다."}); }
-  if (P.t >= sg.min) { askCheckpoint(); return; }
+  if (P.t >= sg.min) { if (P.clock === "real") { askCheckpoint(); return; } P.t = sg.min; } // 시연: 시간이 다 돼도 묻지 않고, 학습자가 직접 넘겨요
   const nb = $("#navBanner"); if (nb) nb.innerHTML = navBanner();
 }
 /* 위치 대신 예상 소요시간으로 구간을 맞추고, 구간이 끝날 때 도착 여부를 물어 체크포인트를 확인해요 */
@@ -5153,9 +5153,10 @@ const A = {
   alertMode: t => { S.alertGps = t.dataset.m === "gps"; save(); refreshCm(); },
   openReflect: () => openReflect(),
   demoAuto: () => { P.auto = !P.auto; renderPlayerKeep(); },
-  pClock: t => { if (!P) return; P.clock = t.dataset.v; P.auto = true; renderPlayerKeep(); toast(P.clock === "real" ? "실제 시간에 맞춰 진행해요." : "시연을 위해 1분을 2초로 빠르게 진행해요."); },
+  pClock: t => { if (!P) return; P.clock = t.dataset.v; P.auto = true; renderPlayerKeep(); toast(P.clock === "real" ? "실제 시간에 맞춰 진행해요." : "구간을 직접 넘겨요. 학습을 마치면 도착 버튼을 눌러 주세요."); },
   cpYes: () => { if (!P) return; P.ask = false; arriveSeg(); },
-  cpNo: () => { if (!P) return; P.ask = false; const sg = P.segs[P.i]; sg.min = Math.round((sg.min + 2) * 10) / 10; P.preFired = true; renderPlayerKeep(); toast("2분 뒤에 다시 물어볼게요."); },
+  pArrive: () => { if (!P || P.ask) return; askCheckpoint(); },
+  cpNo: () => { if (!P) return; P.ask = false; if (P.clock !== "real") { renderPlayerKeep(); toast("도착하면 다시 눌러 주세요."); return; } const sg = P.segs[P.i]; sg.min = Math.round((sg.min + 2) * 10) / 10; P.preFired = true; renderPlayerKeep(); toast("2분 뒤에 다시 물어볼게요."); },
   rovTog: (t, e) => { e.preventDefault(); P.rovOpen = !P.rovOpen; renderPlayerKeep(); },
   alertOk: () => { const done = P && P.done; if (!P) return; P.alert = null; if (!P.playing) stopSpeak(); if (done) finishPlayer(); else renderPlayerKeep(); },
   segPick: t => { S.commute.picks = S.commute.picks || {}; const pos = S.commute.mode === "car" ? "car" : S.commute.posture; S.commute.picks[segKey(+t.dataset.i, pos)] = t.dataset.f; save(); refreshCm(); },
@@ -5431,7 +5432,7 @@ function evUpHTML(){
 }
 const EV_TASKS = {
   T1:{name:"첫 실행과 시작 설정", scen:"SituWay를 처음 실행했다고 생각하고, 이름을 입력하고 수준 진단을 마친 뒤 홈 화면까지 가 보세요.", crit:"도움 없이 홈 화면 도달 + 홈에서 ‘오늘의 추천’ 위치를 말로 짚기", lim:120},
-  "T2-A":{name:"출근길 학습 시작(지하철)", scen:"오늘은 지하철로 출근합니다. 가운데 출근 버튼을 눌러 출발지와 회사를 정하고, 지하철 경로로 출근길 학습을 시작해 보세요. 구간이 끝나면 나오는 ‘도착하셨나요?’ 질문에도 답해 보세요.", crit:"출근 버튼 → 출발·도착 입력 → 지하철 경로 선택 → 이동 중 학습 진입 → 체크포인트 응답", lim:150},
+  "T2-A":{name:"출근길 학습 시작(지하철)", scen:"오늘은 지하철로 출근합니다. 가운데 출근 버튼을 눌러 출발지와 회사를 정하고, 지하철 경로로 출근길 학습을 시작해 보세요. 지하철에 타면 학습을 충분히 해 본 뒤, 직접 다음 구간으로 넘기면서 나오는 ‘도착하셨나요?’ 질문에 답해 보세요.", crit:"출근 버튼 → 출발·도착 입력 → 지하철 경로 선택 → 지하철 구간 학습 → 직접 넘기고 ‘도착하셨나요?’ 응답", lim:210},
   "T2-B":{name:"출근길 학습 시작(버스)", scen:"오늘은 버스로 출근합니다. 출발지와 회사를 정하고, 버스 경로로 출근길 학습을 시작한 뒤 표현 카드를 3장 넘겨 보세요.", crit:"버스 포함 경로 선택 → 이동 중 학습 진입 → 카드 3장 넘김", lim:180},
   "T2-C":{name:"퇴근길 AI 프리토킹(운전)", scen:"운전해서 퇴근 중이라고 가정합니다(실제 운전 중에는 하지 않아요). 화면을 최소한으로 보면서 AI와 영어로 두 번 이상 주고받은 뒤 대화를 끝내 보세요.", crit:"학습 → AI 프리토킹 → 운전 모드 진입 → 2회 이상 응답 → 대화 종료", lim:240},
   T3:{name:"영상 유닛 학습", scen:"학습 탭에서 호텔 체크인 영상 유닛을 열어 영상을 재생하고, 중간에 한 번 멈췄다가, 연습 단계의 단어 배열 문제를 하나 풀어 보세요.", crit:"재생·일시정지 각 1회 → 연습 문제 1개 제출", lim:180},
@@ -5482,6 +5483,7 @@ document.addEventListener("click", e => {
     if (EVS.role === "expert") { (EVS.log = EVS.log || []).push(rec0); evSave(); } else { c0.log.push(rec0); evSave(); } return; }
   const a = t.dataset.act, rec = {a, at:Date.now(), scr:evScreen()};
   ["kind", "d", "f", "v", "c", "t", "key", "tab"].forEach(k => { if (t.dataset[k] != null) rec[k] = String(t.dataset[k]).slice(0, 40); });
+  if ((a === "cpYes" || a === "cpNo") && typeof P !== "undefined" && P && P.segs[P.i]) rec.seg = P.segs[P.i].type;
   if ((a === "cvEnd" || a === "cvQuit") && typeof CV !== "undefined" && CV) rec.turns = CV.msgs.filter(m => m.role === "user").length;
   if (a === "ytPlay" && typeof U !== "undefined" && U) rec.pause = !!U.playing;
   if (EVS.role === "expert") { (EVS.log = EVS.log || []).push(rec); if (EVS.log.length > 3000) EVS.log.shift(); evSave(); return; }
@@ -5498,7 +5500,7 @@ function evSignals(c){
   const L = c.log, has = a => L.some(x => x.a === a), n = a => L.filter(x => x.a === a).length;
   switch (c.id) {
     case "T1": return [["시작 설정 마침", has("obFinish") || S.onboarded], ["홈 화면 도달", S.tab === "today"]];
-    case "T2-A": return [["출근 경로로 출발", has("depart")], ["지하철 경로", !!(typeof P !== "undefined" && P && P.segs.some(s => s.type === "subway")) || has("depart")], ["체크포인트 응답", has("cpYes") || has("cpNo")]];
+    case "T2-A": return [["출근 경로로 출발", has("depart")], ["지하철 경로", !!(typeof P !== "undefined" && P && P.segs.some(s => s.type === "subway")) || has("depart")], ["지하철 구간에서 도착 응답", L.some(x => (x.a === "cpYes" || x.a === "cpNo") && x.seg && x.seg !== "walk")]];
     case "T2-B": return [["출근 경로로 출발", has("depart")], ["카드 3장 넘김", n("cardRes") >= 3]];
     case "T2-C": { const end = L.filter(x => x.a === "cvEnd" || x.a === "cvQuit").pop(); return [["AI 프리토킹 시작", L.some(x => x.a === "convo")], ["2회 이상 응답", !!end && end.turns >= 2], ["대화 종료", !!end]]; }
     case "T3": return [["영상 재생", L.some(x => x.a === "ytPlay" && !x.pause)], ["일시정지", L.some(x => x.a === "ytPlay" && x.pause)], ["연습 문제 제출", has("uCheck")]];
