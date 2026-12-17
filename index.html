@@ -5457,7 +5457,7 @@ function evUpHTML(){
 }
 const EV_TASKS = {
   T1:{name:"첫 실행과 시작 설정", scen:"SituWay를 처음 실행했다고 생각하고, 시작 설정에서 이름을 입력하고 내 영어 수준을 정한 뒤 홈 화면까지 가 보세요.", flow:[], crit:"이름 입력 → 수준 정하기 → 시작 설정 마치고 홈 화면 도달", lim:0},
-  "T2-A":{name:"출근길 학습 시작(지하철)", scen:"오늘은 지하철로 출근합니다. 출근 버튼을 눌러 지하철 경로로 출근길 학습을 시작하고, 구간마다 학습해 보면서 회사에 도착할 때까지 진행해 보세요. 회사에 도착해 오늘 학습을 마치면 끝나요.", flow:[], crit:"출근 버튼 → 출발·도착 입력 → 지하철 경로 선택 → 구간별 학습·도착 응답 → 회사 도착 → ‘학습 완료’ 화면 확인", lim:0},
+  "T2-A":{name:"출근길 학습(대중교통)", scen:"출근 버튼을 눌러 대중교통 경로를 설정하고, 구간마다 학습해 보면서 회사에 도착할 때까지 진행해 보세요.", flow:[], crit:"출근 버튼 → 출발·도착 입력 → 대중교통 경로 선택 → 구간별 학습·도착 응답 → 회사 도착 → ‘학습 완료’ 화면 확인", lim:0},
   "T2-B":{name:"출근길 학습 시작(버스)", scen:"오늘은 버스로 출근합니다. 출발지와 회사를 정하고, 버스 경로로 출근길 학습을 시작한 뒤 표현 카드를 3장 넘겨 보세요.", crit:"버스 포함 경로 선택 → 이동 중 학습 진입 → 카드 3장 넘김", lim:0},
   "T2-C":{name:"퇴근길 AI 프리토킹(운전)", scen:"운전해서 퇴근 중이라고 가정합니다(실제 운전 중에는 하지 않아요). 화면을 최소한으로 보면서 AI와 영어로 두 번 이상 주고받은 뒤 대화를 끝내 보세요.", crit:"학습 → AI 프리토킹 → 운전 모드 진입 → 2회 이상 응답 → 대화 종료", lim:0},
   T3:{name:"영상 유닛 학습", scen:"학습 탭에서 영상 유닛을 하나 열어 영상을 보고, 이어지는 연습 문제를 하나 풀어 보세요.", flow:[], crit:"영상 재생 → 연습 문제 1개 제출 (일시정지는 기록만 해요)", lim:0},
@@ -5535,7 +5535,7 @@ function evSignals(c){
   const L = c.log, has = a => L.some(x => x.a === a), n = a => L.filter(x => x.a === a).length;
   switch (c.id) {
     case "T1": return [["시작 설정 마침", has("obFinish") || S.onboarded], ["홈 화면 도달", S.tab === "today"]];
-    case "T2-A": return [["출근 경로로 출발", has("depart")], ["지하철 경로", !!(typeof P !== "undefined" && P && P.segs.some(s => s.type === "subway")) || has("depart")], ["지하철 구간 학습 후 도착 응답", L.some(x => (x.a === "cpYes" || x.a === "cpNo") && x.seg && x.seg !== "walk")], ["회사 도착·학습 완료 확인", has("commuteDone")]];
+    case "T2-A": return [["출근 경로로 출발", has("depart")], ["대중교통 경로", !!(typeof P !== "undefined" && P && P.segs.some(s => s.type !== "walk")) || has("depart")], ["탑승 구간 학습 후 도착 응답", L.some(x => (x.a === "cpYes" || x.a === "cpNo") && x.seg && x.seg !== "walk")], ["회사 도착·학습 완료 확인", has("commuteDone")]];
     case "T2-B": return [["출근 경로로 출발", has("depart")], ["카드 3장 넘김", n("cardRes") >= 3]];
     case "T2-C": { const end = L.filter(x => x.a === "cvEnd" || x.a === "cvQuit").pop(); return [["AI 프리토킹 시작", L.some(x => x.a === "convo")], ["2회 이상 응답", !!end && end.turns >= 2], ["대화 종료", !!end]]; }
     case "T3": return [["영상 재생", EVF.play || L.some(x => (x.a === "ytPlay" && !x.pause) || x.a === "ytLine")], ["연습 문제 제출", has("uCheck")]]; // 일시정지는 기록만 하고 완료 조건에서는 뺐어요 (자동 완료가 안 돼 문제만 반복하던 문제)
