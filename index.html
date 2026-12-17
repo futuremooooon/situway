@@ -5814,6 +5814,8 @@ if (!S.onboarded) startOnb();
 if (EVS) { evBar(); const c = evCur(); if (c && !c.start) evOpen("task"); }
 else if (/[?&]eval\b/.test(location.search)) evEntry();
 </script>
-<script>if ("serviceWorker" in navigator && location.protocol.startsWith("http")) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
+<script>if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { const had = !!navigator.serviceWorker.controller; let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (had && !reloaded) { reloaded = true; location.reload(); } }); /* 새 버전이 올라오면 자동으로 최신 화면으로 바꿔요 */
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").then(r => { const up = () => r.update().catch(() => {}); document.addEventListener("visibilitychange", () => { if (!document.hidden) up(); }); setInterval(up, 5 * 60e3); }).catch(() => {})); }</script>
 </body>
 </html>
