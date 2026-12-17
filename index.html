@@ -261,6 +261,8 @@ textarea.input{resize:vertical;min-height:120px;line-height:1.55}
 .line .who{font-size:12px;color:var(--muted);font-weight:600}
 .bigctl{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px}
 .bigctl .btn{min-height:64px;font-size:15px}
+.ko-chip{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;font:inherit;font-size:12.5px;font-weight:700;padding:5px 10px;cursor:pointer}
+.ko-chip[aria-pressed="true"]{background:var(--brand-soft);color:var(--brand-text);border-color:transparent}
 .cardctl .btn{font-size:14px;font-weight:700;gap:3px;padding:0 6px;white-space:nowrap}
 .cardctl .btn span{font-size:20px;line-height:1}
 .cardctl .btn:disabled{opacity:.45}
@@ -3692,9 +3694,8 @@ function renderPlayer(){
   } else if (f.f === "podcast" || f.f === "review") {
     const lines = playerLines(f);
     const l = lines[Math.min(P.line, lines.length - 1)];
-    body = `<div class="now-line"><div class="who">${esc(l.who)} · ${P.line + 1}/${lines.length}</div><div class="en-big">${esc(l.en)}</div>${P.showKo ? `<div class="muted">${esc(l.ko)}</div>` : ""}</div>
-      ${pctl(f)}
-      <button class="toggle" data-act="pKo" aria-pressed="${P.showKo}">한국어 뜻 보기</button>`;
+    body = `<div class="now-line"><div class="row between" style="gap:8px"><div class="who">${esc(l.who)} · 카드 ${P.line + 1}/${lines.length}</div><button class="ko-chip" data-act="pKo" aria-pressed="${!!P.showKo}">한국어 보기</button></div><div class="en-big">${esc(l.en)}</div>${P.showKo ? `<div class="muted">${esc(l.ko)}</div>` : ""}</div>
+      ${pctl(f)}`;
   } else if (f.f === "cards") {
     const x = pk.exprs[P.card % pk.exprs.length];
     body = `<p class="small muted">${P.card % pk.exprs.length + 1} / ${pk.exprs.length}</p>
