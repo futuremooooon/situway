@@ -1466,6 +1466,12 @@ main > .row:has(> h1){justify-content:space-between}
 (() => { try {
   const v = JSON.parse(localStorage.getItem("situway-eval-v1") || "null");
   if (v && (v.startedAt || 0) < Date.parse("2026-12-17T12:58:00+09:00")) { localStorage.removeItem("situway-eval-v1"); localStorage.removeItem("situway-proto-v1"); }
+  /* 12/18 04:10 정리: 이 시각 전에 시작해 끝내지 못한 평가 기기는 한 번 초기화해 첫 화면부터 보여요 (설문까지 마친 해인 님 기록은 그대로) */
+  if (localStorage.getItem("situway-reset") !== "20261218-0410") {
+    const keep = v && v.sid === "mxrnmuuibwbei";
+    if (!keep && ((v && (v.startedAt || 0) < Date.parse("2026-12-18T04:10:00+09:00")) || (!v && localStorage.getItem("situway-proto-v1")))) { localStorage.removeItem("situway-eval-v1"); localStorage.removeItem("situway-proto-v1"); }
+    localStorage.setItem("situway-reset", "20261218-0410");
+  }
 } catch(e){} })();
 
 /* 개발 단계: Google 로그인·캘린더 연동을 막고 예시 일정으로만 진행해요 (true로 다시 열 수 있어요) */
