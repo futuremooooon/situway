@@ -1409,6 +1409,12 @@ main > .row:has(> h1){justify-content:space-between}
 <div id="layer"></div>
 
 <script>
+/* 이 시각 전에 시작한 평가(테스트 기록)는 앱을 열 때 지우고 첫 화면부터 다시 시작해요 */
+(() => { try {
+  const v = JSON.parse(localStorage.getItem("situway-eval-v1") || "null");
+  if (v && (v.startedAt || 0) < Date.parse("2026-12-17T12:58:00+09:00")) { localStorage.removeItem("situway-eval-v1"); localStorage.removeItem("situway-proto-v1"); }
+} catch(e){} })();
+
 /* 개발 단계: Google 로그인·캘린더 연동을 막고 예시 일정으로만 진행해요 (true로 다시 열 수 있어요) */
 const CAL_ON = false;
 const CAL_NOTE = "지금은 개발 중이라 Google 캘린더 연결 대신 정해진 예시 일정으로 진행해요.";
