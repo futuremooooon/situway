@@ -5431,6 +5431,7 @@ let EVUP_T = 0, EVUP_BUSY = false, EVUP_AGAIN = false;
 function evUpSoon(ms = 20000){ if (!EVS || !evCanUp()) return; clearTimeout(EVUP_T); EVUP_T = setTimeout(evUpload, ms); }
 async function evUpload(){
   if (!EVS || !evCanUp()) return;
+  if (/test|테스트/i.test(EVS.pid || "")) return; // 연구진 시험용: 참여자 이름에 test·테스트가 들어가면 서버로 보내지 않아요
   if (EVUP_BUSY) { EVUP_AGAIN = true; return; }
   EVUP_BUSY = true; clearTimeout(EVUP_T);
   if (!EVS.sid) { EVS.sid = EVS.startedAt.toString(36) + Math.random().toString(36).slice(2, 7); try { localStorage.setItem(EVKEY, JSON.stringify(EVS)); } catch(e){} }
