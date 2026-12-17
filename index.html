@@ -261,6 +261,9 @@ textarea.input{resize:vertical;min-height:120px;line-height:1.55}
 .line .who{font-size:12px;color:var(--muted);font-weight:600}
 .bigctl{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px}
 .bigctl .btn{min-height:64px;font-size:15px}
+.cardctl .btn{font-size:14px;font-weight:700;gap:3px;padding:0 6px;white-space:nowrap}
+.cardctl .btn span{font-size:20px;line-height:1}
+.cardctl .btn:disabled{opacity:.45}
 .bigctl .btn.brand{background:var(--brand);color:#fff}
 .flash{border:0;background:var(--surface);border-radius:24px;min-height:250px;box-shadow:0 6px 0 var(--line);padding:22px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;text-align:center;width:100%}
 .flash .ko{font-size:25px;font-weight:700}
@@ -2885,7 +2888,7 @@ function liveBox(){
   </div>`;
 }
 const isAudio = f => ["podcast", "review", "video", "drive"].includes(f);
-function autoListen(){ if (P && isAudio(curFmt().f) && !P.playing) playLines(); }
+function autoListen(){ /* 음성은 학습자가 눌렀을 때만 나와요 */ }
 async function liveRealBg(tokP){
   const tok = await tokP; if (!tok || !P) { autoListen(); return; }
   const t = placeById(S.commute.toId), dest = placeGeo(t); let claimed = false;
@@ -3675,7 +3678,7 @@ function playerLines(f){
   if (f.f === "video") return unitLines(unitForPack(P.packKey));
   return pk.dialogue;
 }
-const pctl = f => `<div class="bigctl" style="width:100%" role="group" aria-label="문장 이동"><button class="btn" data-act="pPrev" aria-label="이전 문장">${ic("prev", 24)}</button><button class="btn primary" data-act="pPlay">${P.playing ? ic("pause", 24) + " 멈춤" : icFill("play", 22) + (f.f === "video" ? " 재생" : " 듣기")}</button><button class="btn" data-act="pNext" aria-label="다음 문장">${ic("next", 24)}</button></div>`;
+const pctl = f => { const n = playerLines(f).length, i = P.line || 0; return `<div class="bigctl cardctl" style="width:100%" role="group" aria-label="카드 넘기기"><button class="btn" data-act="pPrev" ${i <= 0 ? "disabled" : ""}><span aria-hidden="true">‹</span> 이전 카드</button><button class="btn primary" data-act="pPlay">${P.playing ? ic("pause", 22) + " 멈춤" : ic("spk", 22) + " 음성 듣기"}</button><button class="btn" data-act="pNext" ${i >= n - 1 ? "disabled" : ""}>다음 카드 <span aria-hidden="true">›</span></button></div>`; };
 function renderPlayer(){
   if (!P) return;
   P.maxLine = Math.max(P.maxLine || 0, P.line);
@@ -3704,7 +3707,7 @@ function renderPlayer(){
       <div class="stack">${q.opts.map((o, i) => `<button class="opt ${P.pick != null ? (i === q.a ? "right" : i === P.pick ? "wrong" : "") : ""}" data-act="pick" data-i="${i}" ${P.pick != null ? "disabled" : ""}>${esc(o)}</button>`).join("")}</div>
       ${P.pick != null ? `<div class="feedback-bar ${P.pick === q.a ? "ok" : "no"}"><b style="font-size:18px">${P.pick === q.a ? "정답" : "초록색 문장이 더 자연스러워요"}</b><span style="color:var(--ink)">${esc(q.why)}</span></div><button class="btn primary" data-act="nextQ">다음 문제</button>` : ""}`;
   } else if (f.f === "none") {
-    body = `<div class="walkrest">${ic("walk", 40)}<b>걷는 중에는 재생하지 않아요</b><p class="small muted">주변을 살피며 걸어 주세요. 다음 구간에 타면 듣기가 자동으로 시작돼요.</p></div>`;
+    body = `<div class="walkrest">${ic("walk", 40)}<b>걷는 중에는 재생하지 않아요</b><p class="small muted">주변을 살피며 걸어 주세요. 다음 구간에 타면 카드로 학습할 수 있어요.</p></div>`;
   } else if (f.f === "drive") {
     body = `<div class="celebrate">${mascot(96)}<p class="mascot-say">운전 중에는 화면을 보지 않아도 돼요. 음성으로만 이야기해요.</p></div><button class="btn primary block xl" data-act="convo" data-c="free">${ic("car", 20)} 음성 대화 시작</button>`;
   }
@@ -3758,7 +3761,7 @@ async function fireAlert(a){
   await new Promise(r => setTimeout(r, 600));
   if (!P) return;
   await speakKo(a.say || a.title);
-  if (P && a.kind === "pre" && wasPlaying) { P.alert = null; const b = $("#alertBox"); if (b) b.innerHTML = ""; playLines(); }
+  if (P && a.kind === "pre" && wasPlaying) { P.alert = null; const b = $("#alertBox"); if (b) b.innerHTML = ""; }
   else if (P) renderPlayerKeep();
 }
 function tick(){
@@ -3808,7 +3811,6 @@ function arriveSeg(){
   if (nx.type === "walk") { P.playing = false; stopSpeak(); }
   P.i++; P.t = 0; P.preFired = false; P.line = 0; P.pick = null; P.flip = false;
   savePlayerResume(); renderPlayer(); fireAlert(a);
-  if (wasWalk && P.listen !== false) { const nf = curFmt().f; if (isAudio(nf)) setTimeout(() => { if (P && !P.playing && curFmt().f === nf) playLines(); }, 2600); }
 }
 
 async function playLines(){
@@ -3817,13 +3819,10 @@ async function playLines(){
   const lines = playerLines(f);
   stopSpeak(); P.playing = true; renderPlayer(); const tok = ++speakToken;
   if (P.line >= lines.length) P.line = 0;
-  while (P && P.playing && P.line < lines.length && tok === speakToken) {
-    await speakOne(lines[P.line].en, lines[P.line].v);
-    if (!P) return;
-    if (tok !== speakToken) { if (P.playing && tok === speakToken - 1 && !P._restarting) { P.playing = false; renderPlayerKeep(); } return; }
-    if (!P.playing) return;
-    if (P.line < lines.length - 1) { P.line++; renderPlayerKeep(); } else break;
-  }
+  /* 지금 카드 한 장만 읽어요. 다음 카드로는 학습자가 직접 넘겨요 */
+  if (lines[P.line]) await speakOne(lines[P.line].en, lines[P.line].v);
+  if (!P) return;
+  if (tok !== speakToken) { if (P.playing && tok === speakToken - 1 && !P._restarting) { P.playing = false; renderPlayerKeep(); } return; }
   if (P) { P.playing = false; renderPlayerKeep(); }
 }
 /* re-render the player without cancelling speech, keeping scroll */
