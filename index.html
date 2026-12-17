@@ -2395,9 +2395,11 @@ const FMTS = {
 function fmtOptions(seg, posture){
   if (seg.type === "walk") return ["none"];
   if (seg.type === "car") return ["drive", "podcast"];
-  if (seg.type === "subway" && seg.min < 8) return ["cards", "podcast"];
-  if (posture === "sit") return seg.min >= 10 ? ["quiz", "video", "cards", "podcast"] : ["quiz", "cards", "podcast"];
-  return ["podcast", "review"];
+  /* 이동 시간에 맞춰 골라요: 15분 이상 길게 타면 영상, 8분 미만 짧으면 카드, 그 사이는 듣기·퀴즈 */
+  if (seg.min >= 15) return posture === "sit" ? ["video", "quiz", "cards", "podcast"] : ["video", "podcast", "cards", "review"];
+  if (seg.min < 8) return ["cards", "podcast", "review"];
+  if (posture === "sit") return ["quiz", "cards", "podcast", "video"];
+  return ["podcast", "cards", "review"];
 }
 const segKey = (i, posture) => routeKey() + ":" + (S.commute.mode === "car" ? "car" : posture) + ":" + i;
 function fmtFor(seg, posture, i){
@@ -3681,7 +3683,7 @@ function playerLines(f){
   if (f.f === "video") return unitLines(unitForPack(P.packKey));
   return pk.dialogue;
 }
-const pctl = f => { const n = playerLines(f).length, i = P.line || 0; return `<div class="bigctl cardctl" style="width:100%" role="group" aria-label="카드 넘기기"><button class="btn" data-act="pPrev" ${i <= 0 ? "disabled" : ""}><span aria-hidden="true">‹</span> 이전 카드</button><button class="btn primary" data-act="pPlay">${P.playing ? ic("pause", 22) + " 멈춤" : ic("spk", 22) + " 음성 듣기"}</button><button class="btn" data-act="pNext" ${i >= n - 1 ? "disabled" : ""}>다음 카드 <span aria-hidden="true">›</span></button></div>`; };
+const pctl = f => { const n = playerLines(f).length, i = P.line || 0, v = f.f === "video", u = v ? "장면" : "카드"; return `<div class="bigctl cardctl" style="width:100%" role="group" aria-label="${u} 넘기기"><button class="btn" data-act="pPrev" ${i <= 0 ? "disabled" : ""}><span aria-hidden="true">‹</span> 이전 ${u}</button><button class="btn primary" data-act="pPlay">${P.playing ? ic("pause", 22) + " 멈춤" : v ? icFill("play", 20) + " 영상 재생" : ic("spk", 22) + " 음성 듣기"}</button><button class="btn" data-act="pNext" ${i >= n - 1 ? "disabled" : ""}>다음 ${u} <span aria-hidden="true">›</span></button></div>`; };
 function renderPlayer(){
   if (!P) return;
   P.maxLine = Math.max(P.maxLine || 0, P.line);
