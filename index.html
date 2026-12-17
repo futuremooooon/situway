@@ -84,6 +84,12 @@ body.eval-on .sheet,body.eval-on .levelup{top:40px}
 #evalBar .evb-time{font-weight:700;font-variant-numeric:tabular-nums}
 #evalBar button{flex:none;height:28px;border:0;border-radius:8px;padding:0 10px;background:#2F6BFF;color:#fff;font:inherit;font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:3px;cursor:pointer}
 #evalBar button+button{background:#2A3350}
+#evalBar.run{background:#D92D20}
+#evalBar.run .evb-mid{opacity:.95}
+#evalBar.run .evb-dot.live{background:#fff}
+#evalBar.run button{background:#fff;color:#B42318}
+#evalBar.run .evb-more{color:#fff}
+.evb-prog{flex:none;font-weight:700;font-size:12.5px;background:rgba(255,255,255,.22);border-radius:999px;padding:2px 8px;font-variant-numeric:tabular-nums}
 .evb-dot{width:8px;height:8px;border-radius:50%;background:#8B95A1;flex:none}
 .evb-dot.live{background:#FF3B4E;animation:evblink 1.2s infinite}
 @keyframes evblink{50%{opacity:.3}}
@@ -5571,11 +5577,14 @@ function evBar(){
   let h;
   if (EVS.role === "expert") h = `<span class="evb-dot"></span><b>전문가 평가</b><span class="evb-mid">문제 ${EVS.issues.length}건</span><button data-ev="issue">${ic("plus", 16)} 문제 기록</button><button data-ev="rate">평정·타당화</button>`;
   else if (EVS.phase === "tasks") { const c = evCur(); const run = c && c.start && !c.end;
-    h = `<span class="evb-dot ${run && !c.pauseAt ? "live" : ""}"></span><b>${c.id}</b><span class="evb-mid">${esc(EV_TASKS[c.id].name)}</span>${run ? `<span class="evb-time mono" id="evbTime">${c.pauseAt ? "일시정지" : evMMSS(evElapsed(c))}</span>` : ""}${c.end ? `<button data-ev="seq">과업 질문 답하기</button>` : `<button data-ev="task">${run ? "과업 보기" : "시작하기"}</button>`}`; }
+    const sg = run ? evSignals(c) : [], prog = sg.length ? `${sg.filter(x => x[1]).length}/${sg.length}` : "";
+    h = run ? `<span class="evb-dot live"></span><b>과업 진행 중</b><span class="evb-mid">${c.id} ${esc(EV_TASKS[c.id].name)}</span>${prog ? `<span class="evb-prog" id="evbProg" aria-label="완료 항목 ${prog}">${prog}</span>` : ""}<button data-ev="task">할 일 보기</button>`
+      : `<span class="evb-dot"></span><b>${c.id}</b><span class="evb-mid">${esc(EV_TASKS[c.id].name)}</span>${c.end ? `<button data-ev="seq">과업 질문 답하기</button>` : `<button data-ev="task">시작하기</button>`}`; }
   else h = `<span class="evb-dot"></span><b>${EVS.phase === "survey" ? "사용 후 설문" : "평가 완료"}</b><span class="evb-mid">참여자 ${esc(EVS.pid)}</span><button data-ev="${EVS.phase === "survey" ? "survey" : "done"}">열기</button>`;
+  b.classList.toggle("run", EVS.role !== "expert" && EVS.phase === "tasks" && !!(evCur() && evCur().start && !evCur().end));
   b.innerHTML = h + `<button class="evb-more" data-ev="menu" aria-label="평가 메뉴">⋯</button>`;
 }
-setInterval(() => { const t = $("#evbTime"), c = evCur(); if (t && c && c.start && !c.end) t.textContent = c.pauseAt ? "일시정지" : evMMSS(evElapsed(c)); if (c && c.start && !c.end) evAutoCheck(); }, 1000);
+setInterval(() => { const t = $("#evbTime"), c = evCur(); if (t && c && c.start && !c.end) t.textContent = c.pauseAt ? "일시정지" : evMMSS(evElapsed(c)); const pg = $("#evbProg"); if (pg && c && c.start && !c.end) { const sg = evSignals(c), v = `${sg.filter(x => x[1]).length}/${sg.length}`; if (pg.textContent !== v) { pg.textContent = v; pg.setAttribute("aria-label", "완료 항목 " + v); } } if (c && c.start && !c.end) evAutoCheck(); }, 1000);
 
 /* ---------- 패널 ---------- */
 function evPanel(){
