@@ -3698,10 +3698,10 @@ function renderPlayer(){
   const sg = P.segs[P.i], f = curFmt(), pk = PACKS[P.packKey];
   let body = "";
   if (f.f === "video") {
-    const u = unitForPack(P.packKey), lines = playerLines(f), li = Math.min(P.line, lines.length - 1), l = lines[li];
-    body = `<div class="pvid"><div class="pvid-scene">${sceneSVG(u, li)}</div><div class="pvid-sub"><span>${esc(l.en)}</span>${P.showKo ? `<small>${esc(l.ko)}</small>` : ""}</div></div>
-      ${pctl(f)}
-      <div class="row between"><span class="small muted">${esc(u.title)} · ${li + 1}/${lines.length}</span><button class="toggle" data-act="pKo" aria-pressed="${P.showKo}">한국어 자막</button></div>`;
+    /* 학습 탭의 영상 유닛과 같은 플레이어를 그대로 써요 */
+    const u = unitForPack(P.packKey), uid = Object.keys(UNITS).find(k => UNITS[k] === u);
+    if (!U || !U.inCommute || U.id !== uid) U = {id:uid, u, step:1, inCommute:true, done:false, known:[], tasks:{}, li:0, el:0, playing:false, cc:S.ytCC || "both", speed:1, sound:true, tab:"script", showCtl:true, oi:0, picked:[], checked:false, qpick:null, rv:{}};
+    body = unitWatchHTML(u, unitLines(u));
   } else if (f.f === "podcast" || f.f === "review") {
     const lines = playerLines(f);
     const l = lines[Math.min(P.line, lines.length - 1)];
@@ -3821,6 +3821,7 @@ function arriveSeg(){
   else a = {kind:"arrive", title:`${/정류장$|^도착/.test(sg.to) ? "" : sg.to + "에서 "}${nx.label} 탈 차례예요`, sub:nx.dir || "", say:`${sg.to}에 도착했어요. ${nx.label} 타세요.`};
   const wasWalk = sg.type === "walk";
   if (nx.type === "walk") { P.playing = false; stopSpeak(); }
+  if (U && U.inCommute) { ytPause(); U = null; }
   P.i++; P.t = 0; P.preFired = false; P.line = 0; P.pick = null; P.flip = false; P.ended = false;
   savePlayerResume(); renderPlayer(); fireAlert(a);
 }
@@ -4929,6 +4930,12 @@ function playerHTML(){
       <div class="yt-bar" aria-hidden="true"><span class="yt-fill" style="width:${cur / total * 100}%"></span>${ticks.map(t => `<i style="left:${t}%"></i>`).join("")}<b style="left:${cur / total * 100}%"></b></div>
     </div>`;
 }
+function unitWatchHTML(u, lines){ return `<div class="yt-wrap" id="ytWrap">${playerHTML()}</div>
+      <div class="yt-info"><h2 class="yt-title">${esc(u.title)}</h2>
+        <div class="yt-meta"><span class="yt-av">${mascot(40, "happy", undefined, u.area)}</span><div class="stack" style="gap:0;flex:1"><b>SituWay ${esc(u.area)}</b><span class="muted small">난이도 ${u.level} · ${u.chapters.length}개 구간 · ${fmtClock(unitTotal(u))}</span></div>${bmBtn("unit", U.id)}</div>
+        <div class="yt-chaps">${u.chapters.map((c, i) => `<button class="yt-chapcard ${lines[U.li].ci === i ? "on" : ""}" data-act="ytChap" data-i="${i}"><span class="mono small">${fmtClock(u.chapters.slice(0, i).flatMap(x => x.lines).reduce((a, l) => a + lineDur(l), 0))}</span><b>${i + 1}. ${esc(c.title)}</b></button>`).join("")}</div>
+        <div class="yt-tabs" role="tablist"><button role="tab" data-act="ytTab" data-t="script" aria-selected="${U.tab === "script"}">스크립트</button><button role="tab" data-act="ytTab" data-t="targets" aria-selected="${U.tab === "targets"}">핵심 표현</button></div>
+        <div id="ytPanel">${ytPanel()}</div></div>`; }
 function renderUnit(){
   if (!U) return;
   const u = U.u, step = U.step, lines = unitLines(u);
@@ -4943,12 +4950,7 @@ function renderUnit(){
       <div class="stack" style="gap:10px">${u.targets.map((t, i) => { const k = U.known.includes(i); return `<div class="tcard col ${k ? "known" : ""}"><div class="t" style="min-width:0"><div class="en">${esc(t.en)}</div><div class="muted">${esc(t.ko)}</div></div><div class="tc-acts"><button class="btn sm tc-say" data-act="say" data-text="${esc(t.en)}">${ic("spk", 16)} 음성 듣기</button><button class="btn sm tc-know ${k ? "on" : "brand"}" data-act="uKnow" data-i="${i}" aria-pressed="${k}">${k ? "✓ 알아요" : "알아요"}</button></div></div>`; }).join("")}</div>`;
     foot = nextBtn("다음 단계: 시청");
   } else if (step === 1) {
-    body = `<div class="yt-wrap" id="ytWrap">${playerHTML()}</div>
-      <div class="yt-info"><h2 class="yt-title">${esc(u.title)}</h2>
-        <div class="yt-meta"><span class="yt-av">${mascot(40, "happy", undefined, u.area)}</span><div class="stack" style="gap:0;flex:1"><b>SituWay ${esc(u.area)}</b><span class="muted small">난이도 ${u.level} · ${u.chapters.length}개 구간 · ${fmtClock(unitTotal(u))}</span></div>${bmBtn("unit", U.id)}</div>
-        <div class="yt-chaps">${u.chapters.map((c, i) => `<button class="yt-chapcard ${lines[U.li].ci === i ? "on" : ""}" data-act="ytChap" data-i="${i}"><span class="mono small">${fmtClock(u.chapters.slice(0, i).flatMap(x => x.lines).reduce((a, l) => a + lineDur(l), 0))}</span><b>${i + 1}. ${esc(c.title)}</b></button>`).join("")}</div>
-        <div class="yt-tabs" role="tablist"><button role="tab" data-act="ytTab" data-t="script" aria-selected="${U.tab === "script"}">스크립트</button><button role="tab" data-act="ytTab" data-t="targets" aria-selected="${U.tab === "targets"}">핵심 표현</button></div>
-        <div id="ytPanel">${ytPanel()}</div></div>`;
+    body = unitWatchHTML(u, lines);
     foot = nextBtn("다음 단계: 연습");
   } else if (step === 2) {
     const o = u.order[U.oi];
