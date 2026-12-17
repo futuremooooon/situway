@@ -5640,10 +5640,11 @@ function evPanelHTML(){
       <div class="evscen"><span class="evlbl">할 일</span>${evScenHTML(T.scen)}</div>
       ${evFlowHTML(T)}
       ${run ? `<p class="small muted">진행 ${evMMSS(evElapsed(c))} · 이 안내를 보는 동안은 시간이 멈춰요</p>
-        <div class="evauto">${ic("check2", 16)} 과업을 마치면 앱이 자동으로 알아채고 다음으로 넘어가요.</div>
+        <div class="evauto">${ic("check2", 16)} 과업을 마치면 ‘과업 완료!’ 창이 자동으로 떠요.</div>
         ${(() => { const sg = evSignals(c), ok = !sg.length || sg.every(x => x[1]); return `${EVP.notDone && !ok ? `<div class="evwarn" role="alert">아직 완료되지 않은 과업이에요. 과업 설명을 다시 보고 이어서 해 주세요.</div>` : ""}<div class="evfoot"><button class="btn primary" data-ev="close">과업 계속하기</button><button class="btn${ok ? " primary" : " evoff"}" data-ev="tDone" aria-disabled="${!ok}">과업 완료</button></div>`; })()}
         <button class="btn ghost block" data-ev="tGive">잘 모르겠어요, 다음 과업으로</button>`
-      : `<p class="small muted">읽고 나서 시작을 누르면 앱으로 돌아가요. 앱을 직접 둘러보며 해 보세요. 걸린 시간은 기록되지만 서두르지 않아도 돼요. 막히면 화면 위쪽 빨간 바의 ‘할 일 보기’를 눌러 이 안내를 다시 볼 수 있어요.</p>
+      : `<div class="evauto">${ic("check2", 16)} 과업을 마치면 ‘과업 완료!’ 창이 자동으로 떠요. 창이 뜰 때까지 진행해 주세요.</div>
+        <p class="small muted">읽고 나서 시작을 누르면 앱으로 돌아가요. 앱을 직접 둘러보며 해 보세요. 걸린 시간은 기록되지만 서두르지 않아도 돼요. 막히면 화면 위쪽 빨간 바의 ‘할 일 보기’를 눌러 이 안내를 다시 볼 수 있어요.</p>
         <div class="evfoot col"><button class="btn primary" data-ev="tStart">과업 시작</button>${T.opt ? `<button class="btn ghost" data-ev="tSkip">시간이 없어 건너뛸게요</button>` : ""}</div>`}`; }
   if (k === "seq") { const c = evCur();
     return `${(() => { const gave = c.status === "gaveup", nm = `‘${c.id} ${esc(EV_TASKS[c.id].name)}’`;
