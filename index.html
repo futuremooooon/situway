@@ -3638,6 +3638,7 @@ function playerLines(f){
   if (f.f === "video") return unitLines(unitForPack(P.packKey));
   return pk.dialogue;
 }
+const pctl = f => `<div class="bigctl" style="width:100%" role="group" aria-label="문장 이동"><button class="btn" data-act="pPrev" aria-label="이전 문장">${ic("prev", 24)}</button><button class="btn primary" data-act="pPlay">${P.playing ? ic("pause", 24) + " 멈춤" : icFill("play", 22) + (f.f === "video" ? " 재생" : " 듣기")}</button><button class="btn" data-act="pNext" aria-label="다음 문장">${ic("next", 24)}</button></div>`;
 function renderPlayer(){
   if (!P) return;
   P.maxLine = Math.max(P.maxLine || 0, P.line);
@@ -3646,11 +3647,13 @@ function renderPlayer(){
   if (f.f === "video") {
     const u = unitForPack(P.packKey), lines = playerLines(f), li = Math.min(P.line, lines.length - 1), l = lines[li];
     body = `<div class="pvid"><div class="pvid-scene">${sceneSVG(u, li)}</div><div class="pvid-sub"><span>${esc(l.en)}</span>${P.showKo ? `<small>${esc(l.ko)}</small>` : ""}</div></div>
+      ${pctl(f)}
       <div class="row between"><span class="small muted">${esc(u.title)} · ${li + 1}/${lines.length}</span><button class="toggle" data-act="pKo" aria-pressed="${P.showKo}">한국어 자막</button></div>`;
   } else if (f.f === "podcast" || f.f === "review") {
     const lines = playerLines(f);
     const l = lines[Math.min(P.line, lines.length - 1)];
     body = `<div class="now-line"><div class="who">${esc(l.who)} · ${P.line + 1}/${lines.length}</div><div class="en-big">${esc(l.en)}</div>${P.showKo ? `<div class="muted">${esc(l.ko)}</div>` : ""}</div>
+      ${pctl(f)}
       <button class="toggle" data-act="pKo" aria-pressed="${P.showKo}">한국어 뜻 보기</button>`;
   } else if (f.f === "cards") {
     const x = pk.exprs[P.card % pk.exprs.length];
@@ -3669,13 +3672,13 @@ function renderPlayer(){
     body = `<div class="celebrate">${mascot(96)}<p class="mascot-say">운전 중에는 화면을 보지 않아도 돼요. 음성으로만 이야기해요.</p></div><button class="btn primary block xl" data-act="convo" data-c="free">${ic("car", 20)} 음성 대화 시작</button>`;
   }
   const isListen = f.f === "podcast" || f.f === "review" || f.f === "video";
-  const foot = isListen ? `<div class="bigctl" style="width:100%"><button class="btn" data-act="pPrev" aria-label="이전 문장">${ic("prev", 24)}</button><button class="btn primary" data-act="pPlay">${P.playing ? ic("pause", 24) + " 멈춤" : icFill("play", 22) + (f.f === "video" ? " 재생" : " 듣기")}</button><button class="btn" data-act="pNext" aria-label="다음 문장">${ic("next", 24)}</button></div>` : "";
+  const foot = "";
   sheet(P.label || "이동 중 학습", `
     <div id="navBanner">${navBanner()}</div>
     <div id="alertBox">${P.ask ? cpHTML() : P.alert ? alertHTML(P.alert) : ""}</div>
     ${routeOverview()}
     <div class="stack" style="gap:14px">${body}</div>
-    ${P.segs.length > 1 ? `<div class="clockbox"><div class="row between" style="gap:8px"><span class="small"><b>진행 방식</b></span><span class="seg-picker sm" role="group" aria-label="진행 방식"><button data-act="pClock" data-v="real" aria-pressed="${P.clock === "real"}">실제 시간</button><button data-act="pClock" data-v="demo" aria-pressed="${P.clock === "demo"}">직접 넘기기</button></span></div>${P.clock === "real" ? `<p class="xs muted" style="margin:0">실시간 위치 대신 예상 소요시간으로 구간을 맞춰요. 구간이 끝날 때마다 도착했는지 물어볼게요.</p><button class="btn sm ghost" data-act="pSeg" style="align-self:flex-end">벌써 도착했어요 ›</button>` : `<p class="xs muted" style="margin:0">${P.done ? "목적지에 도착했어요. 아래 버튼을 눌러 오늘 학습을 마쳐 주세요." : P.segs[P.i].type === "walk" ? "걸어서 도착했다고 생각되면 아래 버튼을 눌러 주세요." : "구간은 직접 넘겨요. 충분히 학습한 뒤 아래 버튼을 눌러 주세요."}</p><button class="btn primary block" data-act="pArrive">${P.done ? "학습 마치기 ›" : P.i >= P.segs.length - 1 ? "목적지 도착 ›" : `${esc(P.segs[P.i].to)} 도착 · 다음 구간으로 ›`}</button>`}</div>` : `<button class="btn ghost" data-act="pSeg">연습 마치기</button>`}
+    ${P.segs.length > 1 ? `<div class="clockbox"><div class="row between" style="gap:8px"><span class="small"><b>진행 방식</b></span><span class="seg-picker sm" role="group" aria-label="진행 방식"><button data-act="pClock" data-v="real" aria-pressed="${P.clock === "real"}">실제 시간</button><button data-act="pClock" data-v="demo" aria-pressed="${P.clock === "demo"}">직접 넘기기</button></span></div>${P.clock === "real" ? `<p class="xs muted" style="margin:0">실시간 위치 대신 예상 소요시간으로 구간을 맞춰요. 구간이 끝날 때마다 도착했는지 물어볼게요.</p><button class="btn sm ghost" data-act="pSeg" style="align-self:flex-end">벌써 도착했어요 ›</button>` : `<p class="xs muted" style="margin:0">${P.done ? "목적지에 도착했어요. 아래 버튼을 눌러 오늘 학습을 마쳐 주세요." : P.segs[P.i].type === "walk" ? "걸어서 도착했다고 생각되면 아래 버튼을 눌러 주세요." : "구간은 직접 넘겨요. 충분히 학습한 뒤 아래 버튼을 눌러 주세요."}</p><button class="btn${P.done ? " primary" : ""} block" data-act="pArrive">${P.done ? "학습 마치기 ›" : P.i >= P.segs.length - 1 ? "목적지 도착 ›" : (/도착/.test(P.segs[P.i].to) ? "다음 구간으로 ›" : `${esc(P.segs[P.i].to)} 도착 · 다음 구간으로 ›`)}</button>`}</div>` : `<button class="btn ghost" data-act="pSeg">연습 마치기</button>`}
   `, foot);
 }
 function segRemain(sg){ return Math.max(0, Math.ceil(sg.min - (P.t || 0))); }
