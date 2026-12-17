@@ -5486,7 +5486,15 @@ const EV_SURV = [
 ];
 const evTaskIds = () => EVS ? ["T1", "T2-A", "T3", "T4", "T5", "T6", "T7"] : [];
 const evCur = () => EVS && EVS.role === "learner" && EVS.phase === "tasks" ? EVS.tasks[EVS.ti] : null;
-const evElapsed = c => { const now = c.end || Date.now(); return Math.max(0, (now - c.start - (c.pausedMs || 0) - (c.pauseAt ? now - c.pauseAt : 0)) / 1000); };
+const evElapsed = c => { const now = c.end || Date.now(); return Math.max(0, (now - c.start - (c.pausedMs || 0) - (c.pauseAt ? now - c.pauseAt : 0) - (c.hiddenMs || 0) - (c.hidAt && !c.pauseAt ? now - c.hidAt : 0)) / 1000); };
+/* 앱을 쓰지 않는 시간(다른 앱으로 나가거나 화면을 끈 시간)은 걸린 시간에서 빼요 */
+const evHide = hidden => { if (typeof EVS === "undefined" || !EVS || !EVS.tasks) return; const c = evCur(); if (!c || !c.start || c.end) return;
+  if (hidden) { if (!c.hidAt) { c.hidAt = Date.now(); (c.nav = c.nav || []).push({scr:"(앱 밖)", at:c.hidAt}); } }
+  else if (c.hidAt) { if (!c.pauseAt) c.hiddenMs = (c.hiddenMs || 0) + Date.now() - c.hidAt; c.hidAt = 0; }
+  try { localStorage.setItem(EVKEY, JSON.stringify(EVS)); } catch(e){} };
+document.addEventListener("visibilitychange", () => evHide(document.visibilityState === "hidden"));
+window.addEventListener("pagehide", () => evHide(true));
+window.addEventListener("pageshow", () => { if (document.visibilityState !== "hidden") evHide(false); });
 const evMMSS = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const evScreen = () => document.querySelector("#layer .sheet.onb") && typeof OB !== "undefined" && OB ? `시작 설정 ${(OB.i || 0) + 1}단계` : (document.querySelector("#layer .sheet") ? (CURSHEET || "시트").replace(/<[^>]+>/g, "").trim() : ({calendar:"일정", today:"홈", tasks:"학습", exprs:"My"})[S.tab] || S.tab);
 
@@ -5511,6 +5519,7 @@ document.addEventListener("click", e => {
 
 /* 화면 이동 흔적: 1초마다 지금 화면을 보고, 바뀌면 기록해요 (과업 안내를 보는 동안은 '(과업 안내)') */
 setInterval(() => { if (!EVS) return; const c = evCur(); if (!c || !c.start || c.end) return; c.nav = c.nav || [];
+  if (c.hidAt && document.visibilityState !== "hidden") evHide(false);
   const scr = c.pauseAt ? "(과업 안내)" : evScreen(), last = c.nav[c.nav.length - 1];
   if (!last || last.scr !== scr) { c.nav.push({scr, at:Date.now()}); evSave(); } }, 1000);
 const evTapKey = x => x.dead ? `${x.scr} · 빈 곳 ${x.el || ""}` : `${x.scr} · ${x.a}${["t", "v", "k", "d", "f", "kind", "tab", "key", "c"].map(k => x[k] != null ? ":" + x[k] : "").join("")}`;
