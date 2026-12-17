@@ -261,6 +261,7 @@ textarea.input{resize:vertical;min-height:120px;line-height:1.55}
 .line .who{font-size:12px;color:var(--muted);font-weight:600}
 .bigctl{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px}
 .bigctl .btn{min-height:64px;font-size:15px}
+.evm{color:var(--brand-text);font-weight:800}
 .ko-chip{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;font:inherit;font-size:12.5px;font-weight:700;padding:5px 10px;cursor:pointer}
 .ko-chip[aria-pressed="true"]{background:var(--brand-soft);color:var(--brand-text);border-color:transparent}
 .cardctl .btn{font-size:14px;font-weight:700;gap:3px;padding:0 6px;white-space:nowrap}
@@ -5550,6 +5551,9 @@ setInterval(() => { if (!EVS) return; const c = evCur(); if (!c || !c.start || c
   if (!last || last.scr !== scr) { c.nav.push({scr, at:Date.now()}); evSave(); } }, 1000);
 const evTapKey = x => x.dead ? `${x.scr} · 빈 곳 ${x.el || ""}` : `${x.scr} · ${x.a}${["t", "v", "k", "d", "f", "kind", "tab", "key", "c"].map(k => x[k] != null ? ":" + x[k] : "").join("")}`;
 const evFlowHTML = T => T.flow && T.flow.length ? `<div class="evflow"><span class="evlbl">힌트</span><ul>${T.flow.map(x => `<li>${esc(x).replace(/^(시작|끝):/, "<b>$1</b> ·").replace(/\[([^\]]+)\]/g, "<b>[$1]</b>")}</li>`).join("")}</ul></div>` : "";
+const EV_MENUS = ["시작 설정", "출근 버튼", "학습 탭", "업무 실전", "여행·일상", "‘홈’ 탭", "오늘의 퀘스트", "‘아쉬운 한마디’", "My 탭", "‘바쁜 주 최소 모드’"];
+const EV_MENU_RE = new RegExp(EV_MENUS.map(m => esc(m).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + "|설정(?=에서)", "g");
+const evScenHTML = t => esc(t).replace(EV_MENU_RE, m => `<b class="evm">${m}</b>`);
 function evSignals(c){
   const L = c.log, has = a => L.some(x => x.a === a), n = a => L.filter(x => x.a === a).length;
   switch (c.id) {
@@ -5633,7 +5637,7 @@ function evPanelHTML(){
       <div class="evfoot"><button class="btn" data-ev="close">닫기</button><button class="btn primary" data-ev="start" ${d.role && (d.role === "expert" || (d.c1 && EV_BG.every(([key]) => (d.bg || {})[key]))) ? "" : "disabled"}>평가 시작</button></div>`; }
   if (k === "task") { const c = evCur(), T = EV_TASKS[c.id], run = c.start && !c.end, i = EVS.ti + 1, N = EVS.tasks.length;
     return `<p class="evp-step">과업 ${i} / ${N}${T.opt ? " · 선택" : ""}</p><h2 class="evp-h">${c.id} ${esc(T.name)}</h2>
-      <div class="evscen"><span class="evlbl">할 일</span>${esc(T.scen)}</div>
+      <div class="evscen"><span class="evlbl">할 일</span>${evScenHTML(T.scen)}</div>
       ${evFlowHTML(T)}
       ${run ? `<p class="small muted">진행 ${evMMSS(evElapsed(c))} · 이 안내를 보는 동안은 시간이 멈춰요</p>
         ${(() => { const sg = evSignals(c); return sg.length ? `<div class="evchk"><span class="evlbl">완료까지 확인할 것 · ${sg.filter(x => x[1]).length}/${sg.length}</span><ul>${sg.map(([l, ok]) => `<li class="${ok ? "ok" : ""}"><span aria-hidden="true">${ok ? "✓" : "○"}</span>${esc(l)}<span class="sr">${ok ? " 완료" : " 아직"}</span></li>`).join("")}</ul><p class="xs muted" style="margin:6px 0 0">모두 채우면 앱이 자동으로 알아채고 다음으로 넘어가요.</p></div>` : `<div class="evauto">${ic("check2", 16)} 과업을 마치면 앱이 자동으로 알아채고 다음으로 넘어가요.</div>`; })()}
@@ -5643,7 +5647,7 @@ function evPanelHTML(){
         <div class="evfoot col"><button class="btn primary" data-ev="tStart">과업 시작</button>${T.opt ? `<button class="btn ghost" data-ev="tSkip">시간이 없어 건너뛸게요</button>` : ""}</div>`}`; }
   if (k === "seq") { const c = evCur();
     return `${(() => { const gave = c.status === "gaveup", nm = `‘${c.id} ${esc(EV_TASKS[c.id].name)}’`;
-        return `<div class="evdone${gave ? " gave" : ""}">${gave ? ic("next", 20) : ic("check2", 22)}<span class="stack" style="gap:4px"><b>${gave ? "다음 과업으로 넘어가요" : c.already ? "이미 완료한 과업이에요" : "과업 완료!"}</b><span class="small">${EVS.ti + 1} / ${EVS.tasks.length} · 걸린 시간 ${evMMSS(evElapsed(c))}</span><span class="evdid-t">${c.already ? `${nm} 과업은 이미 끝냈어요. 아래 질문에 답하고 다음 과업으로 넘어가 주세요.` : `방금 ${nm} 과업을 ${gave ? "넘겼어요" : "끝냈어요"}.`}</span><span class="evdid-s"><b>과업 설명</b> ${esc(EV_TASKS[c.id].scen)}</span></span></div>${c.already ? "" : `<button class="evundo" data-ev="tUndo">${ic("back", 16)} 과업으로 돌아가기</button>`}`; })()}<h2 class="evp-h">방금 과업은 어땠나요?</h2>
+        return `<div class="evdone${gave ? " gave" : ""}">${gave ? ic("next", 20) : ic("check2", 22)}<span class="stack" style="gap:4px"><b>${gave ? "다음 과업으로 넘어가요" : c.already ? "이미 완료한 과업이에요" : "과업 완료!"}</b><span class="small">${EVS.ti + 1} / ${EVS.tasks.length} · 걸린 시간 ${evMMSS(evElapsed(c))}</span><span class="evdid-t">${c.already ? `${nm} 과업은 이미 끝냈어요. 아래 질문에 답하고 다음 과업으로 넘어가 주세요.` : `방금 ${nm} 과업을 ${gave ? "넘겼어요" : "끝냈어요"}.`}</span><span class="evdid-s"><b>과업 설명</b> ${evScenHTML(EV_TASKS[c.id].scen)}</span></span></div>${c.already ? "" : `<button class="evundo" data-ev="tUndo">${ic("back", 16)} 과업으로 돌아가기</button>`}`; })()}<h2 class="evp-h">방금 과업은 어땠나요?</h2>
       <div class="evitems">
         <div class="evitem"><span class="evq"><b>1.</b> 전반적으로 이 과업은 얼마나 어려웠나요, 쉬웠나요?</span>${evScale("seq", 7, c.seq)}<div class="evends"><span>매우 어려움</span><span>매우 쉬움</span></div></div>
         ${EV_ASQ.map((q, i) => `<div class="evitem"><span class="evq"><b>${i + 2}.</b> ${q}</span>${evScale("a" + i, 7, (c.asq || [])[i])}<div class="evends"><span>전혀 그렇지 않다</span><span>매우 그렇다</span></div></div>`).join("")}
