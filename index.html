@@ -3516,6 +3516,7 @@ function vGoals(){
         <div class="row" style="gap:6px"><button class="btn sm" data-act="weekAdj" data-d="-1" aria-label="주간 목표 줄이기">−</button><span class="mono small">주 ${w.target}회</span><button class="btn sm" data-act="weekAdj" data-d="1" aria-label="주간 목표 늘리기">+</button></div></div>
     </div>
     <button class="toggle" data-act="minimal" aria-pressed="${w.minimal}">바쁜 주 최소 모드 (주 1회 5분)</button>
+    ${minimalNote(w)}
     <button class="btn" data-act="weeklyReview">주간 회고하기</button>
   </div>
   ${S.goals.map(g => { const ev = evById(g.eventId); return `<div class="card">
@@ -3797,12 +3798,16 @@ function logStudy(kind, title, min){
   if (S.log.length > 300) S.log = S.log.slice(-300); save();
 }
 const weekLogs = () => { const w0 = weekStart(new Date()).getTime(); return logInit().filter(x => x.t >= w0); };
+/* 바쁜 주 최소 모드 설명 */
+const minimalNote = w => `<p class="small muted" style="margin:0;line-height:1.55;word-break:keep-all">${w.minimal
+  ? `<b style="color:var(--ink)">최소 모드가 켜져 있어요.</b> 이번 주 목표가 <b>주 1회, 5분</b>으로 줄었어요. 짧은 학습 한 번만 해도 이번 주 목표를 채운 걸로 쳐요. 바쁜 주가 끝나면 다시 눌러 원래 목표(주 ${w.target}회)로 돌아가요.`
+  : `<b style="color:var(--ink)">최소 모드란?</b> 야근·출장처럼 바빠서 학습할 틈이 없는 주에 켜요. 목표가 <b>주 1회, 5분</b>으로 줄어서, 학습을 완전히 쉬지 않고 이어 갈 수 있어요. 원래 목표(주 ${w.target}회)는 그대로 저장돼요.`}</p>`;
 function openWeekLog(){
   const L = weekLogs().slice().sort((a, b) => b.t - a.t), tgt = S.weekly.minimal ? 1 : S.weekly.target, n = L.length;
   const days = {}; L.forEach(x => { const k = ymd(x.t); (days[k] = days[k] || []).push(x); });
   const body = Object.keys(days).sort().reverse().map(k => { const d = new Date(k + "T00:00");
     return `<h3 class="res-h">${d.getMonth() + 1}월 ${d.getDate()}일 (${DOW_K[d.getDay()]})${sameDay(d, new Date()) ? " · 오늘" : ""}</h3><div class="reslist">${days[k].map(x => `<div class="res static">${tile(x.kind === "commute" ? "bus" : x.kind === "unit" ? "practice" : x.kind === "call" ? "call" : x.kind === "email" ? "email" : x.kind === "reflect" ? "chat" : "cards", (LOGK[x.kind] || LOGK.cards)[1], 44, 20)}<span class="res-t"><b>${esc(x.title)}</b><span class="muted small">${fmtTime(x.t)} · ${esc(x.where)} · ${x.min}분</span></span></div>`).join("")}</div>`; }).join("");
-  sheet("이번 주 학습", `<div class="card stack" style="gap:10px"><div class="row between"><b>이번 주 목표</b><div class="row" style="gap:6px"><button class="btn sm" data-act="weekAdj" data-d="-1" aria-label="주간 목표 줄이기">−</button><b id="wkT" style="min-width:28px;text-align:center">${S.weekly.target}</b><span class="small muted">회</span><button class="btn sm" data-act="weekAdj" data-d="1" aria-label="주간 목표 늘리기">+</button></div></div><button class="toggle" data-act="minimal" aria-pressed="${!!S.weekly.minimal}">바쁜 주 최소 모드 (주 1회 5분)</button></div><div class="card stack" style="gap:8px"><div class="row between"><b style="font-size:20px">${n}<small class="muted" style="font-size:14px;font-weight:600"> / 목표 ${tgt}회</small></b><span class="chip ${n >= tgt ? "ok" : ""}">${n >= tgt ? "이번 주 목표 달성" : `${tgt - n}회 남았어요`}</span></div><div class="xpbar"><span style="width:${Math.min(1, n / tgt) * 100}%"></span></div></div>
+  sheet("이번 주 학습", `<div class="card stack" style="gap:10px"><div class="row between"><b>이번 주 목표</b><div class="row" style="gap:6px"><button class="btn sm" data-act="weekAdj" data-d="-1" aria-label="주간 목표 줄이기">−</button><b id="wkT" style="min-width:28px;text-align:center">${S.weekly.target}</b><span class="small muted">회</span><button class="btn sm" data-act="weekAdj" data-d="1" aria-label="주간 목표 늘리기">+</button></div></div><button class="toggle" data-act="minimal" aria-pressed="${!!S.weekly.minimal}">바쁜 주 최소 모드 (주 1회 5분)</button>${minimalNote(S.weekly)}</div><div class="card stack" style="gap:8px"><div class="row between"><b style="font-size:20px">${n}<small class="muted" style="font-size:14px;font-weight:600"> / 목표 ${tgt}회</small></b><span class="chip ${n >= tgt ? "ok" : ""}">${n >= tgt ? "이번 주 목표 달성" : `${tgt - n}회 남았어요`}</span></div><div class="xpbar"><span style="width:${Math.min(1, n / tgt) * 100}%"></span></div></div>
     ${n ? body : `<p class="muted" style="padding:12px 4px">이번 주에는 아직 학습 기록이 없어요. 출근길에 가볍게 시작해 볼까요?</p>`}`);
 }
 function openTimeLog(){
@@ -5253,7 +5258,7 @@ const A = {
   saveGoal: () => { readNG(); if (!NG.title.trim() || !NG.subs.length) { toast("목표와 세부 목표를 적어 주세요."); return; } S.goals.unshift({id:"g" + uid(), title:NG.title.trim(), eventId:NG.eventId, subs:NG.subs.map(t => ({t, s:0}))}); save(); closeSheet(); setTab("goals"); toast("목표를 저장했어요. 학습 캘린더에 단계가 들어갔어요."); },
   sub: t => { const g = S.goals.find(x => x.id === t.dataset.g); const s = g.subs[+t.dataset.i]; s.s = (s.s + 1) % 3; save(); render(); },
   weekAdj: t => { S.weekly.target = Math.max(1, Math.min(7, S.weekly.target + (+t.dataset.d))); save(); const w = $("#wkT"); if (w) w.textContent = S.weekly.target; else render(); },
-  minimal: () => { S.weekly.minimal = !S.weekly.minimal; save(); render(); if ($("#layer .sheet") && CURSHEET === "이번 주 학습") openWeekLog(); },
+  minimal: () => { S.weekly.minimal = !S.weekly.minimal; save(); render(); toast(S.weekly.minimal ? "최소 모드를 켰어요. 이번 주는 5분짜리 학습 1번이면 목표 달성이에요." : `최소 모드를 껐어요. 원래 목표(주 ${S.weekly.target}회)로 돌아갔어요.`); if ($("#layer .sheet") && CURSHEET === "이번 주 학습") openWeekLog(); },
   weeklyReview: () => openWeeklyReview(),
   closeReview: () => { closeSheet(); toast(`다음 주 목표 주 ${S.weekly.target}회로 정했어요.`); },
   exprFilter: t => { S.exprFilter = t.dataset.f; render(); },
