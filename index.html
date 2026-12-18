@@ -2034,7 +2034,7 @@ function voiceScore(v, lang){
 function bestVoice(lang, filter){ if (!_voices.length) loadVoices(); let best = null, bs = -1; for (const v of _voices) { if (filter && !filter(v)) continue; const sc = voiceScore(v, lang); if (sc > bs) { bs = sc; best = v; } } return bs >= 0 ? best : null; }
 function pickVoice(lang){ const c = VCACHE[lang] && _voices.find(v => v.name === VCACHE[lang]); if (c) return c; const v = bestVoice(lang, x => sameLang(x, lang)) || bestVoice(lang); if (v) VCACHE[lang] = v.name; return v || null; }
 let LAST_CANCEL = 0;
-function stopSpeak(){ speakToken++; LAST_CANCEL = Date.now(); try { TTS && TTS.stop(); } catch(e){} try { if (window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel(); } catch(e){} }
+function stopSpeak(){ speakToken++; try { TTS && TTS.stop(); } catch(e){} try { if (window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending)) { speechSynthesis.cancel(); LAST_CANCEL = Date.now(); } } catch(e){} }
 /* browser speech with the usual Chrome/Safari pitfalls handled: paused engine, lost onend, GC'd utterance */
 /* voices load late in Chrome: without waiting, an English line falls to the system default (a Korean voice on Korean devices) and comes out as Konglish */
 function voicesReady(){ if (!("speechSynthesis" in window)) return Promise.resolve(); loadVoices(); if (_voices.length) return Promise.resolve();
@@ -3780,14 +3780,15 @@ function speakKo(text){
 /* arrival & transfer alerts: pause learning audio, chime, speak, then resume for a pre-alert */
 async function fireAlert(a){
   if (!P) return;
-  const wasPlaying = P.playing;
-  P.playing = false; stopSpeak();
+  const wasPlaying = P.playing, wasVid = !!(U && U.inCommute && U.playing);
+  P.playing = false; if (wasVid) ytPause(); stopSpeak();
   P.alert = a; const box = $("#alertBar"); if (box) box.innerHTML = alertHTML(a);
   if (S.alerts === false) return;
   chime();
   await new Promise(r => setTimeout(r, 600));
   if (!P) return;
   await speakKo(a.say || a.title);
+  if (P && wasVid && a.kind === "pre" && U && U.inCommute && !U.playing) ytPlay(); // 안내가 끝나면 영상을 이어서 재생해요
   if (P && a.kind === "pre" && wasPlaying) { P.alert = null; const b = $("#alertBar"); if (b) b.innerHTML = ""; }
   else if (P) renderPlayerKeep();
 }
@@ -5072,18 +5073,20 @@ function audioWake(){
   try { if ("speechSynthesis" in window && !TTS) { loadVoices(); speechSynthesis.resume(); if (!speechSynthesis.speaking) { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; u.lang = "en-US"; speechSynthesis.speak(u); } } } catch(e){}
 }
 function audioSleep(){ try { KEEP_A && KEEP_A.pause(); } catch(e){} }
-var EVF = {};
+var EVF = {}, YT_GEN = 0;
 async function ytPlay(){
   if (!U || U.playing) return; EVF.play = true;
   const lines = unitLines(U.u);
   if (U.li >= lines.length - 1 && U.ended) { U.li = 0; U.ended = false; }
-  U.playing = true; U.showCtl = false; stopSpeak(); if (U.sound) audioWake(); const tok = speakToken;
+  U.playing = true; U.showCtl = false; stopSpeak(); if (U.sound) audioWake(); const tok = speakToken, gen = ++YT_GEN;
   clearInterval(ytTimer); ytTimer = setInterval(() => { if (U && U.playing) { U.el = Date.now() - U.t0; ytRefresh(); } }, 200);
   while (U && U.playing && tok === speakToken && U.li < lines.length) {
     const l = lines[U.li]; U.t0 = Date.now(); U.el = 0; ytRefresh();
     const dur = lineDur(l) / U.speed;
     await Promise.all([U.sound ? speakOne(l.en, l.v, U.speed) : Promise.resolve(), new Promise(r => setTimeout(r, dur))]);
-    if (!U || !U.playing || tok !== speakToken) return;
+    if (!U || !U.playing || gen !== YT_GEN) return;
+    /* 다른 소리(알림·안내)가 끊고 들어오면 재생 중 표시만 남고 소리가 안 나던 문제: 일시정지 상태로 바꿔요 */
+    if (tok !== speakToken) { U.playing = false; U.showCtl = true; clearInterval(ytTimer); ytRefresh(); return; }
     if (U.li >= lines.length - 1) { U.ended = true; U.el = lineDur(l); break; }
     U.li++;
   }
@@ -5116,7 +5119,7 @@ const UNIT_ACTS = {
   ytSeek: t => ytJump(U.li + (+t.dataset.d)),
   ytLine: t => { ytJump(+t.dataset.i); if (!U.playing) ytPlay(); },
   ytChap: t => { const i = +t.dataset.i; ytJump(unitLines(U.u).findIndex(l => l.ci === i)); },
-  ytSound: () => { U.sound = !U.sound; if (!U.sound) stopSpeak(); ytRefresh(); },
+  ytSound: () => { U.sound = !U.sound; if (U.playing) { ytPause(); ytPlay(); } else { if (!U.sound) stopSpeak(); ytRefresh(); } }, // 재생 중에 소리를 켜면 지금 문장부터 바로 들려요
   ytKo: () => { U.cc = (U.cc === "both" || U.cc === "ko") ? "en" : "both"; S.ytCC = U.cc; save(); ytRefresh(); const p = $("#ytPanel"); if (p) p.innerHTML = ytPanel(); },
   ytCC: () => { const o = ["both", "en", "ko", "off"]; U.cc = o[(o.indexOf(U.cc) + 1) % o.length]; S.ytCC = U.cc; save(); ytRefresh(); const p = $("#ytPanel"); if (p && U.tab === "script") p.innerHTML = ytPanel(); },
   ytMenu: () => { U.menu = !U.menu; U.showCtl = true; ytRefresh(); },
