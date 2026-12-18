@@ -5623,7 +5623,7 @@ function evSignals(c){
     case "T2-A": return [["출근 경로로 출발", has("depart")], ["대중교통 경로", !!(typeof P !== "undefined" && P && P.segs.some(s => s.type !== "walk")) || has("depart")], ["탑승 구간 학습 후 도착 응답", L.some(x => (x.a === "cpYes" || x.a === "cpNo") && x.seg && x.seg !== "walk")], ["회사 도착·학습 완료 확인", has("commuteDone")]];
     case "T2-B": return [["출근 경로로 출발", has("depart")], ["카드 3장 넘김", n("cardRes") >= 3]];
     case "T2-C": { const end = L.filter(x => x.a === "cvEnd" || x.a === "cvQuit").pop(); return [["AI 프리토킹 시작", L.some(x => x.a === "convo")], ["2회 이상 응답", !!end && end.turns >= 2], ["대화 종료", !!end]]; }
-    case "T3": return [["영상 재생", EVF.play || L.some(x => (x.a === "ytPlay" && !x.pause) || x.a === "ytLine")], ["연습 문제 제출", has("uCheck")]]; // 일시정지는 기록만 하고 완료 조건에서는 뺐어요 (자동 완료가 안 돼 문제만 반복하던 문제)
+    case "T3": return [["영상 재생", EVF.play || L.some(x => (x.a === "ytPlay" && !x.pause) || x.a === "ytLine")], ["연습 문제 풀기", has("uCheck") || has("uQuiz")]]; // 단어 배열(확인)이나 퀴즈(보기 선택) 중 하나만 풀어도 돼요 · 일시정지는 기록만 하고 완료 조건에서는 뺐어요 (자동 완료가 안 돼 문제만 반복하던 문제)
     case "T4": return [["메일 발송", has("sendEmail")], ["답장·피드백 확인", has("sendEmail") && typeof EM !== "undefined" && !!EM && !!EM.fb]];
     case "T5": return [["아쉬운 한마디를 영어 표현으로 저장", has("saveReflect")], ["저장한 표현 다시 찾기", (has("saveReflect") && S.tab === "exprs" && S.myTab !== "content" && S.myTab !== "video") || L.some(x => x.a === "tab" && x.tab === "exprs") || L.some(x => x.scr === "My")]];
     case "T6": { const b = L.some(x => x.a === "bm" && x.kind !== "unit"), e = L.some(x => x.a === "saveExpr" && x.scr !== "My"); const onMy = S.tab === "exprs" && !$("#layer .sheet"), mt = ["content", "video"].includes(S.myTab) ? S.myTab : "expr"; const seen = onMy && ((b && mt === "content") || (e && mt === "expr")); return [["콘텐츠 전체 또는 문장 하나 저장", b || e], ["저장한 화면(My › 콘텐츠 또는 표현)까지 오기", (b || e) && seen]]; }
@@ -5825,7 +5825,7 @@ const EV_ACT = {
   bg: t => { const d = EVP.d; d.bg = d.bg || {}; d.bg[t.dataset.k] = t.dataset.v; const p = $("#evalPanel"), st = p ? p.scrollTop : 0; evPanel(); const p2 = $("#evalPanel"); if (p2) p2.scrollTop = st; },
   start: () => { const i = $("#evPid"); if (i) EVP.d.pid = i.value.trim(); evStart(EVP.d); },
   task: () => evOpen("task"), seq: () => evOpen("seq"), survey: () => evOpen("survey"), done: () => { if (EVS.role === "expert") EVS.endedAt = Date.now(), evSave(); evOpen("done"); },
-  tStart: () => { const c = evCur(); c.start = Date.now(); c.log = []; EVF = {}; evSave(); evBar(); evClose(); if (c.id !== "T1") evHome(); },
+  tStart: () => { const c = evCur(); c.start = Date.now(); c.log = []; EVF = {}; if (c.id === "T3" && S.units) { delete S.units.meeting; save(); } /* 전에 보다 만 진도가 남아 있으면 연습 단계부터 열려 영상을 못 보고 완료가 안 되던 문제 */ evSave(); evBar(); evClose(); if (c.id !== "T1") evHome(); },
   tHelp: () => { const c = evCur(); c.help = (c.help || 0) + 1; c.log.push({a:"(도움 요청)", at:Date.now(), scr:evScreen()}); evSave(); evClose(); toast("도움 요청을 기록했어요."); },
   tDone: () => { const c = evCur(), sg = evSignals(c); if (sg.length && !sg.every(x => x[1])) { c.log.push({a:"(미완료 상태에서 과업 완료 누름)", at:Date.now(), scr:"과업 안내"}); evSave(); EVP = {k:"task", notDone:true}; evPanel(); return; } evPause(false); c.end = Date.now(); c.sigEnd = evSignals(c); c.status = "done"; evSave(); evBar(); evOpen("seq"); render(); },
   tGive: () => { const c = evCur(); evPause(false); c.end = Date.now(); c.sigEnd = evSignals(c); c.status = "gaveup"; evSave(); evBar(); evOpen("seq"); render(); },
