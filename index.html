@@ -303,7 +303,8 @@ textarea.input{resize:vertical;min-height:120px;line-height:1.55}
 .call .mic,.call .icon-btn{background:#202027;border-color:#33333D;color:#F2F2F3}
 .drive-line{font-size:28px;line-height:1.45;font-weight:600;text-align:center;padding:12px}
 .drive-mic{width:140px;height:140px;border-radius:50%;border:0;background:#3182F6;color:#fff;display:grid;place-items:center;margin:0 auto}
-.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:13px 18px;border-radius:16px;font-size:15.5px;font-weight:600;z-index:50;max-width:min(400px,92vw);box-shadow:0 6px 20px rgba(0,0,0,.2)}
+#inappBar{position:fixed;left:10px;right:10px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9998;display:flex;gap:10px;align-items:center;background:var(--surface);border:1.5px solid var(--brand);border-radius:14px;padding:10px 10px 10px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.15)}#inappBar a{text-decoration:none;white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:13px 18px;border-radius:16px;font-size:15.5px;font-weight:600;z-index:9999;max-width:min(400px,92vw);box-shadow:0 6px 20px rgba(0,0,0,.2)}
 .ring-svg{display:block}
 .empty{padding:20px;border:2px dashed var(--line);border-radius:16px;text-align:center;color:var(--muted);font-size:15.5px}
 .dayhead{font-size:15.5px;font-weight:700;color:var(--muted);margin:8px 4px -4px}
@@ -2043,7 +2044,27 @@ if ("speechSynthesis" in window) { try { loadVoices(); speechSynthesis.addEventL
 /* phones only allow speech after a tap: speak a silent line on the first touch so later lines (video, alerts) can play */
 (() => { if (!("speechSynthesis" in window)) return; const un = () => { document.removeEventListener("pointerdown", un, true); document.removeEventListener("touchend", un, true); try { loadVoices(); const u = new SpeechSynthesisUtterance(" "); u.volume = 0; u.lang = "en-US"; speechSynthesis.speak(u); speechSynthesis.resume(); } catch(e){} };
   document.addEventListener("pointerdown", un, true); document.addEventListener("touchend", un, true); })();
+/* 소리가 아예 안 나는 경우 안내: 음성 기능이 없는 앱 안 브라우저, 시작조차 안 되는 경우 */
+const INAPP = /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|\bLine\/|DaumApps|everytimeApp|; wv\)/i.test(navigator.userAgent || "");
+let SND_WARNED = false;
+function soundWarn(why){
+  if (SND_WARNED) return; SND_WARNED = true;
+  toast(why === "none" || INAPP ? "이 화면에서는 소리를 낼 수 없어요. 아래 안내대로 기본 브라우저(사파리·크롬)로 열어 주세요." : "소리가 나지 않으면 무음 모드를 끄고 음량을 올려 주세요. 그래도 안 나면 사파리·크롬으로 열어 주세요.", 6000);
+  if (why === "none" || INAPP) inappBanner(true);
+}
+function extOpenURL(){ const u = location.href; return /KAKAOTALK/i.test(navigator.userAgent) ? "kakaotalk://web/openExternal?url=" + encodeURIComponent(u) : /android/i.test(navigator.userAgent) ? "intent://" + u.replace(/^https?:\/\//, "") + "#Intent;scheme=https;package=com.android.chrome;end" : u; }
+function inappBanner(force){
+  if (!INAPP && !force) return; if (document.getElementById("inappBar")) return;
+  try { if (!force && sessionStorage.getItem("sw-inapp-x")) return; } catch(e){}
+  const d = document.createElement("div"); d.id = "inappBar"; d.setAttribute("role", "status");
+  d.innerHTML = `<span><b>앱 안 브라우저에서는 영상·음성 소리가 안 날 수 있어요.</b> 기본 브라우저(사파리·크롬)로 열어 주세요.${/iphone|ipad/i.test(navigator.userAgent) && !/KAKAOTALK/i.test(navigator.userAgent) ? " 오른쪽 아래 ⋯ 또는 공유 버튼 → ‘사파리로 열기’를 눌러 주세요." : ""}</span><span class="row" style="gap:6px;flex:none"><a class="btn sm brand" href="${extOpenURL()}">기본 브라우저로 열기</a><button class="icon-btn" aria-label="닫기">${ic("close", 18)}</button></span>`;
+  d.querySelector("button").onclick = () => { d.remove(); try { sessionStorage.setItem("sw-inapp-x", "1"); } catch(e){} };
+  document.body.appendChild(d);
+}
+setTimeout(() => inappBanner(false), 1200);
 function browserSay(text, lang, rate, male){
+  if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined") { if (text && text.trim()) soundWarn("none"); }
+  else if (!_voices.length && navigator.userActivation && navigator.userActivation.isActive) return browserSay2(text, lang, rate, male); // 누른 직후에는 기다리지 않고 바로 말해요 (아이폰은 기다리면 소리를 막아요)
   if (!_voices.length && "speechSynthesis" in window) { const tok = speakToken; return voicesReady().then(() => tok === speakToken ? browserSay2(text, lang, rate, male) : null); }
   return browserSay2(text, lang, rate, male);
 }
@@ -2066,7 +2087,8 @@ function browserSay2(text, lang, rate, male){
       u.onerror = ev => { const er = ev && ev.error; SPK_LAST = "browser:" + (er || "error");
         if (u.voice && tok0 === speakToken && !/interrupted|canceled/.test(er || "")) { try { const u2 = new SpeechSynthesisUtterance(text); u2.lang = lang; u2.rate = rate || 1; u2.onend = fin; u2.onerror = fin; _utt = u2; speechSynthesis.speak(u2); return; } catch(e){} }
         fin(); };
-      u.onstart = () => { SPK_LAST = "browser:ok " + (u.voice ? u.voice.name : lang); };
+      let started = false; u.onstart = () => { started = true; SPK_LAST = "browser:ok " + (u.voice ? u.voice.name : lang); };
+      if (text.trim().length > 1) setTimeout(() => { if (!started && !done && tok0 === speakToken) soundWarn("stuck"); }, 3500);
       /* Android Chrome drops an utterance queued right after cancel() */
       const gap = 160 - (Date.now() - LAST_CANCEL);
       if (gap > 0) setTimeout(() => { if (tok0 !== speakToken) { fin(); return; } try { speechSynthesis.speak(u); } catch(e){ fin(); } }, gap); else speechSynthesis.speak(u);
